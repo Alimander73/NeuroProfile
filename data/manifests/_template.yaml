@@ -1,0 +1,38 @@
+# Manifest of one dataset (ADR-0003). Versioned; the data it describes is not.
+# Nothing here is inferred: every field is read from the provider and dated.
+
+id: DS-NNN                      # never reused, never renumbered
+name: Human readable name
+datasheet: docs/science/datasets/DS-NNN-slug.md
+
+source:
+  provider: NEMAR | OpenNeuro | other
+  url: https://...              # the dataset landing page
+  version: ""                   # the exact version or revision used
+  retrieved: YYYY-MM-DD         # when these bytes were fetched
+
+licence:
+  spdx: CC0-1.0                 # as stated by the provider
+  terms_url: https://...        # the page where the terms were read
+  terms_read: YYYY-MM-DD
+  redistribution_permitted: false
+  notes: ""                     # anything the licence requires, e.g. attribution text
+
+selection:
+  # Why this subset and not the whole dataset. A subset is a scientific decision.
+  reason: ""
+  approved_by: owner
+  approved: YYYY-MM-DD
+  participants: []              # explicit list, never "all"
+  sessions: []
+
+files:
+  # One entry per file actually used. sha256 is mandatory and is verified before any pipeline run.
+  - path: sub-001/eeg/sub-001_task-nback_eeg.fif
+    bytes: 0
+    sha256: ""
+
+integrity:
+  hashed: YYYY-MM-DD
+  tool: "python -m neuroprofile.data.checksums"
+  total_bytes: 0
