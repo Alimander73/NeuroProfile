@@ -1,0 +1,54 @@
+# Documentation
+
+This directory is the **source of truth** of the product. People and agents both read and write
+it. If the documentation and the code disagree, the documentation is the contract and the code is
+the defect — unless an ADR says otherwise.
+
+## Reading order for an agent
+
+1. [`product/vision.md`](product/vision.md) — what the product is, and what it is not.
+2. [`product/glossary.md`](product/glossary.md) — the vocabulary of the domain.
+3. [`science/open-questions.md`](science/open-questions.md) — what is not settled. Anything that
+   depends on an open question is not settled either.
+4. [`process/workflow.md`](process/workflow.md) — how work flows.
+5. [`process/definition-of-done.md`](process/definition-of-done.md) — when something is finished.
+6. The PRD assigned in [`product/prd/`](product/prd/) and its `depends_on`.
+7. [`architecture/`](architecture/overview.md) and the relevant ADRs, before touching code.
+
+## Map
+
+| Path | Contents |
+|---|---|
+| [`product/vision.md`](product/vision.md) | Purpose, audience, principles, non-goals |
+| [`product/glossary.md`](product/glossary.md) | Domain terms, EEG and cognitive workload |
+| [`product/prd/`](product/prd/) | One PRD per capability (`PRD-NNN-slug.md`) |
+| [`architecture/overview.md`](architecture/overview.md) | Target technical architecture |
+| [`architecture/adr/`](architecture/adr/) | Architecture decisions, numbered and immutable |
+| [`science/open-questions.md`](science/open-questions.md) | Open scientific questions (`Q-NNN`) |
+| [`science/datasets/`](science/datasets/) | One datasheet per dataset considered |
+| [`process/`](process/workflow.md) | Workflow, definition of done, agent roles, platforms |
+| [`logbook/`](logbook/) | What was done and why, one file per entry |
+
+## Index of PRDs
+
+None yet. PRD-001 (dataset ingestion) is written once `Q-001` to `Q-003` of
+[`science/open-questions.md`](science/open-questions.md) are answered, because a PRD that assumes
+an unanswered dataset question would have to be rewritten.
+
+## Index of ADRs
+
+| ID | Title | Status |
+|---|---|---|
+| [ADR-0001](architecture/adr/0001-branching-and-commit-conventions.md) | Branching and commit conventions | accepted |
+| [ADR-0002](architecture/adr/0002-cross-platform-toolchain.md) | Cross-platform toolchain | accepted |
+| [ADR-0003](architecture/adr/0003-eeg-data-outside-git.md) | EEG data outside Git | accepted |
+
+## Conventions
+
+- Each PRD carries YAML frontmatter with `id`, `status`, `priority`, `depends_on`, `epic`.
+- PRD states: `draft` -> `ready` -> `in-progress` -> `done` (or `deprecated`).
+- Functional requirements are `RF-n`, non-functional `RNF-n`, acceptance criteria `CA-n`. Every
+  issue and every pull request cites the ones it covers.
+- Identifier series are never reused and never renumbered: `PRD-`, `ADR-`, `Q-`, `DS-`.
+- Epics and stories live in GitHub Issues. A PRD links its epic.
+- An accepted ADR is never edited: it is superseded by a new one, or amended with a dated note.

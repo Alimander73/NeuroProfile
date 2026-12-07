@@ -1,0 +1,29 @@
+# Line endings are decided by the repository, not by each machine's git config, so that a
+# Windows and a macOS checkout produce identical bytes. See docs/process/platforms.md.
+* text=auto eol=lf
+
+# Windows-only files keep CRLF, or they will not run there.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# EEG and numeric formats are binary: never normalise them.
+*.fif binary
+*.edf binary
+*.bdf binary
+*.gdf binary
+*.set binary
+*.fdt binary
+*.vhdr binary
+*.vmrk binary
+*.eeg binary
+*.cnt binary
+*.npy binary
+*.npz binary
+*.mat binary
+*.h5 binary
+*.hdf5 binary
+*.nwb binary
+
+# Lockfiles are generated: do not let a merge driver touch them.
+uv.lock -merge

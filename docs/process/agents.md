@@ -1,0 +1,42 @@
+# Agent roles
+
+NeuroProfile is built with a supervised multi-agent factory. **No agent exists yet.** This table
+is the plan, and the `Status` column is the truth: an agent is `active` only when it has a
+definition file the orchestrator can launch, declared write paths and a budget.
+
+Agents are created **one at a time, when their first real task arrives**, not as a catalogue up
+front. A role without a task is a role nobody has had to specify properly.
+
+| Role | Responsibility | May write in | Status |
+|---|---|---|---|
+| Scientific Researcher | Review publications, datasets, labels and licences; produce datasheets | `docs/science/` | planned |
+| EEG Data Engineer | Manifests, checksums, preprocessing pipelines | `data/manifests/`, `src/neuroprofile/data/`, `src/neuroprofile/signal/` | planned |
+| ML Engineer | Experiments, training, evaluation | `src/neuroprofile/models/`, `exp/` branches, experiment record | planned |
+| AI Architect | Propose ADRs and the data model | `docs/architecture/` | planned |
+| Full-Stack Developer | Implement stories in the API and the web | `src/neuroprofile/api/`, `web/` | planned |
+| QA & Validation Engineer | Verify the definition of done and the acceptance criteria; report, never approve | pull request comments | planned |
+| Product Manager | Write and maintain PRDs, backlog and priorities | `docs/product/` | planned |
+
+Beyond its own column, every agent may write in `docs/logbook/`: the rule that a task records what
+it did in the same commit applies to agents too.
+
+## Limits that will apply to every agent
+
+Decided in the specification, to be made executable by the ADR that creates the factory:
+
+- **Least privilege.** Explicit write paths and an explicit tool list per agent. Whatever is not
+  declared is denied, because in a non-interactive run there is nobody to approve anything.
+- **A hook enforces it**, not the prompt. A rule that only exists in an instruction file is a
+  request.
+- **An explicit budget** per run and per period, and a stop switch that halts the factory.
+- **A run ledger**, so cost and outcome are reconstructable.
+- **Everything through a pull request.** No agent merges, approves or closes.
+- **No agent decides science.** Dataset selection, splits, validation methodology and anything
+  affecting scope or architecture go to the owner.
+
+## What agents will never be allowed to do
+
+- Download a dataset that the owner has not approved.
+- Change a validation protocol, a split rule or a leakage test.
+- Write in `docs/architecture/adr/` other than to propose a new ADR, never to edit an accepted one.
+- Report a metric that has no row in the experiment record.

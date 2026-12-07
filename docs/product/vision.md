@@ -1,0 +1,77 @@
+---
+id: VISION
+status: draft
+updated: 2026-12-07
+---
+
+# Product vision
+
+## What it is
+
+A platform that analyses EEG recordings taken while a person performs cognitive tasks, looks for
+patterns associated with their level of **cognitive workload**, and builds up an individual
+profile of their neurophysiological behaviour over time.
+
+The premise is that people do not respond identically to the same task. So beyond general
+patterns, NeuroProfile is meant to learn the individual characteristics of each person.
+
+## For whom
+
+Initially, research and education: anyone studying attention, fatigue, mental workload or
+cognitive performance, in neuroergonomics, training or high-demand professional settings.
+
+## Principles
+
+0. **An inference is not a measurement.** EEG does not measure cognitive workload. The product
+   always separates observed data, model output and interpretation, and never presents an
+   algorithmic inference as a direct measurement of a mental state.
+1. **Scientific quality first.** Reproducible baselines, proper train/test separation, no data
+   leakage between sessions or participants, and reported uncertainty. High accuracy on a single
+   dataset does not validate a model.
+2. **Traceable data.** Every result can be traced to the exact dataset version and bytes it came
+   from, and to the commit of the pipeline that produced it.
+3. **Measured, never estimated.** A number in this repository is accompanied by the command that
+   produced it.
+4. **Progressive personalisation.** General models trained on public datasets first; individual
+   adaptation only once there is evidence it helps.
+5. **Modular by dimension.** Cognitive workload is the first dimension. Attention, mental fatigue
+   and others must be addable without rebuilding the product.
+6. **Built with a supervised agent factory.** The documentation has to work as a contract for
+   agents, and the human owner approves anything affecting scientific direction, scope,
+   architecture, validation or releases.
+
+## Scope: the first dimension
+
+**Cognitive workload.** The MVP studies whether, and to what extent, EEG patterns distinguish
+different cognitive load conditions during controlled tasks, relating them to spectral features,
+frequency band activity, temporal variation, experimental condition and behavioural performance.
+
+Later dimensions, conditional on adequate data and validation: attention, mental fatigue,
+evolution of cognitive performance, between-session recovery and variability.
+
+## What it is NOT
+
+- **Not a medical device.** No diagnosis, no clinical decisions, no screening for pathology. A
+  clinical orientation would require a new phase of research, clinical validation, risk management
+  and regulatory assessment under the European framework, MDR included where applicable.
+- Not a measure of intelligence, ability or personality.
+- Not a real-time consumer application, and not a product that acquires its own EEG data in the
+  first phase: it starts from public scientific datasets.
+- Not a generative-AI interpreter of EEG. Generative models may explain results in words; they do
+  not produce them. The pipelines and the ML models do, and they must be reproducible.
+
+## The Cognitive Digital Twin
+
+The long-term goal. Not a model of the brain: an individual computational profile that accumulates
+EEG patterns, responses to tasks of differing difficulty, between-session variability, the
+relation between EEG activity and behavioural performance, and explicit confidence and data
+quality indicators.
+
+## Open questions
+
+Scientific ones are tracked in [`../science/open-questions.md`](../science/open-questions.md).
+Product ones:
+
+- Which audience is served first: a researcher exploring datasets, or an individual tracking their
+  own profile? The MVP leans towards the former and this is not yet decided.
+- Is the licence open or closed? See the note in [`../../README.md`](../../README.md).
