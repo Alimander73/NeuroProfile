@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The uv version is pinned: this repository commits a generated lockfile, so the tool that
+# generates it is part of the contract (ADR-0002, point 5).
+env:
+  UV_VERSION: "0.13.13"
+
+jobs:
+  # Lint and the documentation contract are platform-independent, so they run once. Running them
+  # three times would buy nothing and cost minutes.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-groups --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  # ADR-0002, point 4: the two platforms the product targets are Windows and macOS. macOS is the
+  # development machine and is exercised by hand continuously, and its runners bill at ten times
+  # the Linux minute rate on a private repository. Windows is the platform nobody looks at, so it
+  # is the one covered here. Linux is the cheap baseline. A macOS job is added if development
+  # stops happening on a Mac.
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-groups --frozen
+      - run: uv run pytest -q
