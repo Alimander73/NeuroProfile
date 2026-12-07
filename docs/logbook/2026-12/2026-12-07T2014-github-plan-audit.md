@@ -48,6 +48,7 @@ All commands run against `Alimander73/NeuroProfile` on 2026-12-07.
 | Pages | `gh api /repos/:o/:r/pages` | `404` |
 | Billable CI time | `gh api /repos/:o/:r/actions/runs/47865078358/timing` | `UBUNTU total_ms: 0`, `WINDOWS total_ms: 0`, `run_duration_ms: 22000` |
 | CI jobs that really ran | `gh api /repos/:o/:r/actions/runs/47865078358/jobs` | three jobs, all `success`, 11 s to 18 s |
+| Draft pull requests | `gh pr ready 1 --undo`, then `gh pr view 1 --json isDraft` | `true` — drafts work under this plan |
 
 Two findings are worth separating from the rest.
 
@@ -76,10 +77,38 @@ commit.
 - The account's Actions quota was not read. The billing endpoint needs the `user` token scope,
   and widening a token's scope to satisfy curiosity is not a reason to widen a token's scope.
 
+## A defect the first pull request exposed
+
+Opening pull request #1 produced **no continuous-integration run at all**, and this is the single
+most important thing in this entry: the pull-request flow is worth having because checks run
+before a merge, and here they do not run.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Runs from the pull-request event | `gh api "/repos/:o/:r/actions/runs?event=pull_request"` | `total_count: 0` |
+| Checks on the head commit | `gh api /repos/:o/:r/commits/<sha>/check-runs` | `total_count: 0` |
+| Checks as the pull request sees them | `gh pr checks 1` | *no checks reported* |
+| After forcing the event again | `gh pr close 1 && gh pr reopen 1` | still `total_count: 0` |
+| Workflow state | `gh api /repos/:o/:r/actions/workflows` | `CI`, `state=active` |
+| What the trigger block parses to | `yaml.safe_load` of `ci.yml` | `{'pull_request': None, 'push': {'branches': ['main']}}` |
+
+So the workflow is active, the trigger is correct, and `pull_request: None` means every default
+type. The `push` trigger declared in the *same* block demonstrably works: two green runs on
+`main`. The configuration is not the fault.
+
+The cause is not established. The leading hypothesis is that the account's Actions allowance for
+private repositories is exhausted, which on a private repository stops runs rather than slowing
+them — that would make this a consequence of the plan rather than of the repository, and it would
+disappear on a public repository, where standard runners are unmetered. Reading the allowance
+needs the `user` scope on the token, and widening a token's scope is the owner's decision, not an
+agent's. Until one of those two things happens, this is an open defect with a hypothesis attached
+and no conclusion.
+
+What it means in the meantime: `main` has neither a gate that blocks a bad merge **nor** a signal
+that there is one. The second half is new, and it is worse than the first.
+
 ## What could not be verified
 
-- Whether draft pull requests work on a private repository under this plan. It will be visible
-  on the first real pull request; a throwaway one was not opened to find out.
 - The billable-minutes figure. The API reports `total_ms: 0` for both runs. Private-repository
   Actions minutes are metered and Windows is billed at a multiple of Linux, so a zero is more
   likely to mean *not yet attributed* than *free*. It is recorded as measured and not
@@ -128,4 +157,5 @@ two, and whether macOS then enters the matrix, is an architecture decision and t
 | The licence | Owner |
 | Secret scanning and code scanning, once the plan permits them | Owner |
 | Amending or superseding ADR-0002's fourth point, and whether macOS joins the CI matrix | Owner |
+| Why the pull-request event produces no run, and the token scope needed to test the leading hypothesis | Owner |
 | Branch protection configured the moment it becomes available | Agent, on the owner's go-ahead |
