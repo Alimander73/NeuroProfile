@@ -63,6 +63,15 @@ approval to download has not been given for anything.
 - PRD states: `draft` -> `ready` -> `in-progress` -> `done` (or `deprecated`).
 - Functional requirements are `RF-n`, non-functional `RNF-n`, acceptance criteria `CA-n`. Every
   issue and every pull request cites the ones it covers.
-- Identifier series are never reused and never renumbered: `PRD-`, `ADR-`, `Q-`, `DS-`.
+- Identifier series are never reused and never renumbered: `PRD-`, `ADR-`, `Q-`, `DS-`, `C-`.
+- `C-n` is a **generalisation claim** of
+  [`science/validation-protocol.md`](science/validation-protocol.md) — `C-1` unseen participant,
+  `C-2` unseen session, `C-3` unseen device. It was added to this line on 2026-12-08, after being
+  used for a day without being registered here, which made this list incomplete rather than merely
+  unopinionated. **Note the near-collision with `CA-n` above**: `C-` is a claim of the validation
+  protocol, `CA-` is an acceptance criterion inside a PRD. They live in different documents and are
+  never cited together, but they are one letter apart, and a rename of `C-` to something like
+  `CLM-n` remains the owner's to call — at a cost measured on 2026-12-08 of **61 occurrences across
+  10 files**, including an accepted protocol and a closed question.
 - Epics and stories live in GitHub Issues. A PRD links its epic.
 - An accepted ADR is never edited: it is superseded by a new one, or amended with a dated note.
