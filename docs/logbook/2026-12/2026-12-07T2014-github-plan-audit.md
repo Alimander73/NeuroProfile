@@ -79,33 +79,39 @@ commit.
 
 ## A defect the first pull request exposed
 
-Opening pull request #1 produced **no continuous-integration run at all**, and this is the single
-most important thing in this entry: the pull-request flow is worth having because checks run
-before a merge, and here they do not run.
+Opening pull request #1 produced no usable continuous integration, which matters because the
+pull-request flow is worth having only if checks run before a merge.
+
+**An earlier version of this entry claimed that the pull-request event produced no run at all.
+That claim was wrong, and it was wrong for an instructive reason: every check was made within
+three minutes of opening the pull request, and the run was created at `19:23:02Z`, roughly six
+minutes after.** Querying `total_count` and reading `0` measured the clock, not the platform. The
+corrected record:
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Runs from the pull-request event | `gh api "/repos/:o/:r/actions/runs?event=pull_request"` | `total_count: 0` |
-| Checks on the head commit | `gh api /repos/:o/:r/commits/<sha>/check-runs` | `total_count: 0` |
-| Checks as the pull request sees them | `gh pr checks 1` | *no checks reported* |
-| After forcing the event again | `gh pr close 1 && gh pr reopen 1` | still `total_count: 0` |
+| Runs from the pull-request event, within 3 min | `gh api "/repos/:o/:r/actions/runs?event=pull_request"` | `total_count: 0` — too early to mean anything |
+| The run that did appear | same, later | run `47900294459`, head `c45da99`, `conclusion: startup_failure` |
+| Its jobs | `gh api /repos/:o/:r/actions/runs/47900294459/jobs` | `total_count: 0` — no job was ever scheduled |
+| Checks as the pull request saw them | `gh pr checks 1` | *no checks reported* |
 | Workflow state | `gh api /repos/:o/:r/actions/workflows` | `CI`, `state=active` |
 | What the trigger block parses to | `yaml.safe_load` of `ci.yml` | `{'pull_request': None, 'push': {'branches': ['main']}}` |
 
-So the workflow is active, the trigger is correct, and `pull_request: None` means every default
-type. The `push` trigger declared in the *same* block demonstrably works: two green runs on
-`main`. The configuration is not the fault.
+So the workflow is active, the trigger is correct, `pull_request: None` means every default type,
+and the `push` trigger in the *same* block works: two green runs on `main`. The configuration is
+not the fault. A run was created and then failed before any job reached a runner.
 
-The cause is not established. The leading hypothesis is that the account's Actions allowance for
-private repositories is exhausted, which on a private repository stops runs rather than slowing
-them — that would make this a consequence of the plan rather than of the repository, and it would
-disappear on a public repository, where standard runners are unmetered. Reading the allowance
-needs the `user` scope on the token, and widening a token's scope is the owner's decision, not an
-agent's. Until one of those two things happens, this is an open defect with a hypothesis attached
-and no conclusion.
+The cause is not established here. The leading hypothesis is that the account's Actions allowance
+for private repositories was exhausted, which stops runs on a private repository rather than
+slowing them, and which would not apply to a public repository, where standard runners are
+unmetered. Reading the allowance needs the `user` scope on the token, and widening a token's scope
+is the owner's decision, not an agent's.
 
-What it means in the meantime: `main` has neither a gate that blocks a bad merge **nor** a signal
-that there is one. The second half is new, and it is worse than the first.
+What it meant in the meantime: `main` had neither a gate that blocks a bad merge **nor** a signal
+that there is one. The second half is the worse of the two.
+
+The hypothesis was tested the next day by publishing the repository. See
+`2026-12-08T1210-publish-and-mirror-cars.md`.
 
 ## What could not be verified
 
@@ -115,7 +121,7 @@ that there is one. The second half is new, and it is worse than the first.
   interpreted. It is irrelevant at 22 seconds a run and will stop being irrelevant the first
   time a pipeline touches a recording.
 
-## What publishing the repository would change, if it is chosen
+## What was audited before publishing was proposed
 
 The `403` names its own two remedies: GitHub Pro, or a public repository. The second one is
 free, and it closes more than branch protection — on a public repository, secret scanning with
@@ -136,7 +142,8 @@ and belong to the owner, not to this entry:
 
 1. The commit metadata carries the owner's personal email address, and on a public repository
    that address is readable and harvestable. Rewriting history or setting a GitHub `noreply`
-   address is possible, but only *before* publication is it cheap.
+   address is possible, but only *before* publication is it cheap. The owner chose the `noreply`
+   address; what that cost is recorded in `2026-12-08T1210-publish-and-mirror-cars.md`.
 2. There is no licence. Published without one, the work is readable and forkable while being
    formally all-rights-reserved — the most ambiguous of the available states, in a repository
    whose vision document is still `draft`.
@@ -157,5 +164,5 @@ two, and whether macOS then enters the matrix, is an architecture decision and t
 | The licence | Owner |
 | Secret scanning and code scanning, once the plan permits them | Owner |
 | Amending or superseding ADR-0002's fourth point, and whether macOS joins the CI matrix | Owner |
-| Why the pull-request event produces no run, and the token scope needed to test the leading hypothesis | Owner |
+| Why the pull-request run failed at startup — tested on 2026-12-08, see the next entry | Owner |
 | Branch protection configured the moment it becomes available | Agent, on the owner's go-ahead |
