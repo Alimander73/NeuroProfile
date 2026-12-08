@@ -6,8 +6,12 @@ So every rule below is exercised in both directions: the denial, and the legitim
 still get through. A guard that refuses everything is as useless as one that refuses nothing.
 
 The hook is run here with the current interpreter rather than through ``uv run``, which is how
-``.claude/settings.json`` invokes it. These tests exercise the guard's logic; the wiring is
-asserted by the fact that a factory run either stops or does not.
+``.claude/settings.json`` invokes it. So the tests above exercise the guard's logic, and the two
+at the end of this file exercise the wiring: that the script the settings name is actually in the
+commit, and that no tool able to write has fallen out of the matcher. An earlier version of this
+docstring claimed the wiring was "asserted by the fact that a factory run either stops or does
+not". That was wrong, and it was wrong in the way this repository keeps warning itself about: it
+named a control that did not exist.
 """
 
 from __future__ import annotations
@@ -19,7 +23,8 @@ from pathlib import Path
 
 import pytest
 
-GUARD = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard_paths.py"
+REPO = Path(__file__).resolve().parents[1]
+GUARD = REPO / ".claude" / "hooks" / "guard_paths.py"
 AGENT_ENV = {
     "FACTORY_AGENT": "researcher",
     "FACTORY_WRITE_PATHS": json.dumps(["data/", "docs/logbook/"]),
@@ -242,3 +247,46 @@ def test_a_tool_outside_the_guards_remit_passes(tmp_path: Path) -> None:
     payload = {"tool_name": "WebSearch", "tool_input": {"query": "eeg cognitive load"}}
     result = run_guard(payload, AGENT_ENV, repo=tmp_path)
     assert result.returncode == 0, result.stderr
+
+
+# --- the wiring itself ----------------------------------------------------------------------
+#
+# Added 2026-12-08, after the wiring failed in a way no test above could see: the branch under
+# `.claude/settings.json` did not carry `guard_paths.py`, Claude Code had cached the hook
+# configuration for the session, and every `Bash`, `Write` and `Edit` call was refused with
+# `can't open file`. A hook that cannot start blocks the tool exactly like one that denies, so
+# the guard was neither inert nor enforcing: the repository was simply unusable. The claim that
+# "the wiring is asserted by the fact that a factory run either stops or does not" was wrong,
+# because the failure needed no factory run to happen and no factory run to be missed.
+
+
+def _hook_commands() -> list[str]:
+    settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    return [
+        hook["command"]
+        for group in settings["hooks"]["PreToolUse"]
+        for hook in group["hooks"]
+        if hook.get("type") == "command"
+    ]
+
+
+def test_every_hook_command_names_a_script_that_exists() -> None:
+    """The one failure mode the logic tests cannot reach: the file is not there."""
+    commands = _hook_commands()
+    assert commands, "settings.json declares no PreToolUse command"
+    missing = []
+    for command in commands:
+        for token in command.replace('"', " ").split():
+            if "${CLAUDE_PROJECT_DIR}/" in token:
+                script = REPO / token.split("${CLAUDE_PROJECT_DIR}/", 1)[1]
+                if not script.is_file():
+                    missing.append(str(script.relative_to(REPO)))
+    assert not missing, f"settings.json points at files this commit does not carry: {missing}"
+
+
+def test_the_guard_is_wired_to_every_tool_that_can_write() -> None:
+    """A matcher that quietly drops a tool is a hole the logic tests would never notice."""
+    settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    matched = " ".join(group["matcher"] for group in settings["hooks"]["PreToolUse"])
+    for tool in ("Write", "Edit", "MultiEdit", "NotebookEdit", "Bash"):
+        assert tool in matched, f"{tool} can write and is not matched by any PreToolUse hook"
