@@ -10,6 +10,53 @@
   the only reason not to was cost. Linux stays as the cheap baseline for the single-platform
   checks, and Windows stays as the platform nobody exercises by hand. Nothing else in this ADR
   changes.
+- **Amended again 2026-12-08, the same day, qualifying the amendment above:** `macos-latest` stays
+  in the matrix but **runs on pushes to `main` only, not on pull requests.** It is coverage, not a
+  merge gate.
+
+  *Why, measured.* A macOS job on this repository sat **15 m 02 s without ever being assigned a
+  runner** and was then cancelled with **zero steps executed**, while in the same run `ubuntu`
+  finished in 8 s, `windows` in 20 s and `checks` in 7 s. Evidence:
+  `gh api repos/Alimander73/NeuroProfile/actions/runs/48076638569/jobs`. Under ADR-0001 a non-green
+  check blocks the merge, so PR #7 was unmergeable for an infrastructure reason with nothing wrong
+  in it.
+
+  *Why the gate is the wrong place for it.* A check that fails for reasons unrelated to what it
+  watches trains whoever is merging to click past red, and that habit is worth more damage than
+  this job's coverage is worth. The first occurrence was investigated; the fifth will not be.
+
+  *Why the coverage loss is small today.* Linux is case-sensitive and both macOS and Windows are
+  not, so `ubuntu` + `windows` already bracket filesystem casing from both sides — which is what
+  `guard_paths.py`'s `casefold()` comparison depends on, and Windows exercises it. Windows is the
+  outlier on path separators and line endings. The one genuinely macOS-only behaviour in the
+  repository today is `Path.resolve()` through the `/tmp` → `/private/tmp` symlink, which the guard
+  relies on deliberately — **and macOS is the development machine, so a human runs the suite on it
+  daily.** Windows has nobody. That asymmetry is the whole argument: *Windows is the platform that
+  most needs a gate and macOS is the platform that least needs one*, and the first amendment's
+  reasoning —"covered by a machine rather than by the assumption that the developer would have
+  noticed"— was a coverage argument being used to justify a gate.
+
+  *A fact the first amendment did not know.* The runner image is **`macos-26-arm64`** and the
+  development machine is **`x86_64-apple-darwin`** (`uv --version` on each). So this job never
+  tested the development platform. The two macOS platforms each get covered once, by different
+  means, and neither covers the other.
+
+  *Rejected: `continue-on-error: true`.* It leaves a check reporting success for a job that may
+  never have run. If a guarantee is being reduced, the reduction is visible or it is dishonest.
+
+  **The trigger to put macOS back in the gate**, so that this is a reversible decision and not a
+  quiet abandonment. The first of these to land restores it:
+
+  1. `numpy`, `scipy`, `torch` or `mne` enters the dependencies — platform-specific wheels, BLAS
+     backends (Accelerate against OpenBLAS) and numerical differences are exactly what a
+     single-platform run cannot see.
+  2. `multiprocessing` is used anywhere — macOS defaults to `spawn` and Linux to `fork`, which is a
+     classic source of code that passes on one and deadlocks on the other.
+  3. Anything touches file watching, resource limits or temp-directory semantics.
+
+  None of the three exists as of this amendment: the dependency set is `ruff`, `pytest` and the
+  standard library. Whoever lands the first of them restores `macos-latest` to the pull-request
+  matrix **in the same pull request**, and this list is the reason they will know to.
 
 ## Context
 
