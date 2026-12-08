@@ -1,0 +1,124 @@
+# Validation protocol
+
+- **Status:** proposed
+- **Date:** 2026-12-08
+
+Answers `Q-003`. The canon reserves the validation methodology, the splits and the leakage rules to
+the owner, so this document is `proposed` until the owner accepts it. Writing it down is an agent's
+job; deciding it is not.
+
+## Why this is a document and not an ADR
+
+`Q-003` asks for "a written split policy in a validation protocol document", and the shape fits:
+this file gains a rule whenever a claim or a dataset is added, while an accepted ADR is immutable.
+The decisions *behind* it are elsewhere and are not restated here — `CLAUDE.md` reserves the
+methodology to the owner, and the specification's section 7 names the claims.
+
+## The rule that comes before the rules
+
+**A metric without a named claim is not a result.** Every reported number carries three things or it
+is not reported:
+
+1. the claim it supports, from the table below;
+2. the split that licenses that claim;
+3. the `ops/runs/` row of the run that produced it (ADR-0004, point 8).
+
+This is `CLAUDE.md`'s "nothing is invented" applied to evaluation. A bare accuracy figure is not a
+weaker result than a labelled one; it is not a result.
+
+## The three claims
+
+The specification's section 7 requires leakage prevention *"especialmente entre sesiones y
+participantes"* and generalisation *"entre personas y dispositivos"*. All three claims below are
+therefore in scope by the owner's own statement, and each needs its own rule and its own number.
+They are not alternatives.
+
+### C-1 — Unseen participant
+
+> *The model works on a person it has never seen.*
+
+- **Unit that may not cross the split:** the participant.
+- **Rule:** no epoch, trial or segment from a test participant appears in training — and **nothing
+  fitted on the training side may have seen them either.** Normalisers, ICA decompositions,
+  channel-rejection decisions, feature scalers and any hyperparameter chosen by looking at scores
+  all count. Fitting a scaler on the whole dataset leaks without a single epoch crossing over.
+- **Protocol:** leave-one-participant-out at or below about twenty participants, where a single
+  split is a lottery; grouped *k*-fold above that, with the seed recorded.
+- **Reporting:** the per-participant scores and their dispersion. Never a bare mean — see `Q-005`.
+- **Available in:** [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) (124),
+  [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
+  [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).
+
+This is the floor. Nothing below it is reported at all.
+
+### C-2 — Unseen session
+
+> *The model works on that person on another day, with the cap replaced.*
+
+- **Unit that may not cross the split:** the session, within the participant. The participant
+  **may** appear on both sides; that is the design, not a leak.
+- **Rule:** no epoch from a test session appears in training, nor in anything fitted on training.
+- **Precondition:** at least two sessions per participant, **counted in the files**. `DS-002`'s own
+  metadata and the specification both say two; the wider literature on the same data says three.
+  Two makes this claim barely possible and three makes it reasonable, so the count is not a detail.
+- **Available in:** `DS-002` only, and only after that count is settled. **`DS-003` has one session
+  per participant, so this claim is unavailable there** — and its absence is stated, never
+  approximated by a within-session split.
+
+This is the claim the product's own promise rests on. A cognitive profile that evolves over time is
+a claim about sessions, not about participants.
+
+### C-3 — Unseen device
+
+> *The model works on different hardware.*
+
+- **Unit that may not cross the split:** the device.
+- **Rule:** train on one dataset's hardware, test on another's. **No single candidate supports this
+  claim**: it exists only between datasets — 64-channel Brain Products, 62-channel ActiCHamp at
+  500 Hz, 19-channel mobile at 250 Hz.
+- **Preconditions, both documented in the run's record:** the channel intersection used, and the
+  re-referencing applied. `DS-002` is referenced to Fpz and `DS-003` to linked ears; comparing them
+  without saying so compares two different quantities.
+- **Honest limit:** a failure here can be the hardware, the montage, the reference, the population,
+  the task or the label definition. **This claim is weak by construction and is reported as weak.**
+  It answers "did it transfer", never "why it did not".
+
+## What is never reported as a result
+
+- **A random split over epochs.** It licenses only "the model works on more data from the same
+  people, the same day, the same cap". The project does not report that number, because the number
+  itself is not wrong — the sentence people read into it is.
+- **A single dataset.** The specification is explicit: *"un resultado de alta precisión sobre un
+  único dataset no será suficiente para considerar validado el modelo"*. One dataset yields a
+  result. Validation needs more than one.
+- **A mean without its dispersion**, for any claim (`Q-005`).
+
+## The part that makes it real
+
+`../../src/neuroprofile/validation.py` executes the rules; `../../tests/test_validation.py` asserts
+them. The prose above has never stopped a leak on its own.
+
+The two halves are deliberately independent: `violations` reads a split and reports what is wrong
+with it for a named claim, and never builds one; `leave_one_group_out` and `grouped_k_fold` build
+splits and never judge them. The tests cross them, so a bug would have to exist identically in both
+to pass. Every rule is asserted in both directions — a contaminated split must be refused, and a
+legitimately permissive one (shared participants under C-2, shared participants under C-3) must be
+allowed, because a checker that refuses everything is the one people switch off.
+
+Degenerate input raises rather than returning something plausible: one participant, one fold, more
+folds than units, an empty side. Each of those otherwise produces a figure that looks like a result.
+
+## What this protocol does not cover yet
+
+- **The baseline** each result must beat (`Q-004`), the metric and how uncertainty is expressed
+  (`Q-005`), and what rejects a recording (`Q-007`). A split licenses a sentence; it does not say
+  whether the number in it is any good.
+- **Dependence inside the training side.** Epochs adjacent in time are correlated even when no unit
+  crosses the split. That inflates the *confidence* in a score rather than the score itself, so it
+  belongs with `Q-005`, but it is written here so nobody reads C-1 as a guarantee of independence.
+- **`DS-001`'s adaptive difficulty.** Its sequence length tracks each participant's own performance,
+  so difficulty is confounded with ability. **No split repairs this**, because it is not leakage: it
+  is a limit on what the label means. The datasheet carries it.
+- **Label equivalence across datasets.** C-3 compares models trained on labels that are not the
+  same quantity — `condition` in all three, but different conditions. `Q-002` governs that, and
+  until it is settled a device-transfer number is a technical result, not a scientific one.

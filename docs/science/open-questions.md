@@ -76,7 +76,14 @@ This cannot close until the datasets are selected, which is Q-001.
 
 ## Q-003 — Which split prevents leakage, and is it enough?
 
-**Status:** open, and its premise settled 2026-12-08 · blocks every reported metric
+**Status:** answered 2026-12-08, pending the owner's acceptance · blocks every reported metric
+
+**The answer:** [`validation-protocol.md`](validation-protocol.md), status `proposed`, with one rule
+per claim — C-1 unseen participant, C-2 unseen session, C-3 unseen device — and the test that makes
+it real in [`test_validation.py`](../../tests/test_validation.py), backed by
+[`validation.py`](../../src/neuroprofile/validation.py). The protocol is `proposed` because the
+canon reserves the splits and the leakage rules to the owner. **This question closes when the owner
+accepts it**, not when the file exists.
 
 Segments from one recording are highly correlated, so a random split over epochs inflates any
 score. The plausible options are splitting by participant, by session, or both, and the right
