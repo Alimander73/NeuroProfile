@@ -1,0 +1,41 @@
+# What each agent may do. The orchestrator reads this file; .claude/hooks/guard_paths.py enforces
+# the parts of it that can be enforced. ADR-0004 governs both.
+#
+# The rule for every number in this file (ADR-0004, point 3): it carries the date it changed and
+# the measurement that justified the change. At bootstrap there is nothing to measure, so every
+# value below says "bootstrap" instead of inventing a justification. A number whose comment still
+# says "bootstrap" once ops/runs/ has rows is a number nobody has looked at.
+
+billing:
+  mode: subscription   # subscription | api. Phase 1 is the owner's subscription, so the amounts
+                       # below are the USD-equivalents the tool reports, not invoiced spend.
+
+global:
+  max_concurrent_runs: 1   # bootstrap: no parallelism before two runs have been watched to the end
+  max_runs_per_day: 4      # bootstrap: low enough that a bad night is cheap to read in the ledger
+  on_rate_limit: pause_until_next_window   # never retry in a loop
+  allowed_hours: "01:00-07:00"   # bootstrap: outside the hours the owner works interactively
+  timezone: Europe/Madrid        # a run in flight at 07:00 finishes; no new one starts
+  default_model: claude-sonnet-5-5
+  period: monthly
+  max_usd_per_period: 20   # bootstrap: deliberately too small. A ceiling that has never been hit
+                           # teaches nothing; this one is meant to be raised against ledger rows.
+  stop_file: factory/STOP  # while this file exists, no new run starts. Gitignored on purpose:
+                           # committing it would stop the factory for everyone, forever.
+  auto_pr: true            # ADR-0004, point 9: an agent may open a pull request
+  auto_merge: false        # ADR-0004, point 9: rung 0. Nothing merges without the owner, and the
+                           # rung is climbed with evidence from ops/runs/, never by decree.
+
+# Empty on purpose. ADR-0004, point 12: an agent is created when its first real task arrives, not
+# as a catalogue up front, because a role with no task is a role nobody has had to specify.
+#
+# Each entry, when it exists, declares: model, max_runs_per_day, max_usd_per_period,
+# max_usd_per_run, max_turns_per_run, write_paths, allowed_tools, network. Two rules that are easy
+# to get wrong:
+#
+#   - write_paths must include docs/logbook/, because the rule that a task records what it did in
+#     the same commit applies to agents too (docs/process/agents.md).
+#   - whatever write_paths says, the protected list in guard_paths.py wins. An agent cannot be
+#     granted factory/, .claude/, .git/, .secrets/, ops/runs/, docs/architecture/adr/,
+#     docs/science/ or tests/ by writing it here.
+agents: {}

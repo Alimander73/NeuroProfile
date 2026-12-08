@@ -29,6 +29,13 @@ the defect — unless an ADR says otherwise.
 | [`process/`](process/workflow.md) | Workflow, definition of done, agent roles, platforms |
 | [`logbook/`](logbook/) | What was done and why, one file per entry |
 
+Outside `docs/`, two directories the factory owns:
+
+| Path | Contents |
+|---|---|
+| [`../factory/`](../factory/README.md) | The budget declaration, the ledger writer, and what is deliberately not built yet |
+| [`../ops/`](../ops/README.md) | What the factory did: `runs/YYYY-MM.jsonl`, append-only |
+
 ## Index of PRDs
 
 None yet. PRD-001 (dataset ingestion) is written once `Q-001` to `Q-003` of

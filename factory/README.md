@@ -1,0 +1,43 @@
+# The factory
+
+The supervised multi-agent machinery. [ADR-0004](../docs/architecture/adr/0004-the-agent-factory.md)
+governs it and was accepted on 2026-12-08.
+
+**What exists today: the enforcement, not the automation.** The guard, the budget declaration and
+the ledger are here. There is no orchestrator and there are no agents, because ADR-0004 point 12
+says an agent is created when its first real task arrives, and an orchestrator with nothing to
+launch is the same guess in a different file.
+
+| File | What it is |
+| --- | --- |
+| `budgets.yaml` | the single declaration of what each agent may do. Its `agents` map is empty on purpose |
+| `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids |
+| `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
+
+## How the guard behaves, and why it is safe to have it wired now
+
+It exits 0 immediately when `FACTORY_AGENT` is absent from the environment, before parsing
+anything. So it is inert during interactive work, and a defect in its parsing cannot block a
+person. Inside a factory run it denies with exit code 2 and the reason on stderr, which is what
+reaches the agent that tried.
+
+It **fails closed**: any error inside the guard denies the call. A guard that allows whatever it
+failed to understand is decoration, which is why `tests/test_guard_paths.py` asserts the denials
+rather than describing them.
+
+Its prerequisite is `uv` on `PATH`, since `../.claude/settings.json` invokes it with `uv run`
+(ADR-0002 forbids shell scripts, and `uv run` is the one invocation that is identical on Windows
+and macOS).
+
+## What it does not cover
+
+Shell redirection is not parsed, so `> path` and `tee path` are checked only against the banned
+commands, not against the protected list. The interpreter escapes that would make that trivial —
+`python -c` and friends — are banned instead. This is written here, and in the guard's own
+docstring, so that nobody mistakes silence for coverage.
+
+The guard activates on an environment variable, so its authority ends where the convention that
+only the orchestrator launches agents ends. ADR-0004 records this as a known limitation rather
+than hiding it.

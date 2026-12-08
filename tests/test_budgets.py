@@ -1,0 +1,147 @@
+"""`factory/budgets.yaml` is the declaration the whole factory reads, so it is asserted.
+
+The `agents` map is empty today (ADR-0004, point 12: an agent arrives with its first task). An
+assertion parametrised over an empty map is not an assertion, so the agent rules live in a
+function that is exercised against a deliberately bad entry instead. When the first agent is
+declared, the same function starts checking it for real.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+BUDGETS = REPO / "factory" / "budgets.yaml"
+
+GLOBAL_KEYS = (
+    "max_concurrent_runs",
+    "max_runs_per_day",
+    "on_rate_limit",
+    "allowed_hours",
+    "timezone",
+    "period",
+    "max_usd_per_period",
+    "stop_file",
+    "auto_pr",
+    "auto_merge",
+)
+AGENT_KEYS = (
+    "max_runs_per_day",
+    "max_usd_per_period",
+    "max_usd_per_run",
+    "max_turns_per_run",
+    "write_paths",
+    "allowed_tools",
+    "network",
+)
+# Whatever a budget says, the guard refuses these. Granting one here would be a declaration that
+# contradicts the enforcement, which is worse than either on its own.
+UNGRANTABLE = (
+    "factory/",
+    ".claude/",
+    ".git/",
+    ".secrets/",
+    "ops/runs/",
+    "docs/architecture/adr/",
+    "docs/science/",
+    "tests/",
+)
+
+
+def budgets() -> dict:
+    return yaml.safe_load(BUDGETS.read_text(encoding="utf-8"))
+
+
+def agent_problems(name: str, entry: object) -> list[str]:
+    """Everything wrong with one agent declaration. Empty means it is well formed."""
+    if not isinstance(entry, dict):
+        return [f"{name} is {type(entry).__name__}, not a mapping"]
+    problems = [f"{name} is missing {key}" for key in AGENT_KEYS if key not in entry]
+    paths = entry.get("write_paths")
+    if not isinstance(paths, list) or not paths:
+        problems.append(f"{name} declares no write_paths")
+        return problems
+    if not any(str(p).startswith("docs/logbook/") for p in paths):
+        # docs/process/agents.md: the rule that a task records what it did in the same commit
+        # applies to agents too, so every agent needs the logbook in its write paths.
+        problems.append(f"{name} cannot write docs/logbook/, so it cannot record what it did")
+    for path in paths:
+        for forbidden in UNGRANTABLE:
+            if str(path).startswith(forbidden):
+                problems.append(f"{name} is granted {path}, which the guard refuses anyway")
+    return problems
+
+
+# --- the file itself -----------------------------------------------------------------------
+
+
+def test_budgets_parses() -> None:
+    assert isinstance(budgets(), dict)
+
+
+def test_the_global_block_declares_every_key_the_orchestrator_reads() -> None:
+    missing = [key for key in GLOBAL_KEYS if key not in budgets()["global"]]
+    assert not missing, f"factory/budgets.yaml global block is missing {missing}"
+
+
+def test_the_stop_file_is_where_the_adr_says_and_is_never_committed() -> None:
+    """A committed STOP file would stop the factory for everyone, permanently."""
+    assert budgets()["global"]["stop_file"] == "factory/STOP"
+    gitignore = (REPO / ".gitignore").read_text(encoding="utf-8")
+    assert "factory/STOP" in gitignore, "factory/STOP must be gitignored"
+
+
+def test_the_switches_are_booleans_not_strings() -> None:
+    settings = budgets()["global"]
+    for key in ("auto_pr", "auto_merge"):
+        assert isinstance(settings[key], bool), f"{key} is {settings[key]!r}, not a boolean"
+
+
+def test_billing_mode_is_one_of_the_two_phases() -> None:
+    assert budgets()["billing"]["mode"] in {"subscription", "api"}
+
+
+# --- the agent rules, exercised whether or not an agent exists -----------------------------
+
+
+def test_the_agent_check_catches_a_bad_declaration() -> None:
+    """Positive control. Without it, the loop below passes over an empty map and proves nothing."""
+    problems = agent_problems(
+        "careless",
+        {
+            "max_runs_per_day": 1,
+            "max_usd_per_period": 1,
+            "max_usd_per_run": 1,
+            "max_turns_per_run": 1,
+            "write_paths": ["docs/science/", "tests/"],
+            "allowed_tools": ["Read"],
+            "network": False,
+        },
+    )
+    assert any("docs/science/" in p for p in problems)
+    assert any("tests/" in p for p in problems)
+    assert any("docs/logbook/" in p for p in problems)
+
+
+def test_the_agent_check_accepts_a_sound_declaration() -> None:
+    """Negative control: a checker that rejects everything would pass the test above."""
+    assert not agent_problems(
+        "researcher",
+        {
+            "max_runs_per_day": 2,
+            "max_usd_per_period": 5,
+            "max_usd_per_run": 1.5,
+            "max_turns_per_run": 30,
+            "write_paths": ["data/manifests/", "docs/logbook/"],
+            "allowed_tools": ["Read", "WebSearch"],
+            "network": True,
+        },
+    )
+
+
+def test_every_declared_agent_is_well_formed() -> None:
+    agents = budgets()["agents"] or {}
+    problems = [p for name, entry in agents.items() for p in agent_problems(name, entry)]
+    assert not problems, f"factory/budgets.yaml: {problems}"
