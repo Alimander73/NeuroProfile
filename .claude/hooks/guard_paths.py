@@ -39,6 +39,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Any, NoReturn
 
 # Refused to every agent, whatever its write paths say (ADR-0004, point 5).
 PROTECTED: tuple[tuple[str, str], ...] = (
@@ -96,14 +97,19 @@ NETWORK = re.compile(
 WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 
 
-def deny(reason: str) -> None:
-    """Refuse the call. Exit code 2 is what Claude Code reads as "blocked"."""
+def deny(reason: str) -> NoReturn:
+    """Refuse the call. Exit code 2 is what Claude Code reads as "blocked".
+
+    The return type is `NoReturn` deliberately: it states in the signature that no caller ever
+    continues past a denial, which is the guard's central property. A type checker then proves it
+    rather than a reader assuming it.
+    """
     agent = os.environ.get("FACTORY_AGENT", "an agent")
     sys.stderr.write(f"{agent} was refused by ADR-0004: {reason}\n")
     raise SystemExit(2)
 
 
-def target_of(tool: str, payload: dict) -> str | None:
+def target_of(tool: str, payload: dict[str, Any]) -> str | None:
     """The path a write-shaped tool call would touch, or None if it names none."""
     tool_input = payload.get("tool_input") or {}
     for key in ("file_path", "notebook_path", "path"):
@@ -134,7 +140,7 @@ def relative_within(repo: Path, target: str) -> str:
     return resolved.relative_to(repo).as_posix()
 
 
-def check_write(repo: Path, allowed: list[str], tool: str, payload: dict) -> None:
+def check_write(repo: Path, allowed: list[str], tool: str, payload: dict[str, Any]) -> None:
     target = target_of(tool, payload)
     relative = relative_within(repo, str(target))
     # Compared without case, because macOS and Windows filesystems are usually case-insensitive:
@@ -150,7 +156,7 @@ def check_write(repo: Path, allowed: list[str], tool: str, payload: dict) -> Non
         deny(f"this agent may write only in {allowed}; it tried {relative}")
 
 
-def check_bash(payload: dict) -> None:
+def check_bash(payload: dict[str, Any]) -> None:
     command = (payload.get("tool_input") or {}).get("command")
     if not isinstance(command, str):
         deny("a Bash call with no command string is refused rather than allowed")

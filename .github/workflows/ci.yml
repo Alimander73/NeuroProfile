@@ -24,6 +24,12 @@ jobs:
       - run: uv sync --all-groups --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # mypy was deferred at bootstrap (2026-12-07) until there was typed source code to check.
+      # src/neuroprofile/validation.py arrived on 2026-12-08, so the condition is met. It runs
+      # here rather than in the matrix because type checking is platform-independent, like lint.
+      # The paths and the strictness live in pyproject.toml, so this command and the one in
+      # CLAUDE.md are the same command.
+      - run: uv run mypy
 
   # ADR-0002, point 4, amended twice on 2026-12-08. The matrix covers every platform the product
   # claims to support; macOS joined it when the repository went public and its runners stopped

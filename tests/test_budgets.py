@@ -9,6 +9,7 @@ declared, the same function starts checking it for real.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 
 import yaml
 
@@ -50,8 +51,8 @@ UNGRANTABLE = (
 )
 
 
-def budgets() -> dict:
-    return yaml.safe_load(BUDGETS.read_text(encoding="utf-8"))
+def budgets() -> dict[str, Any]:
+    return cast("dict[str, Any]", yaml.safe_load(BUDGETS.read_text(encoding="utf-8")))
 
 
 def agent_problems(name: str, entry: object) -> list[str]:
