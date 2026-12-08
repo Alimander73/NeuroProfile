@@ -64,7 +64,18 @@ reviewer: agent
    those three numbers is wrong and this review cannot say which. It is the kind of defect that
    should lower confidence in the *other* auto-generated numbers on the same page, so it is on the
    record.
-2. **Sessions: 2 here, 3 in the wider literature — and the project's own specification says 2.**
+2. **Sessions: settled at 2 on 2026-12-08, by counting.** ~~2 here, 3 in the wider literature.~~
+   The subject directories of the dataset were listed one by one — `gh api
+   /repos/nemarDatasets/nm000206/contents/sub-<n>` for n = 1..15 — and **every one of the 15
+   participants holds exactly `ses-1` and `ses-2`**. No recording was downloaded; only directory
+   names were read, which is why this did not need the owner's approval under ADR-0003.
+
+   So the derivative really does expose two sessions, the three in the wider literature belong to
+   the original Zenodo release, and the specification was right. The paragraph below is kept as the
+   record of what the discrepancy looked like before it was resolved.
+
+   *Before resolution:* **2 here, 3 in the wider literature — and the project's own specification
+   says 2.**
    The README of this derivative says two sessions per subject. The competition built on this data
    and the secondary literature describe three. The project specification, read on 2026-12-08, says
    *"dos sesiones por participante"*, so **two independent documents this project relies on agree

@@ -1,11 +1,18 @@
 # Validation protocol
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-08
+- **Accepted 2026-12-08** by the owner. From here the three rules are in force: every reported
+  metric names its claim, and a number produced by a split that does not license its claim is not
+  reported.
 
-Answers `Q-003`. The canon reserves the validation methodology, the splits and the leakage rules to
-the owner, so this document is `proposed` until the owner accepts it. Writing it down is an agent's
-job; deciding it is not.
+Answers `Q-003`, which closed on acceptance. The canon reserves the validation methodology, the
+splits and the leakage rules to the owner; writing this down was an agent's job, deciding it was
+not.
+
+Unlike an ADR this file is expected to change — a rule per new claim, a row per new dataset. What
+may **not** change quietly is the floor: C-1 is the minimum for anything to be reported at all, and
+relaxing it is a decision for the owner with a dated note here, not an edit.
 
 ## Why this is a document and not an ADR
 
@@ -58,12 +65,19 @@ This is the floor. Nothing below it is reported at all.
 - **Unit that may not cross the split:** the session, within the participant. The participant
   **may** appear on both sides; that is the design, not a leak.
 - **Rule:** no epoch from a test session appears in training, nor in anything fitted on training.
-- **Precondition:** at least two sessions per participant, **counted in the files**. `DS-002`'s own
-  metadata and the specification both say two; the wider literature on the same data says three.
-  Two makes this claim barely possible and three makes it reasonable, so the count is not a detail.
-- **Available in:** `DS-002` only, and only after that count is settled. **`DS-003` has one session
-  per participant, so this claim is unavailable there** — and its absence is stated, never
-  approximated by a within-session split.
+- **Precondition:** at least two sessions per participant, **counted in the files**. Satisfied for
+  `DS-002` on 2026-12-08: all 15 participants hold exactly `ses-1` and `ses-2`, counted by listing
+  the subject directories, not by reading a summary.
+- **Available in:** `DS-002` only. **`DS-003` has one session per participant, so this claim is
+  unavailable there** — and its absence is stated, never approximated by a within-session split.
+- **Two sessions is the minimum resolution this claim can have**, and it has two consequences that
+  must both be honoured:
+  1. The protocol is **leave-one-session-out, which with two sessions is exactly two folds**. There
+     is no third fold to average away a bad one.
+  2. **Both directions are reported.** Training on `ses-1` and testing on `ses-2` asks whether the
+     model survives a later day; the reverse asks whether it survives an earlier one. With two
+     sessions these are different numbers and reporting only the favourable one would be a choice
+     disguised as a protocol.
 
 This is the claim the product's own promise rests on. A cognitive profile that evolves over time is
 a claim about sessions, not about participants.

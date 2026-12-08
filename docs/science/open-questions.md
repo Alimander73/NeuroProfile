@@ -76,14 +76,17 @@ This cannot close until the datasets are selected, which is Q-001.
 
 ## Q-003 — Which split prevents leakage, and is it enough?
 
-**Status:** answered 2026-12-08, pending the owner's acceptance · blocks every reported metric
+**Status:** **closed 2026-12-08** · the first question in this file to close
 
-**The answer:** [`validation-protocol.md`](validation-protocol.md), status `proposed`, with one rule
-per claim — C-1 unseen participant, C-2 unseen session, C-3 unseen device — and the test that makes
-it real in [`test_validation.py`](../../tests/test_validation.py), backed by
-[`validation.py`](../../src/neuroprofile/validation.py). The protocol is `proposed` because the
-canon reserves the splits and the leakage rules to the owner. **This question closes when the owner
-accepts it**, not when the file exists.
+**What closed it:** [`validation-protocol.md`](validation-protocol.md), **accepted** by the owner on
+2026-12-08, with one rule per claim — C-1 unseen participant, C-2 unseen session, C-3 unseen device
+— the rules executing in [`validation.py`](../../src/neuroprofile/validation.py) and asserted in
+[`test_validation.py`](../../tests/test_validation.py).
+
+It closed on acceptance rather than on the file existing, which is the distinction this file is for.
+The protocol now governs every reported metric; the questions it does **not** answer are `Q-004`
+(the baseline), `Q-005` (the metric and uncertainty) and `Q-007` (what rejects a recording). A split
+licenses a sentence. It does not say whether the number in the sentence is any good.
 
 Segments from one recording are highly correlated, so a random split over epochs inflates any
 score. The plausible options are splitting by participant, by session, or both, and the right
