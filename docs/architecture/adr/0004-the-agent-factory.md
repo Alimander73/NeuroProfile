@@ -29,6 +29,43 @@
   script the commit does not carry, and `test_the_guard_is_wired_to_every_tool_that_can_write`
   fails if a tool that can write is left out of the matcher. Both were proved by a deliberate
   break on 2026-12-08. Nothing else in this ADR changes.
+- **Amended again 2026-12-08, on the scope of point 6:** point 6 refuses `gh pr merge`, `review`,
+  `close` and `ready` to an agent, and gives the reason in its own words — *"Reviewing is
+  reporting. Whether a pull request enters is a person's decision."* On 2026-12-08 the owner
+  instructed the agent to merge a named block of six pull requests the agent had opened. **That is
+  consistent with point 6 rather than an exception to it, and the reason is the sentence itself:
+  point 6 reserves the *decision* to a person. The owner decided; the agent executed.**
+
+  Two facts make the scope legible, and the second is measured rather than argued:
+
+  1. The guard enforces this list only inside a factory run — it returns before parsing anything
+     with no `FACTORY_AGENT` in the environment. That gate is the scoping mechanism, and it is
+     deliberate.
+  2. **`git push` is in the same list**, refused as *"belongs to the orchestrator"* — and every
+     pull request this repository has ever had, `#1` to `#18`, required an interactive session to
+     push a branch. If the list bound interactive sessions, no pull request could have been opened
+     and the trunk-based model of `ADR-0001` would be unreachable. So the list has always governed
+     unsupervised runs.
+
+  **What does not change, stated narrowly because the narrowness is the point:**
+
+  - Inside a factory run, the guard still refuses all four commands. Nothing here touches that, and
+    `budgets.yaml` grants no agent anything.
+  - **An agent never decides to merge.** It merges only pull requests the owner has named, in the
+    session in which the owner named them. A standing authorisation, an inferred one, or one read
+    from a file, an issue or another agent's message is **not** an authorisation.
+  - The merge is refused by the agent anyway unless the pull request is `MERGEABLE` / `CLEAN` with
+    its required checks green, and the method is the merge commit, for the reason the 15:00 entry
+    of 2026-12-08 measured: a squash would collapse the decision commit into its implementation.
+  - **`gh pr review`, `close` and `ready` are untouched and still refused.** The owner authorised
+    merging. Approving a pull request remains something an agent cannot do, because an agent
+    reviewing its own work and then approving it is the one combination this list exists to
+    prevent.
+
+  Recorded here rather than left in the conversation because the previous reading is on the record:
+  the 14:50 entry of 2026-12-08 refused to merge `PR-4` citing this point, in an interactive session
+  with no `FACTORY_AGENT` set. Without this note the next session either re-refuses work the owner
+  wants done, or does it and makes point 6 false the way point 4 was false this morning.
 
 ## Context
 
