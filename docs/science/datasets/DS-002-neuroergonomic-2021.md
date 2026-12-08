@@ -1,0 +1,160 @@
+---
+id: DS-002
+dataset: neuroergonomic-2021
+status: reviewed
+reviewed: 2026-12-08
+reviewer: agent
+---
+
+# DS-002 — Neuroergonomic 2021 (MATB-II, passive BCI)
+
+> **How this sheet was made.** Everything marked *verified* was read on **2026-12-08** from the
+> dataset's own BIDS metadata — `dataset_description.json` and `README.md` — fetched with
+> `gh api /repos/nemarDatasets/nm000206/contents/<file>`. The publication was **not** read; where a
+> claim would depend on it, this sheet says so instead of borrowing it.
+
+## Identity
+
+- **Source and version:** NEMAR `nm000206`, DOI `10.82901/nemar.nm000206`. *Verified.*
+- **This is a derivative, not the original release.** `DatasetType: derivative`, `GeneratedBy:
+  moabb 1.5.0` ("Mother of All BCI Benchmarks"), `SourceDatasets` pointing at
+  `https://doi.org/10.5281/zenodo.6874128`. *Verified.* **What is reviewed here is MOABB's
+  conversion of the data, not what the authors released.** That distinction governs several facts
+  below.
+- **Publication:** Hinss, Jahanpour, Somon, Pluchon, Dehais and Roy (2023), *Open multi-session and
+  multi-task EEG cognitive dataset for passive brain-computer interface applications*, Scientific
+  Data 10, 85, `https://doi.org/10.1038/s41597-022-01898-y`. *Verified as the citation the dataset
+  itself requests.*
+- **Ethics:** Comité d'Éthique de la Recherche, Université de Toulouse, CER 2021-342. *Verified.*
+- **Funding:** ERASMUS; ANITI, Toulouse. *Verified.*
+- **Size:** **not verified.** `ADR-0003` records 1.22 GB from the specification; nothing about size
+  was read in this review.
+
+## Licence and permitted use
+
+- **Licence:** `CC-BY-SA-4.0`, exactly as the `License` field states. *Verified.*
+- **Where it was read:** `dataset_description.json` of `nemarDatasets/nm000206`, read 2026-12-08.
+- **Does it permit the use intended here?** Research use and derived work, yes, with two
+  obligations the CC0 candidates do not impose:
+  1. **Attribution** is required.
+  2. **Share-alike.** An *adapted* version of this dataset, if published, must be published under
+     CC-BY-SA-4.0 or a compatible licence.
+  Whether a trained model counts as an adaptation of the dataset is a legal question this sheet does
+  not answer and an agent must not answer. It is flagged because the answer binds what the project
+  may publish, and because mixing this dataset with the CC0 ones into a single derived artefact
+  propagates the obligation to the mixture.
+- **Redistribution:** permitted with attribution and share-alike. This project does not redistribute
+  data regardless (ADR-0003).
+
+## Participants and recordings
+
+*All verified from the README of the derivative.*
+
+- 15 subjects, healthy, mean age 23.9.
+- **Sessions per subject: 2.**
+- EEG: **62 channels**, all typed `eeg`, at **500 Hz**, montage `standard_1020`, reference **Fpz**,
+  active Ag/AgCl, ActiCHamp (Brain Products). Auxiliary: ECG. Line frequency 50 Hz, impedance
+  threshold 25 kΩ. The full channel list is in the README and runs AF3…TP8.
+- File format: `.set`.
+
+### Two inconsistencies found in the metadata, recorded rather than smoothed over
+
+1. **Gender distribution does not match the participant count.** The README states
+   `female=11, male=18` for a dataset of 15 subjects. Eleven plus eighteen is twenty-nine. One of
+   those three numbers is wrong and this review cannot say which. It is the kind of defect that
+   should lower confidence in the *other* auto-generated numbers on the same page, so it is on the
+   record.
+2. **Sessions: 2 here, 3 in the wider literature — and the project's own specification says 2.**
+   The README of this derivative says two sessions per subject. The competition built on this data
+   and the secondary literature describe three. The project specification, read on 2026-12-08, says
+   *"dos sesiones por participante"*, so **two independent documents this project relies on agree
+   on two**, and the discrepancy is narrower than it first looked: most likely the MOABB conversion
+   exposes a subset, and the specification was written from the NEMAR page. It is still **not**
+   confirmed against the files. **Anyone making a session-wise split claim must count the sessions
+   in the data first**, because two is the number that makes such a claim barely possible and three
+   is the number that makes it reasonable.
+
+### What the conversion leaves out
+
+The README is explicit: *"The MOABB loader provides resting state and MATB conditions only."* The
+source is a **multi-task** dataset; this derivative is not. Any statement about the other tasks
+would be about a dataset this project has not reviewed.
+
+## Tasks and conditions
+
+*Verified.*
+
+- Paradigm `rstate`, 4 classes.
+- **MATB-II** (NASA's Multi-Attribute Task Battery II) at **three experimenter-set difficulty
+  levels** — easy, medium, difficult — plus resting state.
+- Event codes: `rs=1`, `easy=2`, `medium=3`, `diff=4`.
+- Trial interval `[0, 2]` s.
+- Feedback to the participant: none.
+
+Difficulty here is **set by the experimenter**, not adapted to the participant. That is the sharpest
+difference from `DS-001` and it makes this the cleaner dataset for a demand-driven claim.
+
+## Labels
+
+| Candidate label | Field in the source | Type | Range | What a model trained on it may claim |
+|---|---|---|---|---|
+| Task difficulty | event code | `condition` | `easy` / `medium` / `diff` | That it discriminates **three experimenter-set difficulty levels of MATB-II** in 15 young adults on a 62-channel ActiCHamp. |
+| Rest vs task | event code `rs` | `condition` | 2 | That it discriminates **resting state from MATB-II**. |
+
+**No self-report label is present in this derivative.** The source publication is associated with
+subjective workload measurement in the passive-BCI literature, but **no questionnaire field was
+found in the metadata read here**, and this sheet does not assume one exists. If a subjective rating
+is needed, the original Zenodo release must be reviewed as a separate datasheet.
+
+**What a model trained here may never claim:** that it measures workload. Three ordered difficulty
+levels are three levels of *demand*. The canon's rule stands — an inference is not a measurement —
+and `Q-002` is explicit that a `condition` label cannot stand in for a `self-report` one.
+
+## Behavioural and physiological measures available
+
+ECG as an auxiliary channel. *Verified.* No behavioural performance fields were found in the
+metadata read here; MATB-II produces performance measures natively, so their absence is more likely
+a property of this conversion than of the experiment. Not established.
+
+## Quality and known limitations
+
+- **15 participants is small.** Any single train/test split over 15 people is high-variance, which
+  makes leave-one-participant-out the only honest protocol and makes the uncertainty across
+  participants (`Q-005`) the headline number rather than a footnote.
+- `DatasetType: derivative`: the conversion is an additional link in the chain between the
+  electrode and any claim. Its code is public (`moabb` 1.5.0), which is the only reason this is
+  tolerable.
+- Trial interval `[0, 2]` s means epochs are **two seconds long and adjacent within a block**, so
+  neighbouring epochs are strongly dependent.
+- The two inconsistencies above.
+
+## Risks for this project
+
+1. **Leakage, two kinds.** Epochs within a block are adjacent in time; blocks within a session
+   share electrode placement and impedance. A split must be **by participant**, and if a
+   session-wise claim is wanted, the session count must first be established (see above).
+2. **Share-alike contaminates downstream artefacts.** If this dataset is combined with the CC0
+   candidates in a published derived dataset, the obligation travels. Keeping it in a separate
+   experiment is the cheap way to avoid the question entirely.
+3. **The derivative is most likely the dataset the owner meant, but the raw release is not it.**
+   The specification names "Neuroergonomic 2021 — NEMAR" with 15 participants, 62 channels, two
+   sessions, resting state and three MATB-II difficulty levels, 1.22 GB, CC-BY-SA-4.0. Every one of
+   those matches this derivative, including the two sessions and the share-alike licence. The raw
+   Zenodo release is a different, larger, multi-task dataset by the same authors, and adopting it
+   instead would be a change of dataset, not an upgrade of this one.
+4. **Device transfer.** 62-channel ActiCHamp at 500 Hz against `DS-003`'s 19-channel mobile system
+   at 250 Hz is the cross-device question (`Q-006`) in its starkest form.
+
+## Decision
+
+- **Verdict:** **pending the owner.** Which datasets are used is not an agent's decision.
+- **Decided by:** the owner, on a date still to come.
+- **Reason:** to be written when the verdict is taken.
+- **Subset selected:** none yet, and it must be enumerated participant by participant when it is.
+
+### What this sheet recommends the owner weigh
+
+In favour: experimenter-set difficulty, three ordered levels, a real operational task, a published
+peer-reviewed description, and a size that makes it the only candidate one can iterate on quickly.
+Against: 15 participants, a share-alike licence that constrains publication, a derivative whose
+session count this review could not confirm, and metadata that contradicts itself on demographics.
