@@ -30,11 +30,33 @@ metadata and now have datasheets:
    methodology and labels suit the model's concrete objectives. They are a conditional option, not
    part of the first portfolio, so this question does **not** need a datasheet for them in order to
    close. Whether to open that option is still the owner's call.
-2. **The specification requires the publications to be reviewed** before any dataset enters the
-   pipeline, alongside labels, quality, acquisition conditions, licences and methodological
-   compatibility. The three sheets cover all of those except the publications, which were not read.
-   That is a declared gap against the owner's own stated requirement, and in `DS-003`'s case there
-   appears to be no dataset publication to read at all.
+2. ~~**The specification requires the publications to be reviewed**, and they were not read.~~
+   **Closed 2026-12-08, on the owner's instruction to read them before giving the verdicts.** What
+   the review found, and it changed every sheet:
+
+   | Dataset | Publication | Status of the reading |
+   | --- | --- | --- |
+   | `DS-001` | Kotyusov *et al.* (2026), *One digit too many*, **bioRxiv preprint**, CC-BY | **Identified, abstract only.** bioRxiv refuses automated access (Cloudflare 403) on the article page, the JATS source and a real browser; Europe PMC indexes it as `PPR1358845` with no full text. Metadata verified twice, independently |
+   | `DS-002` | Hinss *et al.* (2023), Scientific Data 10:85 | **Read in full** via `PMC9918545`. Peer-reviewed, and a genuine dataset descriptor |
+   | `DS-003` | Booth, Mehmood and Zeinali (2026), Bioengineering 13(7):820 | **Read in full** via `PMC13405904`. A benchmark, not a descriptor — but by one of the dataset's own authors |
+
+   **`DS-003` was said to have no publication. It has one, and it is the most useful of the three.**
+   That claim was a failure of searching, not a fact: one web search on the authors and the
+   accession number found it. It reports three validation protocols separately, states that only
+   the participant-aware one may be cited as generalisation, and **quantifies the inflation from
+   ignoring the participant grouping** on this very dataset.
+
+   The other corrections are in the sheets: `DS-002`'s demographic contradiction is **resolved and
+   no number was wrong** (the derivative inherited its parent's 29-participant metadata); its three
+   MATB-II levels are **different combinations of subtasks**, a confound no sheet had recorded and
+   which its own authors raise; the release has **four tasks, three sessions one week apart and an
+   RSME subjective scale after every task**, none of which is in the derivative. `DS-001`'s adaptive
+   design is **individually normalised on purpose** — span versus span+1 — which this sheet had
+   mischaracterised as a defect, and its participant count disagrees with the paper by one.
+
+   One gap remains, and it is narrower than the original: **`DS-001`'s Methods have not been read.**
+   Its staircase rule, condition order, instrument for the subjective measure and exclusion
+   criteria rest on an abstract. Everything attributed to it is marked as such.
 3. **The verdict on each of the three is the owner's**, per the canon. Every sheet's Decision
    section is deliberately unfilled.
 
@@ -63,9 +85,24 @@ explicit statement of what the resulting model may and may not claim.
 **Advanced 2026-12-08.** Done for all three candidates, in their Labels sections. Three findings
 are worth lifting out of them:
 
-- **Not one of the three has a self-report label.** No questionnaire field was found in any of
-  them. So on the current portfolio, **no claim about perceived or subjective load is available at
-  all** — not as a weak result, as no result.
+- ~~**Not one of the three has a self-report label.**~~ **Corrected 2026-12-08 by reading the
+  publications.** That sentence was a statement about the *released files reviewed here* presented
+  as a statement about the *studies*, and both of the studies that have a readable description did
+  collect a subjective measure:
+  - **`DS-002`:** the **Rating Scale Mental Effort** was administered after *every* task in *every*
+    session — a 150 mm scale from "absolutely no effort" to "extreme effort" — plus the Karolinska
+    Sleepiness Scale three times per session. It is in the **original COG-BCI release on Zenodo**
+    and **not** in the MOABB derivative this project was looking at. The paper also reports it
+    drifting downward across sessions at constant difficulty, which is a measured argument for C-2.
+  - **`DS-001`:** the abstract states *"subjective mental demand increased"*, so a measure exists.
+    Which instrument, how often, and whether it is released are **unknown** — the full text is
+    behind an automated-access block.
+  - **`DS-003`:** none found, and the benchmark paper uses none.
+
+  So the correct statement is narrower and more useful: **no self-report label is available in the
+  files currently identified, but one certainly exists upstream of `DS-002` and probably upstream
+  of `DS-001`.** Obtaining it is a decision about *which release* to take, not a dead end. On the
+  current portfolio a perceived-load claim is still unavailable.
 - The usable labels are `condition` in every case, plus `behavioural` in DS-001 (per-digit recall)
   and possibly in DS-003 (not established).
 - `DS-003`'s label field is `difficulty_range`, whose values are **one baseline plus seven** Q-value
@@ -121,15 +158,39 @@ it real; the prose alone has never stopped a leak.
 
 ## Q-004 — What is the baseline each result must beat?
 
-**Status:** open · blocks interpreting any metric
+**Status:** open · **advanced 2026-12-08** · blocks interpreting any metric
 
 An accuracy figure means nothing on its own. It needs a trivial baseline (majority class, a single
 band-power feature) and, where one exists, a published result on the same dataset and the same
 split.
 
-**What would settle it:** per dataset, the trivial baseline computed and recorded in the
-experiment record, and the published reference cited with its split, so the comparison is honest
-rather than flattering.
+**What the publications supply, with their splits — read 2026-12-08.** The second half of this
+question is now answerable for two of the three candidates, and the splits are the whole story:
+
+| Dataset | Published figure | Protocol it was obtained under | Usable as a `C-1` reference? |
+| --- | --- | --- | --- |
+| `DS-002` | **69.40% ± 12.50%** accuracy, MATB-II 3-class, Riemannian MDM | 5-fold CV over epochs, **not grouped by participant**; analysed per participant | **No.** This is within-participant, the split `C-1` forbids |
+| `DS-002` | chance ceiling **41.7%** (upper limit of the 95% CI for 33%) | — | Yes, as a chance level |
+| `DS-003` | **0.382** mean best-balanced accuracy | within-participant, stratified 80/20 inside each participant | No |
+| `DS-003` | **0.321** | pooled-stratified, participants on both sides | **No — this is the leakage case, included by its authors as a demonstration** |
+| `DS-003` | **0.269** | **group-holdout, leave-2-participants-out × 5** | **Yes. This is the `C-1` number to beat** |
+| `DS-001` | none found | — | — |
+
+Two consequences, and the first one is the point of this question:
+
+1. **The best-known figure on `DS-002` cannot be used as our baseline.** 69.40% is a
+   within-participant score. Beating it with a cross-participant model would be a real achievement
+   and failing to beat it would mean nothing, because the two numbers answer different questions.
+   Cited without its split it would make any cross-participant result look like a regression.
+2. **`DS-003`'s authors measured the inflation**: 0.321 pooled-stratified against 0.269
+   group-holdout on the same data, same features, same models. About **5 points of balanced
+   accuracy bought by ignoring the participant grouping**, and about 11 by evaluating
+   within-participant. That is `C-1`'s justification, quantified, on a dataset in this portfolio.
+
+**What would still settle it:** the trivial baseline (majority class, single band-power feature)
+computed per dataset and recorded in the experiment record — **that part is untouched and remains
+open** — and every published reference cited with its protocol, as in the table above, so the
+comparison is honest rather than flattering.
 
 ## Q-005 — Which metric, and how is uncertainty reported?
 

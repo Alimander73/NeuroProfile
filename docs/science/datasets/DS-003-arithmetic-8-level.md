@@ -18,12 +18,24 @@ reviewer: agent
 - **Source and version:** OpenNeuro `ds007262`, `DatasetDOI: doi:10.18112/openneuro.ds007262.v1.1.0`
   — so **v1.1.0**. Mirrored on NEMAR as `on007262`. *Verified.*
 - **Authors:** Matthew Barras, Liam Booth. *Verified.*
-- **Publication:** **none is named by the dataset.** `dataset_description.json` lists no
+- **Publication:** **none is named by the dataset** — `dataset_description.json` lists no
   `ReferencesAndLinks` and no `HowToAcknowledge`; the README cites the tooling (MNE-BIDS, EEG-BIDS)
   and the hardware papers (Bateson and Asghar 2021; Clewett *et al.* 2016), not a paper describing
-  this dataset. **It is the only candidate of the three with no dataset publication identified**,
-  and `Q-001` requires the publication to be reviewed, so this is the gap that keeps this sheet
-  from being complete.
+  this dataset. **That statement stands. The conclusion drawn from it does not.**
+
+  **Corrected 2026-12-08: a publication on this dataset exists, by one of its own authors, and it
+  was read in full.** Booth, Mehmood and Zeinali (2026), *Benchmarking Multimodal Workload
+  Classification: Effects of Modality, Validation Protocol, and Segmentation Contrast on an Open
+  Graded-Arithmetic Dataset*, **Bioengineering 13(7), 820**, `https://www.mdpi.com/2306-5354/13/7/820`,
+  open access, read via `PMC13405904`. Liam Booth is one of the dataset's two named authors.
+
+  It is **not a dataset descriptor** — it is a benchmark paper — so the gap this sheet identified
+  was real in kind: nothing independently describes the acquisition protocol, and the README is
+  still the only source for it. But the claim that there is *"no dataset publication identified"*
+  was **a failure of searching, not a fact about the dataset**. It was found by one web search on
+  the authors' names and the accession number. See *What the publication adds* below, which makes
+  this the best-documented candidate of the three on precisely the question this project cares
+  most about.
 - **Standards:** BIDS 1.9.0, `DatasetType: raw`, built with MNE-BIDS 0.18.0 from LSL/XDF
   recordings. Conversion code is published at
   `https://github.com/LMBooth/QT-arithmetic_study/tree/main/conversion_package`. *Verified.*
@@ -133,6 +145,76 @@ responses: not established.
 - Linked-ear reference differs from `DS-002`'s Fpz, so any cross-dataset model must re-reference
   explicitly rather than hope.
 
+## What the publication adds (read 2026-12-08)
+
+Quoted or computed from Booth, Mehmood and Zeinali (2026) via `PMC13405904`.
+
+**It confirms the seven bands, with their boundaries.** *"Questions were generated across seven
+Q-value bands and presented in randomised order"* — Q1 = 0.6–1.5, Q2 = 1.5–2.4, Q3 = 2.4–3.3,
+Q4 = 3.3–4.2, Q5 = 4.2–5.1, Q6 = 5.1–6.0, Q7 = 6.0–6.9, easiest to hardest. Q-value is an item
+descriptor computed from the structure of the addition — *"interacting digits, digit size, and carry
+operations"*. So this sheet's correction of the specification's "eight levels" is confirmed by the
+paper, and the randomisation rationale is stated explicitly: *"randomising stimulus order across
+difficulty bands, rather than blocking by difficulty, dissociates nominal difficulty from linear
+time-on-task and habituation effects."*
+
+**The effective sample is smaller than 18.** *"the cohort is small (18 participants in
+pre-screening; 13–15 retained per modality after participant-level QC)"*. So the usable N is
+**13–15**, not 18, and it differs by modality — which means participant inclusion is not a single
+fixed list but one per feature set. Any manifest here has to be per-modality.
+
+**It states the inference/measurement distinction this project's canon requires, in its own
+words:** *"Q-value is an objective descriptor of nominal arithmetic difficulty, not a direct
+measurement of each participant's experienced cognitive load. Individual arithmetic skill,
+familiarity, fatigue, and strategy may alter the workload induced by the same nominal item, so the
+models may partly classify structured task difficulty and participant-specific response patterns
+rather than cognitive load alone."*
+
+### The part that matters most: a published, quantified positive control for leakage
+
+The paper evaluates **three generalisation targets, deliberately kept apart**, and includes one of
+them *specifically to demonstrate what leakage does*:
+
+> *"Pooled-stratified results are explicitly included here as a controlled illustration of how
+> ignoring the participant grouping when splitting samples inflates apparent performance, because
+> dependent observations from the same individual appear in both training and test partitions; we
+> therefore caution against citing pooled-stratified scores as evidence for deployment-ready
+> workload classifiers."*
+
+And:
+
+> *"Group-holdout results quantify transfer to unseen participants and are the only protocol whose
+> scores can be cited as evidence of subject-independent generalisation."*
+
+Mean best-balanced accuracy, averaged across five class scenarios, 6 s windows:
+
+| Protocol | Mean best-balanced accuracy | What it corresponds to here |
+| --- | --- | --- |
+| Within-participant (stratified 80/20 inside each participant) | **0.382** | no claim in our protocol licenses this |
+| Pooled-stratified (5-fold, participants on both sides) | **0.321** | **the split C-1 forbids** |
+| Group-holdout (leave-2-participants-out × 5 → 15 folds, seed 42) | **0.269** | **C-1, unseen participant** |
+
+So on this dataset, ignoring the participant grouping buys about **5 points of balanced accuracy
+for nothing**, and a within-participant protocol buys about **11**. That is the inflation C-1 exists
+to prevent, measured, published, on a candidate we are considering. It is the single most useful
+citation found for `validation-protocol.md`, and it was sitting behind a search this review did not
+run the first time.
+
+**It also preprocesses inside the fold**, which is the rule `C-1` states and nothing in this
+repository yet asserts: *"Features were preprocessed within each fold using a pipeline of median
+imputation, quantile clipping at the 1st and 99th percentiles, robust scaling (median/interquartile
+range (IQR) centring), and zero-variance filtering."* A worked example of the control we are
+missing.
+
+**Modality ordering, for `Q-006`:** fused > EEG > pupillometry > ECG. EEG was the strongest single
+modality; ECG *"did not win any scenario and remained the weakest modality throughout."*
+
+**A caution about its own numbers:** the authors note that *"full per-cell multiple-comparison
+correction across the 60 scenario–dataset–protocol cells has not yet been applied"*, and that under
+Bonferroni the surviving cells are *"concentrated in the within-participant protocol and the
+lower-cardinality scenarios"* — that is, the strict protocol's results are the least statistically
+secure, which is the honest shape of the problem and not a defect of the paper.
+
 ## Risks for this project
 
 1. **Leakage.** 70 six-second trials per participant from one continuous recording: epochs are
@@ -163,6 +245,16 @@ responses: not established.
 In favour: CC0 with no conditions, seven ordered difficulty bands **in randomised order** so
 difficulty is not confounded with time, dropouts annotated, provider exclusions documented and
 reversible, conversion code published, and hardware close to what a real product would use.
-Against: no dataset publication found, only ten trials per band per participant, 19 channels at
-250 Hz, no behavioural ground truth established, and one session per participant so nothing can be
-said about session transfer.
+**Revised 2026-12-08 after reading the publication.** Against: no dataset *descriptor* paper, so
+the README remains the only account of the protocol; the usable cohort is **13–15 after quality
+control, not 18**, and differs by modality; only ten trials per band per participant, against 153
+EEG features — the authors themselves warn of *"non-trivial overfitting risk"*; 19 channels at
+250 Hz; and one session per participant, so nothing can be said about session transfer.
+
+In favour, and stronger than this sheet first allowed: CC0 with no conditions; seven ordered bands
+in randomised order, so difficulty is not confounded with time; hardware close to what a real
+product would use; conversion code published — **and a published benchmark by one of its own
+authors that reports the three validation protocols separately, states that only the
+participant-aware one may be cited as generalisation, and quantifies the inflation from ignoring
+the grouping.** That makes this the only candidate that arrives with an honest number to beat
+under the split `C-1` actually requires: **0.269 mean best-balanced accuracy, group-holdout.**
