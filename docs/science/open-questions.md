@@ -12,7 +12,23 @@ opinion.
 
 ## Q-001 — Which of the candidate datasets actually qualify?
 
-**Status:** open · blocks ingestion and PRD-001
+**Status:** open, partially answered 2026-12-08 · blocks ingestion and PRD-001
+
+**What was done on 2026-12-08.** The three named candidates were reviewed against their own BIDS
+metadata and now have datasheets:
+
+| Sheet | Dataset | Licence | Participants | What it turns on |
+|---|---|---|---|---|
+| [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) | OpenNeuro `ds008302`, cognitive overload and rest | CC0 | 124 | difficulty is **adaptive to the participant**, so it is confounded with ability |
+| [DS-002](datasets/DS-002-neuroergonomic-2021.md) | NEMAR `nm000206`, Neuroergonomic 2021, MATB-II | **CC-BY-SA-4.0** | 15 | a MOABB **derivative**, share-alike, and its session count could not be confirmed |
+| [DS-003](datasets/DS-003-arithmetic-8-level.md) | OpenNeuro `ds007262`, 8-level arithmetic | CC0 | 18 of 20 | **randomised** difficulty, so it is not confounded with time; but no dataset publication was found |
+
+**Why this is still open.** Two reasons, neither of which an agent may close:
+
+1. **STEW and LEMON have no datasheet.** By this question's own rule they are still rumours.
+   Whether they are in scope at all is the owner's call.
+2. **The verdict on each of the three is the owner's**, per the canon. Every sheet's Decision
+   section is deliberately unfilled.
 
 The specification names three candidates plus STEW and LEMON as possibilities, and says explicitly
 that this is a research portfolio and not a final selection. Before any of them enters the
@@ -35,6 +51,20 @@ interchangeable, and a model trained against one cannot claim the other.
 **What would settle it:** for each selected dataset, the label documented in its datasheet as one
 of `condition`, `behavioural` or `self-report`, with the exact field it comes from, plus an
 explicit statement of what the resulting model may and may not claim.
+
+**Advanced 2026-12-08.** Done for all three candidates, in their Labels sections. Three findings
+are worth lifting out of them:
+
+- **Not one of the three has a self-report label.** No questionnaire field was found in any of
+  them. So on the current portfolio, **no claim about perceived or subjective load is available at
+  all** — not as a weak result, as no result.
+- The usable labels are `condition` in every case, plus `behavioural` in DS-001 (per-digit recall)
+  and possibly in DS-003 (not established).
+- `DS-003`'s label field is `difficulty_range`, whose values are **one baseline plus seven** Q-value
+  bands, not eight task difficulties. The dataset's name says eight levels; a pipeline that
+  believes the name will mislabel baseline as a difficulty.
+
+This cannot close until the datasets are selected, which is Q-001.
 
 ## Q-003 — Which split prevents leakage, and is it enough?
 
