@@ -62,9 +62,14 @@ the rest.
 
 ## Current state
 
-Bootstrap. The repository holds the contract and the checks that enforce it: the canon, the
-vision, the process, ADR-0001 to ADR-0003, and the test suite that asserts the documentation
-contract. **Nothing else exists yet** — no EEG pipeline, no models, no web, no agent factory.
+Bootstrap. The repository holds the contract, the checks that enforce it, and the factory's
+enforcement: the canon, the vision, the process, ADR-0001 to ADR-0004, and the suite that asserts
+all of it.
+
+The factory has its guard, its budget declaration and its ledger (`factory/`, `.claude/hooks/`,
+`ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12: an agent is created when
+its first real task arrives. Still absent: EEG pipeline, models, web.
 
 Next, in order: answer `docs/science/open-questions.md` Q-001 to Q-003, write PRD-001 for dataset
-ingestion, and only then build the first pipeline.
+ingestion, and only then build the first pipeline. The first agent arrives with one of those
+tasks, not before.

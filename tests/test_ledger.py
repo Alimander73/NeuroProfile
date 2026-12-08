@@ -1,0 +1,72 @@
+"""The ledger refuses incomplete rows, and that refusal is the point.
+
+ADR-0004, point 8: no metric is reported without the run that produced it. A row missing its cost
+or its outcome is exactly the row somebody would later quote as evidence, so `append` raises
+instead of writing what it has.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from factory import ledger  # noqa: E402 - the factory is not an installed package
+
+WHEN = datetime(2026, 12, 8, 2, 30, tzinfo=UTC)
+ROW = {
+    "run_id": "r-0001",
+    "agent": "researcher",
+    "task": "Q-001",
+    "branch": "agent/researcher/r-0001",
+    "started": "2026-12-08T02:30:00Z",
+    "finished": "2026-12-08T02:41:00Z",
+    "outcome": "finished",
+    "turns": 18,
+    "usd": 0.42,
+}
+
+
+def test_the_row_lands_in_the_month_it_belongs_to(tmp_path: Path) -> None:
+    path = ledger.append(ROW, root=tmp_path, when=WHEN)
+    assert path == tmp_path / "ops" / "runs" / "2026-12.jsonl"
+    assert json.loads(path.read_text(encoding="utf-8").strip()) == ROW
+
+
+def test_a_second_row_is_appended_not_substituted(tmp_path: Path) -> None:
+    """Append-only is the property that makes the ledger evidence rather than a status file."""
+    ledger.append(ROW, root=tmp_path, when=WHEN)
+    ledger.append({**ROW, "run_id": "r-0002"}, root=tmp_path, when=WHEN)
+    lines = (tmp_path / "ops" / "runs" / "2026-12.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["run_id"] for line in lines] == ["r-0001", "r-0002"]
+
+
+def test_the_lines_end_with_a_newline_on_every_platform(tmp_path: Path) -> None:
+    """ADR-0002, point 2: the ledger has to read identically on Windows and macOS."""
+    path = ledger.append(ROW, root=tmp_path, when=WHEN)
+    assert path.read_bytes().endswith(b"}\n")
+    assert b"\r" not in path.read_bytes()
+
+
+@pytest.mark.parametrize("missing", sorted(ledger.REQUIRED))
+def test_an_incomplete_row_is_refused(tmp_path: Path, missing: str) -> None:
+    """Positive control, once per required field: nothing partial reaches the file."""
+    row = {key: value for key, value in ROW.items() if key != missing}
+    with pytest.raises(ValueError, match=missing):
+        ledger.append(row, root=tmp_path, when=WHEN)
+    assert not (tmp_path / "ops").exists(), "a refused row still created the file"
+
+
+def test_an_unknown_outcome_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="unknown outcome"):
+        ledger.append({**ROW, "outcome": "probably fine"}, root=tmp_path, when=WHEN)
+
+
+def test_a_complete_row_is_accepted(tmp_path: Path) -> None:
+    """Negative control: a writer that refused everything would pass every test above."""
+    assert ledger.append(ROW, root=tmp_path, when=WHEN).exists()

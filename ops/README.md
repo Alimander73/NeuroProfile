@@ -1,0 +1,28 @@
+# Operational records
+
+What the factory did, as opposed to what the repository contains. Written by the factory, never by
+an agent: `ops/runs/` is on the protected list in `../.claude/hooks/guard_paths.py`, so a run
+cannot edit its own record.
+
+## `runs/`
+
+One file per month, `YYYY-MM.jsonl`, append-only, one JSON object per line. One file per month for
+the same reason the logbook has one file per entry: two runs must never contend for the same path.
+
+Every row carries `run_id`, `agent`, `task`, `branch`, `started`, `finished`, `outcome`, `turns`
+and `usd`. `../factory/ledger.py` refuses to write a row that is missing any of them, because the
+ledger exists so that **no metric is reported without the run that produced it**, and a row missing
+its cost is exactly the row somebody would later quote as evidence.
+
+`outcome` is one of `finished`, `failed`, `cut_by_budget`, `cut_by_turns`, `rate_limited` or
+`stopped`.
+
+## What this is for
+
+Three questions, none of which can be answered from a conversation:
+
+- What did the factory cost, and which agent spent it? The budgets in `../factory/budgets.yaml` are
+  revised against these rows, and every number there carries the date and the measurement.
+- Was a reported figure produced by a run that actually happened?
+- Has an agent earned the next rung? `auto_merge` starts at `false` (ADR-0004, point 9) and moves
+  on evidence from here, never by decree.
