@@ -36,6 +36,36 @@
   nothing stops the owner from merging red. This departs from the reference repository, whose
   `main` is not protected at all — so the departure is deliberate and justified by this ADR's own
   sentence, which until today described something no mechanism enforced.
+- **Amended again 2026-12-08, the same evening: `strict: true` is on.** The amendment above left
+  up-to-date branches unrequired and named the condition that would turn them on — *"the first pull
+  request that carries source code rather than documentation."* `#16` was it: `mypy`, a `py.typed`
+  marker, and annotations in the guard, the ledger and three test modules. **The trigger fired
+  about three hours after it was written, and it is honoured in the same session.**
+
+  A green check now means green on the **merge result**, not on the branch as it was. That closes
+  the gap the 15:00 entry measured — four branches passing separately at 43 and 92 tests, never run
+  against each other until all four were on `main` together at 116 — and it replaces a manual step
+  with a mechanism: on the evening of 2026-12-08 two of six pull requests shared `CLAUDE.md` and
+  two shared `pyproject.toml`, and the combinations were verified by hand, by noticing. Noticing is
+  not a control.
+
+  **Enabled while nothing was in flight** (`gh pr list --state open` → `0`), which is the only
+  moment this costs nothing, and it is that moment precisely because the queue had just been
+  emptied.
+
+  **The cost, and the counter-trigger, because the cost is real and arrives later.** Each merge
+  invalidates every other open pull request, so a queue of *N* costs *N−1* extra CI passes; the six
+  of this evening would have cost about fifteen runs rather than the two done by hand. That bites
+  when the factory opens `agent/<agent>/<run_id>` branches in parallel, which is the thing
+  concurrency exists to speed up. And it crosses the other live trigger: **if `macos-latest`
+  returns to the pull-request gate** — `ADR-0002`'s second amendment fires that on `numpy`, `scipy`,
+  `torch` or `mne` entering the dependencies, of which there are none today — then *N−1* extra
+  passes meet a runner queue measured at 15 m 02 s, and merging serialises.
+
+  > **Counter-trigger:** if a queue of parallel agent pull requests makes merging serialise,
+  > `strict` is revisited **with the measurements from `ops/runs/`** — not because it is annoying.
+  > That is how this project revises a number, and `ADR-0004` point 3 already makes it the rule for
+  > the budget file.
 
 ## Context
 
