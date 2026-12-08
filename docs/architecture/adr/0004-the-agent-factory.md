@@ -1,0 +1,154 @@
+# ADR-0004 — The agent factory: permissions, budget and the record
+
+- **Status:** accepted
+- **Date:** 2026-12-08
+- **Accepted 2026-12-08** by the owner. From this line on the decision is immutable: it is
+  superseded, or amended with a dated note, never edited.
+
+## Context
+
+`CLAUDE.md` says no factory exists, and `../../process/agents.md` lists seven roles with every
+row marked `planned`. The owner's second objective for this project is to learn the way of working
+of the reference repository `rerades/cars`, so the shape of the factory is not a matter of taste:
+it is the thing being learnt.
+
+That repository was read directly on 2026-12-08 rather than recalled. What is below is what its
+files say.
+
+| Fact | Where it was read |
+| --- | --- |
+| `factory/budgets.yaml` declares, per agent: `model`, `max_runs_per_day`, `max_usd_per_period`, `max_usd_per_run`, `max_turns_per_run`, `api_key_env`, `write_paths`, `allowed_tools`, `network` | the file itself |
+| It declares globally: `max_concurrent_runs`, `max_runs_per_day`, `on_rate_limit`, `allowed_hours`, `timezone`, `default_model`, `period`, `max_usd_per_period`, `stop_file: factory/STOP`, `auto_pr`, `auto_merge` | same |
+| Every number carries an inline comment with the date it changed and the measurement that justified it — *"25 -> 40 on 2026-11-12: the run was cut at 26 turns and 0.81 USD"* | same |
+| Ten agent definitions: architect, designer, developer, devops, planner, product, researcher, retoucher, retro, reviewer | `.claude/agents/` |
+| Two hooks, `guard_paths.ts` and `log_action.ts`, wired as `PreToolUse` on `Write\|Edit\|MultiEdit\|NotebookEdit\|Bash` and `PostToolUse` on those plus `WebFetch\|WebSearch` | `.claude/settings.json` |
+| The guard reads the hook JSON on stdin and **blocks with exit code 2 and the reason on stderr**; outside a factory run, with no `FACTORY_AGENT` in the environment, it blocks nothing | `.claude/hooks/guard_paths.ts` |
+| An internal error inside the guard calls the same `deny()` as a violation | same |
+| Paths no agent may write, whatever its `write_paths`: `factory/`, `.claude/`, `.git/`, `.secrets/`, `ops/runs/` | same |
+| Commands refused outright, each with its reason: `git push` *("reserved to the orchestrator")*, `git checkout\|switch main`, `rm -rf`, `sudo`, anything naming `.secrets`, `curl … \| sh`, installing an undeclared package, running a package not in the manifest, and `gh pr merge\|review\|close\|ready` *("approving, closing or merging a pull request is not an agent's job")* | same |
+| A monthly append-only ledger, one file per month | `ops/runs/2026-09.jsonl` … `2026-12.jsonl` |
+| Its `main` is **not protected**, and it declares no rulesets | `gh api /repos/rerades/cars/branches/main --jq '.protected'` → `false` |
+
+The last row is the one that reframes everything. The enforcement is not in GitHub's settings. It
+is in the factory: a hook that fails closed, a file that declares what each agent may touch, and a
+ledger an agent cannot write. Two logbook entries of this repository were spent chasing a branch
+protection `403` that guarded a capability the reference does not use.
+
+## Options considered
+
+**Run every agent by hand, interactively, with no factory.** Rejected. It works, and it is what
+has happened so far, but it leaves no record that outlives the conversation, no ceiling on cost,
+and no mechanism that holds when an instruction is forgotten. `CLAUDE.md` already asserts rules
+that nothing enforces.
+
+**Copy the reference factory as it stands.** Rejected, and this is the clearest case of a
+reference practice that does not fit. It is TypeScript run with `node`, and ADR-0002 pins Python
+with `uv`. It is scheduled with `factory/launchd/*.plist.example`, and launchd exists only on
+macOS, which would break the Windows half of a requirement the owner set before any code was
+written. The *mechanisms* transfer; the implementation does not.
+
+**Declare permissions only in the Claude Code settings allowlist, with no hook.** Rejected. An
+allowlist decides which tools may run. It does not decide which paths may be written, and it
+cannot fail closed: there is no place in it to say *"if you cannot tell, refuse"*.
+
+**Rely on the agent's instructions to keep it inside its paths.** Rejected. An instruction is not
+an enforcement. The entire value of the guard is that it holds precisely when the instruction is
+forgotten, misread, or outweighed by a plausible-looking local reason — which is the normal failure
+mode, not an exotic one.
+
+**Adopt the reference's current settings wholesale, `auto_merge: true` included.** Rejected, and
+the reason generalises. That repository reached `auto_merge: true` after months of runs recorded in
+`ops/runs/`, and its own budget file still carries `retoucher_auto_merge: false` for the agent that
+has not earned it. Copying the endpoint without the evidence copies someone else's accumulated
+trust. The mechanism is adopted; the rung is not.
+
+## Decision
+
+1. The factory lives in `factory/` in this repository, with `.claude/` beside it, as settled on
+   2026-12-07. It is extracted to its own repository only when there is something reusable to
+   extract.
+
+2. `factory/budgets.yaml` is the single declaration of what an agent may do, with the same shape as
+   the reference: a `global` block, an `agents` block, and per agent `write_paths`,
+   `allowed_tools`, `network`, `model` and the `max_*` ceilings. `global.stop_file` is
+   `factory/STOP`: if the file exists, no new run starts.
+
+3. **Every number in it carries an inline comment with the date it changed and the measurement that
+   justified the change.** This is adopted deliberately and as a rule, not as a style: it makes a
+   budget a measured quantity with a history instead of a guess that nobody dares touch.
+
+4. A `PreToolUse` hook, `.claude/hooks/guard_paths.py`, invoked with `uv run`, blocks a violating
+   call with exit code 2 and the reason on stderr. **It fails closed**: an internal error in the
+   guard denies the action rather than allowing it. With no `FACTORY_AGENT` in the environment it
+   blocks nothing, so interactive work in this repository is unaffected.
+
+5. Paths no agent may write, whatever its `write_paths` says:
+
+   | Path | Why |
+   | --- | --- |
+   | `factory/` | an agent does not rewrite the rules that constrain it |
+   | `.claude/` | nor its own definition |
+   | `.git/`, `.secrets/` | as in the reference |
+   | `ops/runs/` | nor the record of what it did |
+   | `docs/architecture/adr/` | an accepted decision is not an agent's to change |
+   | `docs/science/` | the open questions, the datasheets and the validation protocol are the owner's, per `CLAUDE.md` |
+   | `tests/` | the splits and the leakage tests are the validation protocol expressed as code |
+
+   The first four rows are the reference's list. The last three are this project's, and they exist
+   because this project has a scientific contract that the reference has no equivalent of.
+
+6. Commands refused outright, with the reference's list adapted to a Python repository: `git push`,
+   which belongs to the orchestrator; `git checkout` or `switch` to `main`; `rm -rf`; `sudo`;
+   anything naming `.secrets`; `curl … | sh`; installing a package that is not declared in
+   `pyproject.toml`; running a package that is not declared; and `gh pr merge`, `review`, `close`
+   or `ready`. **Reviewing is reporting. Whether a pull request enters is a person's decision.**
+
+7. One run is one git worktree and one branch, `agent/<agent>/<run_id>`, which ADR-0001 already
+   names.
+
+8. The ledger is `ops/runs/YYYY-MM.jsonl`: one line per run, append-only, one file per month so
+   that two runs never contend for the same path. The orchestrator writes it; agents cannot.
+   **No metric is reported without its ledger row**, which is what `CLAUDE.md`'s "nothing is
+   invented" means in practice.
+
+9. The factory starts at `auto_pr: true`, `auto_merge: false`. An agent may open a pull request;
+   nothing merges without the owner. Rungs are climbed with evidence from `ops/runs/`, recorded in
+   a later ADR, never by decree.
+
+10. Gates no agent may cross, in addition to the paths above: downloading a dataset that has no
+    approved datasheet; changing the splits, the leakage rules or the validation protocol; and
+    presenting a model output as a measurement of a mental state.
+
+11. The orchestrator is a plain command, so that scheduling is the operator's and not the
+    repository's. The reference schedules with launchd, which is macOS-only; here the schedule is
+    launchd on macOS or Task Scheduler on Windows, documented in `../../process/platforms.md`, with
+    no `.sh` and no `.ps1` in the repository, per ADR-0002.
+
+12. Nothing above is built until this ADR is accepted, and each agent is created when its first
+    real task arrives, not before. A catalogue of agents with no tasks is a catalogue of guesses.
+
+## Consequences
+
+**What this buys.** A rule that holds when the instruction is forgotten. A ceiling on cost that
+exists before the first expensive night rather than after it. A record that makes every reported
+number traceable to the run that produced it. And, as in the reference, no need for branch
+protection: the merge gate is in the factory, where it can be read, tested and versioned.
+
+**What it costs.** The guard is a second expression of rules that also live in prose, so the two
+can drift; the prose is the contract and the guard is the enforcement, and when they disagree it is
+a defect in one of them. A `write_paths` list will refuse legitimate work until it is tuned, and
+every refusal is friction the owner feels. The hook runs on every write and every shell command, so
+it has to be fast.
+
+**What to watch.**
+
+- **The guard needs positive controls.** A test must assert that a denial actually denies. This
+  repository has already had one checker that could never have passed its own control, and it was
+  the control that found it. A guard with no proof that it refuses is decoration.
+- **The guard's authority rests on the orchestrator being the only launcher.** It activates on
+  `FACTORY_AGENT` in the environment, exactly as the reference does, which means its reach ends
+  where that convention ends. This is a known limitation, recorded rather than hidden.
+- **Two machines.** The reference's own ADR-0013 declares the risk of a factory running from two
+  places. The Windows-and-macOS requirement of this project turns that from a hypothesis into a
+  likely state of affairs. Nothing here solves it; it needs its own ADR before the factory runs
+  unattended.
