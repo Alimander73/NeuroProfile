@@ -234,11 +234,41 @@ secure, which is the honest shape of the problem and not a defect of the paper.
 
 ## Decision
 
-- **Verdict:** **pending the owner.** Which datasets are used is not an agent's decision.
-- **Decided by:** the owner, on a date still to come.
-- **Reason:** to be written when the verdict is taken.
-- **Subset selected:** none yet. When it is chosen, the 18 released identifiers must be listed
-  individually, with `sub-002` and `sub-017` explicitly absent.
+- **Verdict:** **IN — and first.** This is the dataset `PRD-001` ingests, and for a while the only
+  one.
+- **Decided by:** the owner, **2026-12-08**, on the recommendation written below by the agent that
+  reviewed the three candidates and their publications. The recommendation was the agent's; the
+  decision is the owner's.
+- **Reason.** One reason outweighed the others: **it is the only candidate that arrives with an
+  honest number to beat under the split this project actually requires** — 0.269 mean
+  best-balanced accuracy, group-holdout, from Booth, Mehmood and Zeinali (2026). On the first day
+  of a pipeline that matters more than anything else on this page. `DS-002`'s better-known 69.40%
+  is a within-participant score, so a cross-participant result of ours could not be compared to it
+  in either direction.
+
+  Supporting, in order of weight: its benchmark **preprocesses inside each fold** and publishes the
+  pipeline, so the first implementation of `C-1` is built against a published reference for the one
+  discipline this repository has as a rule and not as an assertion; CC0 with no obligation to
+  propagate while we are still learning to get it wrong; difficulty **randomised** across seven
+  ordered bands, the only candidate where nominal difficulty is not confounded with time; hardware
+  closest to a real product at 19 channels and 250 Hz; and a cohort small enough to iterate on in
+  minutes, which for an **ingestion** PRD is a virtue and not a limitation.
+
+  Accepted against it: no dataset descriptor, so the README stays the only account of the protocol;
+  ten trials per band against 153 EEG features, with the overfitting risk its own authors state;
+  and one session per participant, so it can say nothing about `C-2`.
+- **Subset selected:** the released identifiers, enumerated individually, **per modality** — not
+  one list. Participant-level quality control retains **13–15 depending on the modality**, so the
+  manifest carries one enumerated set per feature table, with `sub-002` and `sub-017` explicitly
+  absent and the QC rule that produced each set recorded beside it.
+- **Conditions of use**, which are part of this verdict and not advice:
+  1. The label is `Q-value`, reported as **nominal item difficulty**, never as experienced load.
+     The publication states this in nearly the words of this project's canon: *"not a direct
+     measurement of each participant's experienced cognitive load."*
+  2. The figure to beat is **0.269, group-holdout**. Never 0.321 (pooled-stratified, the split
+     `C-1` forbids) and never 0.382 (within-participant). All three are recorded in `Q-004` with
+     their protocols so that the wrong one cannot be cited by accident.
+  3. No `C-2` claim is available from this dataset at all.
 
 ### What this sheet recommends the owner weigh
 

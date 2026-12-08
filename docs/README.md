@@ -39,9 +39,14 @@ Outside `docs/`, two directories the factory owns:
 
 ## Index of PRDs
 
-None yet. PRD-001 (dataset ingestion) is written once `Q-001` to `Q-003` of
-[`science/open-questions.md`](science/open-questions.md) are answered, because a PRD that assumes
-an unanswered dataset question would have to be rewritten.
+None yet. `Q-001` (which datasets) and `Q-003` (which split) of
+[`science/open-questions.md`](science/open-questions.md) closed on 2026-12-08, so **PRD-001
+(dataset ingestion) waits on `Q-002` alone** — which label this project models.
+
+PRD-001 also inherits one prerequisite from `Q-001`'s verdicts: **`DS-004`, a datasheet for the
+original COG-BCI release**, which was adopted in place of its MOABB derivative and does not yet
+have one. Nothing is ingested from a dataset without a datasheet, and `ADR-0003`'s separate
+approval to download has not been given for anything.
 
 ## Index of ADRs
 
