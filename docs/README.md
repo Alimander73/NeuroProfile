@@ -25,6 +25,7 @@ the defect — unless an ADR says otherwise.
 | [`architecture/overview.md`](architecture/overview.md) | Target technical architecture |
 | [`architecture/adr/`](architecture/adr/) | Architecture decisions, numbered and immutable |
 | [`science/open-questions.md`](science/open-questions.md) | Open scientific questions (`Q-NNN`) |
+| [`science/validation-protocol.md`](science/validation-protocol.md) | Split policy and leakage rules, one rule per claim |
 | [`science/datasets/`](science/datasets/) | One datasheet per dataset considered |
 | [`process/`](process/workflow.md) | Workflow, definition of done, agent roles, platforms |
 | [`logbook/`](logbook/) | What was done and why, one file per entry |
