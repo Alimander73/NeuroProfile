@@ -4,6 +4,31 @@
 - **Date:** 2026-12-08
 - **Accepted 2026-12-08** by the owner. From this line on the decision is immutable: it is
   superseded, or amended with a dated note, never edited.
+- **Amended 2026-12-08:** point 4 of the Decision says that with no `FACTORY_AGENT` in the
+  environment the guard "blocks nothing, so interactive work in this repository is unaffected."
+  **That sentence is false as written, and it was observed to be false on the day this ADR was
+  accepted.** Every `Bash`, `Write` and `Edit` call in the 14:50 session was refused, with no
+  `FACTORY_AGENT` set anywhere, because `.claude/settings.json` had been read while
+  `feat/factory-guard` was checked out and the hook configuration stayed in the session's memory
+  after a branch change removed `guard_paths.py` from the working tree. A `PreToolUse` hook that
+  cannot start blocks the tool exactly as if it had denied it, so the guard was neither inert nor
+  enforcing: the repository was unusable, inside a factory run or outside one. The incident is
+  recorded in
+  [`2026-12-08T1450-the-guard-blocked-the-session.md`](../../logbook/2026-12/2026-12-08T1450-the-guard-blocked-the-session.md).
+
+  The property, restated with the condition it depends on:
+
+  > The guard is inert outside a factory run **provided its script is present.** If the script is
+  > absent, every write and every command is refused, whatever the environment says.
+
+  **"Fails closed" in point 4 is unchanged and still right**: a guard that vanished quietly would
+  be worse than one that blocks. What was wrong was stating a property without its precondition,
+  which is the failure mode this repository keeps finding — the artefact looked complete. The
+  precondition is now held by a control rather than by documentation:
+  `test_every_hook_command_names_a_script_that_exists` fails if `.claude/settings.json` names a
+  script the commit does not carry, and `test_the_guard_is_wired_to_every_tool_that_can_write`
+  fails if a tool that can write is left out of the matcher. Both were proved by a deliberate
+  break on 2026-12-08. Nothing else in this ADR changes.
 
 ## Context
 
