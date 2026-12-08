@@ -60,7 +60,21 @@ and [data/README.md](data/README.md).
 
 ## Licence
 
-Not decided yet. **The repository is public and no licence is granted**, which means the work is
-readable and forkable while being formally all rights reserved — the most ambiguous of the
-available states. It is tracked as an open question rather than silently assumed, and it became
-more urgent on 2026-12-08 when the repository was published.
+The code is **[Apache-2.0](LICENSE)**, decided by the owner on 2026-12-08.
+
+Until that date this section read *"no licence is granted"*, which made the repository readable and
+forkable while being formally all rights reserved — the most ambiguous of the available states, and
+the one least compatible with a stated audience of research and education. Apache-2.0 over MIT for
+its explicit patent grant, which is not decorative in software that will carry models.
+
+**What this licence does not cover, because it is the part that will actually be got wrong:**
+
+- **EEG recordings are never in this repository** ([ADR-0003](docs/architecture/adr/0003-eeg-data-outside-git.md)).
+  Each dataset keeps the licence its providers set, and the manifest records it.
+- **`DS-003` and `DS-001` are CC0. The original COG-BCI release is CC-BY-SA-4.0**, and share-alike
+  propagates into derived artefacts. Nothing here relaxes that: a derived artefact from a
+  share-alike dataset lives in a separately licensed tree, and no published feature table mixes it
+  with the CC0 candidates — a condition of use recorded with `Q-001`'s verdicts.
+- **Whether a trained model counts as an adaptation of its training data is a legal question this
+  project has not answered**, and an agent must not answer it. It is recorded in `DS-002`'s sheet
+  and it is unchanged by this file.

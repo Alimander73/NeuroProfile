@@ -1,7 +1,7 @@
 ---
 id: VISION
 status: draft
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Product vision
@@ -74,4 +74,8 @@ Product ones:
 
 - Which audience is served first: a researcher exploring datasets, or an individual tracking their
   own profile? The MVP leans towards the former and this is not yet decided.
-- Is the licence open or closed? See the note in [`../../README.md`](../../README.md).
+- ~~Is the licence open or closed?~~ **Closed 2026-12-08: the code is Apache-2.0**, chosen for
+  its patent grant over MIT, and open because the audience is research and education. It does
+  not cover the datasets, which are never in the repository and keep their providers' terms —
+  including COG-BCI's share-alike. See [`../../LICENSE`](../../LICENSE) and the Licence section
+  of [`../../README.md`](../../README.md).
