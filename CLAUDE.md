@@ -70,6 +70,10 @@ The factory has its guard, its budget declaration and its ledger (`factory/`, `.
 `ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12: an agent is created when
 its first real task arrives. Still absent: EEG pipeline, models, web.
 
-Next, in order: answer `docs/science/open-questions.md` Q-001 to Q-003, write PRD-001 for dataset
-ingestion, and only then build the first pipeline. The first agent arrives with one of those
-tasks, not before.
+`Q-001` and `Q-003` closed on 2026-12-08: the datasets are chosen (`DS-003` first and alone;
+original COG-BCI second, which needs `DS-004` written; `DS-001` third and conditional) and the
+split policy is accepted. Nothing has been downloaded — that is a separate approval (ADR-0003).
+
+Next, in order: answer `Q-002` (which label this project models — a scope decision, the owner's),
+write `DS-004`, then PRD-001 for dataset ingestion, and only then the first pipeline. The first
+agent arrives with one of those tasks, not before.

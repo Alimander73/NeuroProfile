@@ -12,9 +12,45 @@ opinion.
 
 ## Q-001 — Which of the candidate datasets actually qualify?
 
-**Status:** open, partially answered 2026-12-08 · blocks ingestion and PRD-001
+**Status:** **closed 2026-12-08** — the second question in this file to close · the verdicts are
+below, and they create one new obligation that `PRD-001` inherits
 
-**What was done on 2026-12-08.** The three named candidates were reviewed against their own BIDS
+**The verdicts, taken by the owner on 2026-12-08** on the agent's recommendation, after the owner
+chose to read the publications first rather than waive the specification's §6 requirement:
+
+| Dataset | Verdict | Position | What it carries |
+| --- | --- | --- | --- |
+| [`DS-003`](datasets/DS-003-arithmetic-8-level.md) | **IN, and first** | `PRD-001` ingests this one, alone | `C-1`, with a published group-holdout number to beat |
+| [`DS-002`](datasets/DS-002-neuroergonomic-2021.md) (MOABB derivative `nm000206`) | **OUT** | — | rejected: a fraction of its own source |
+| The original **COG-BCI** release on Zenodo | **adopted in direction** | second | `C-1`, `C-2`, `C-3`, and the only perceived-load label in the portfolio |
+| [`DS-001`](datasets/DS-001-cognitive-overload-and-rest.md) | **IN, conditionally** | third | `C-1` at large N, `C-3`; **not ingested** until its staircase rule is readable or the gap is accepted in writing |
+
+**Why `DS-003` first, which inverts the agent's earlier advice.** It is the only candidate that
+arrives with an honest figure to beat under the split this project requires — 0.269 group-holdout.
+`DS-002`'s better-known 69.40% is within-participant, so no cross-participant result of ours could
+be compared to it in either direction. Its benchmark also preprocesses inside the fold and
+publishes the pipeline, which gives `C-1` a published reference implementation. Full reasoning in
+each sheet's Decision section.
+
+**The obligation this creates, and it is not small.** Adopting the original COG-BCI release is a
+**change of dataset**, not an upgrade, so this file's own rule applies: *a dataset with no
+datasheet is not a candidate, it is a rumour.*
+
+> **`DS-004` must be written for the original COG-BCI release before anything is ingested from it.**
+> It does not exist. Until it does, the decision above is a decision about direction only.
+
+So this question closes on what it actually asked — *which of the three named candidates
+qualify* — and all three now have a verdict with reasons and conditions recorded. It does **not**
+mean the portfolio is documented: `DS-004` is a prerequisite of `PRD-001`, listed as such, and
+`ADR-0003`'s separate approval to **download** has not been given for anything.
+
+**What is still true of the §6 gap:** `DS-001`'s Methods were not read and cannot be by any
+available route. That is the one remaining gap, it is recorded in its sheet, and it is why that
+dataset is third and conditional rather than first.
+
+### What was done on 2026-12-08, before the verdicts
+
+The three named candidates were reviewed against their own BIDS
 metadata and now have datasheets:
 
 | Sheet | Dataset | Licence | Participants | What it turns on |
@@ -23,7 +59,8 @@ metadata and now have datasheets:
 | [DS-002](datasets/DS-002-neuroergonomic-2021.md) | NEMAR `nm000206`, Neuroergonomic 2021, MATB-II | **CC-BY-SA-4.0** | 15 | a MOABB **derivative**, share-alike; the only candidate with sessions, counted at two |
 | [DS-003](datasets/DS-003-arithmetic-8-level.md) | OpenNeuro `ds007262`, 8-level arithmetic | CC0 | 18 of 20 | **randomised** difficulty, so it is not confounded with time; but no dataset publication was found |
 
-**Why this is still open.** Two reasons, neither of which an agent may close:
+**Why it was still open until the verdicts.** Three reasons, none of which an agent could close —
+the first two are now settled, the third was settled by the owner above:
 
 1. **STEW and LEMON have no datasheet** — but the specification, read on 2026-12-08, does not make
    them candidates. It says other public datasets *"se podran evaluar"* **provided** their
@@ -65,9 +102,11 @@ that this is a research portfolio and not a final selection. Before any of them 
 pipeline, each needs its publication, labels, acquisition conditions, data quality and licence
 reviewed.
 
-**What would settle it:** a datasheet per dataset in [`datasets/`](datasets/) following
-`_template.md`, and the owner's decision on which ones are in. A dataset with no datasheet is not
-a candidate, it is a rumour.
+**What settled it:** a datasheet per candidate in [`datasets/`](datasets/) following
+`_template.md`, each publication reviewed, and the owner's decision on which ones are in — taken
+2026-12-08 and recorded at the top of this question. *A dataset with no datasheet is not a
+candidate, it is a rumour*, which is exactly why adopting the original COG-BCI release obliges
+`DS-004` before anything is read from it.
 
 ## Q-002 — What exactly is the label, in each dataset?
 
@@ -109,7 +148,20 @@ are worth lifting out of them:
   bands, not eight task difficulties. The dataset's name says eight levels; a pipeline that
   believes the name will mislabel baseline as a difficulty.
 
-This cannot close until the datasets are selected, which is Q-001.
+**Unblocked 2026-12-08.** This used to say *"this cannot close until the datasets are selected,
+which is Q-001."* They are selected, so the blocker is gone and this is now the next question in
+line.
+
+What it still needs, and it is a scope decision rather than a review: **which label this project
+actually models.** The candidates now differ in kind, not only in field name —
+
+- `DS-003`: `Q-value`, nominal **item** difficulty, seven ordered bands plus a baseline.
+- `DS-001`: **span-relative** overload (span vs span+1), i.e. difficulty normalised per person.
+- COG-BCI (`DS-004`, unwritten): condition **and** an `RSME` subjective rating per task per session.
+
+These are three different dependent variables, and a model trained on one does not answer a
+question asked of another. Choosing among them is the owner's, per the canon, because it is the
+hypothesis.
 
 ## Q-003 — Which split prevents leakage, and is it enough?
 

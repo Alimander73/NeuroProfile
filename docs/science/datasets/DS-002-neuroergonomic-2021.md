@@ -271,10 +271,58 @@ a property of this conversion than of the experiment. Not established.
 
 ## Decision
 
-- **Verdict:** **pending the owner.** Which datasets are used is not an agent's decision.
-- **Decided by:** the owner, on a date still to come.
-- **Reason:** to be written when the verdict is taken.
-- **Subset selected:** none yet, and it must be enumerated participant by participant when it is.
+- **Verdict:** **OUT — this artefact is rejected.** The MOABB derivative `nm000206` that this sheet
+  describes will not be ingested. **The study behind it is adopted instead, through its original
+  release**, which is a different artefact and needs its own datasheet: see below.
+- **Decided by:** the owner, **2026-12-08**, on the agent's recommendation. The recommendation was
+  the agent's; the decision is the owner's.
+- **Reason.** Reading the publication made the derivative's cost visible, and it is not a version
+  behind the original — it is a fraction of it:
+
+  | | This derivative | Original COG-BCI release |
+  | --- | --- | --- |
+  | Participants | 15 | **29** |
+  | Sessions | 2 | **3, one week apart** |
+  | Tasks | MATB-II | **4** (N-back, MATB-II, PVT, flanker) |
+  | Subjective label | none found | **RSME after every task** |
+
+  Four reasons to take the original, in order of weight:
+
+  1. **The N-back is in the original and not here, and it is the clean manipulation.** The three
+     MATB-II levels are three different *combinations of subtasks*, so a classifier separating them
+     may be detecting which subtasks are active. The N-back holds the visual stimulus and the motor
+     response constant — and the paper's own authors invoke exactly this to explain why MATB-II
+     outscored it. If the sentence "the model detects workload" is to be defensible anywhere in
+     this portfolio, it is on the N-back.
+  2. **Three sessions one week apart makes `C-2` a real claim.** Two runs give two folds, which is
+     a gesture; three sessions separated by weeks carry genuine drift in impedance, placement and
+     familiarity.
+  3. **The RSME is the only route in the whole portfolio to a perceived-load label** — and the paper
+     measures it *falling* across sessions at constant difficulty, which is an empirical argument
+     for `C-2` rather than a theoretical one.
+  4. Nearly twice the participants.
+
+- **What this verdict obliges.** Adopting the original release is **a change of dataset, not an
+  upgrade of this one**, and this repository's own rule applies without exception: *a dataset with
+  no datasheet is not a candidate, it is a rumour.* So:
+  - **`DS-004` must be written for the original COG-BCI release on Zenodo before any ingestion of
+    it**, following `_template.md`, with its own licence, label, acquisition and risk review.
+  - The owner's approval to **download** is separate again (`ADR-0003`) and has not been given.
+  - Until `DS-004` exists, the decision recorded here is a decision about direction. Nothing may be
+    ingested on the strength of it.
+- **Subset selected:** none, and none will be — this artefact is out. The subset question moves to
+  `DS-004`.
+- **Conditions that travel to `DS-004`**, recorded here because they were established by reading
+  this publication:
+  1. **Share-alike propagates.** CC-BY-SA-4.0 obligations travel into any published derived
+     dataset. Derived artefacts live in a separate, clearly licensed tree from the first write, and
+     no published feature table ever mixes this data with the CC0 candidates.
+  2. **No alpha-based claim is validated on this data.** Its alpha effect runs *opposite* to the
+     literature and the authors say so: *"the results diverge from the traditionally seen decrease
+     in alpha power with increasing difficulty. The opposite effect was observed here."*
+  3. The MATB-II levels are reported as **subtask composition**, never as intensity.
+  4. The 29-participant demographics are in the paper. The demographics of the 15 exposed here were
+     never established and now never need to be.
 
 ### What this sheet recommends the owner weigh
 

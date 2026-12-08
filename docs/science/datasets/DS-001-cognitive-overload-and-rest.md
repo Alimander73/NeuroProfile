@@ -198,12 +198,46 @@ baseline (`Q-004`).
 
 ## Decision
 
-- **Verdict:** **pending the owner.** Per the canon, which datasets are used is not an agent's
-  decision.
-- **Decided by:** the owner, on a date still to come.
-- **Reason:** to be written when the verdict is taken.
-- **Subset selected:** none yet. Whatever is chosen, it must be enumerated participant by
-  participant in a manifest — never "all" (`../../../data/manifests/_template.yaml`).
+- **Verdict:** **IN, conditionally, and third.** Accepted into the portfolio; **not** ingested until
+  the condition below is resolved.
+- **Decided by:** the owner, **2026-12-08**, on the agent's recommendation. The recommendation was
+  the agent's; the decision is the owner's.
+- **Reason.** This is the candidate closest to what the project says it is for. **Span versus
+  span+1 is load relative to the individual's own capacity** — literally what a cognitive profile
+  claims to describe — and at 123–124 participants it is the only candidate where `Q-005`'s
+  between-participant spread can be estimated seriously rather than gestured at. CC0, and three
+  simultaneous physiological streams.
+
+  **It is third, and not first, for one reason from the canon: its staircase rule cannot be read.**
+  bioRxiv refuses automated access to the full text and the preprint is not in PubMed Central, so
+  the exact adaptation rule is known only as *"approximately 70% correct full-sequence recall"*
+  from the abstract. Building the label pipeline on a staircase whose thresholds, step size and
+  failure behaviour rest on one sentence of an abstract would be **inventing the part that matters
+  most**, and *"nothing is invented"* is not negotiable here.
+
+  This is not a rejection. It is the consequence of a gap that could not be closed, and it is the
+  one §6 gap still open.
+- **The condition, explicitly.** Before ingestion, **one** of these must happen:
+  1. The Methods become readable — a route this project does not currently have — and the staircase
+     rule, condition order, subjective instrument and exclusion criteria are recorded in this
+     sheet; **or**
+  2. the owner decides, in writing, to accept the gap, and this sheet records which statements rest
+     on an abstract and that any result depending on them carries that caveat.
+
+  Neither has happened. **Option 2 is the owner's and has not been taken.**
+- **Subset selected:** none yet. When it is, the identifiers are enumerated individually in a
+  manifest — never "all" (`../../../data/manifests/_template.yaml`) — and the manifest must resolve
+  the **123 against 124** discrepancy between the paper and the dataset by naming what is actually
+  used.
+- **Conditions of use**, part of this verdict:
+  1. **No claim about absolute difficulty.** "Span+1" is not a fixed task demand. The only sentence
+     this dataset licenses is of the form *"one item past this person's own span"*.
+  2. **Sequence length enters as relative to span, or not at all.** In absolute units it is a
+     participant identifier wearing a feature's clothes, and a participant-wise split does not fix
+     that — it is a feature decision, not a split decision.
+  3. Every statement drawn from the abstract stays marked as unverified until the Methods are read.
+  4. The description is a **preprint**. It has not been peer-reviewed, and the other adopted
+     candidate's has.
 
 ### What this sheet recommends the owner weigh
 
