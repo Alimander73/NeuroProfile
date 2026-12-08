@@ -18,10 +18,24 @@ reviewer: agent
 - **Source and version:** OpenNeuro `ds008302`. The metadata declares
   `DatasetDOI: doi:10.18112/openneuro.ds008302.v1.0.3`, so **v1.0.3** is the revision described
   here. *Verified.*
-- **Publication:** the dataset asks to be cited via `https://doi.org/10.64898/2026.11.01.763481`.
-  *Verified as the DOI the dataset itself names;* the paper behind it was **not** read, so nothing
-  in this sheet rests on its contents.
-- **Author:** Yuri G. Pavlov. *Verified.*
+- **Publication — identified 2026-12-08, full text NOT read.** The DOI
+  `https://doi.org/10.64898/2026.11.01.763481` resolves to **Kotyusov, Kasanov, Zaitseva,
+  Kotchoubey and Pavlov (2026), *One digit too many: brain rhythms and autonomic responses at the
+  limits of working memory capacity*, bioRxiv, posted 2026-11-04, v1, licence CC-BY**.
+  *Verified twice, independently:* the bioRxiv API (`api.biorxiv.org/details/biorxiv/<doi>`) and
+  Europe PMC (`PPR1358845`). Both agree on title, the five authors, the date and the venue.
+  - **It is a preprint. It is not peer-reviewed.** Europe PMC records `pubType: preprint`,
+    publisher bioRxiv. Of the three candidates this is the only one whose description has not been
+    through review, and `DS-002`'s has.
+  - **The full text could not be read.** bioRxiv answers automated requests with a Cloudflare
+    challenge (HTTP 403) on the article page, the JATS source and a real browser alike; Europe PMC
+    indexes it with `inEPMC: N`, `isOpenAccess: N`, `hasPDF: N`. So everything attributed to the
+    paper below comes from **the abstract**, quoted, and nothing in this sheet rests on its
+    Methods.
+- **Authors:** five, per the publication — A. I. Kotyusov, D. A. Kasanov, A. I. Zaitseva,
+  B. Kotchoubey, Y. G. Pavlov; corresponding author Yuri G. Pavlov (University of Alabama at
+  Birmingham). *Verified.* The dataset's own `Authors` field names only Pavlov, which is why this
+  sheet previously did too.
 - **Standards:** BIDS 1.10.0, HED 8.1.0, `DatasetType: raw`, built with `bids-matlab-tools` 10.1.
   *Verified.*
 - **Size:** **not verified.** `ADR-0003` records 202 GB from the project specification. No size was
@@ -43,7 +57,12 @@ reviewer: agent
 
 *All verified from the dataset README.*
 
-- 124 healthy young adults.
+- 124 healthy young adults **per the dataset**. The publication's abstract says **123**: *"we
+  recorded EEG, pupillometry, and photoplethysmography from 123 participants"*. A difference of
+  one, unexplained — most likely one participant released but excluded from the analysis, which is
+  the ordinary reason for such a gap, but the full text could not be read and **this is not
+  verified**. Whichever number is right, the manifest must enumerate the identifiers actually used
+  and never say "all".
 - EEG: 64 channels, Brain Products system.
 - ECG and PPG: recorded from the AUX channels of the same amplifier.
 - Eye-tracking and pupillometry: Pupil Labs Core wearable.
@@ -80,9 +99,22 @@ needs first.
 
 ### How difficulty was manipulated, and why it matters here
 
-Difficulty is **adaptive to the individual**. Sequence length is a function of that participant's
-own recent performance, which means difficulty is **confounded with ability by construction**. This
-is good experimental design for studying memory and a trap for this project: see Risks.
+Difficulty is **adaptive to the individual**, and the publication's abstract states the rule more
+precisely than this sheet first did: each participant's **span** is the sequence length at
+*"approximately 70% correct full-sequence recall"*, and **overload is operationally defined as
+span+1** — *"We compared each participant's digit span (approximately 70% correct full-sequence
+recall) with sequences one digit longer (span+1), operationally defined as overload."*
+
+The effect is reported: *"Full-sequence accuracy decreased from 74.1% to 51.5%."*
+
+**This sheet previously described the adaptation as a ~"7 of 10 recalled" threshold.** The
+published figure is ~70% correct full-sequence recall, which is the same idea stated as a
+proportion; the exact staircase —step size, number of trials per length, what happens on failure—
+is in the Methods, which could not be read. *Not verified.*
+
+Sequence length is therefore a function of that participant's own performance: difficulty is
+**individually normalised by construction**. Whether that is an asset or a trap depends entirely
+on which claim is made of it, and the answer is not the one this sheet gave first: see Risks.
 
 ## Labels
 
@@ -92,9 +124,22 @@ is good experimental design for studying memory and a trap for this project: see
 | Sequence length | block-level, adaptive | `behavioural` | varies per participant | That it tracks **the length of the sequence this participant was given**, which is a function of their own prior performance — not of task demand set by the experimenter. |
 | Per-digit recall correctness | event triggers | `behavioural` | correct / incorrect per digit | That it relates to **whether a particular digit was recalled correctly**. |
 
-**There is no self-report label.** No questionnaire, no subjective rating. So this dataset cannot
-support any claim phrased in terms of *perceived* load, and per `../open-questions.md` Q-002 the
-three label types are not interchangeable.
+**Corrected 2026-12-08: a subjective measure exists in the study.** This sheet previously said
+*"There is no self-report label. No questionnaire, no subjective rating."* That was a claim about
+the **BIDS release**, where no questionnaire field was found, and it was stated as a claim about
+the **study**, which is wrong. The publication's abstract says: *"Full-sequence accuracy decreased
+from 74.1% to 51.5%, and subjective mental demand increased."* So mental demand **was** measured.
+
+What remains unknown, and matters: **which instrument, how often, and whether it is released.**
+The abstract does not say, the full text could not be read, and no questionnaire field was found
+in the metadata reviewed here. So the honest position is:
+
+- A subjective workload measure exists in the experiment. *Verified from the abstract.*
+- Whether it is obtainable from this dataset is **unknown**. *Not verified either way.*
+
+Until that is settled this dataset still cannot be used for a claim phrased in terms of
+*perceived* load — not because the measure does not exist, but because it has not been located.
+Per `../open-questions.md` Q-002 the three label types are not interchangeable.
 
 **What a model trained here may never claim:** that it measures cognitive workload, mental effort
 or overload. The dataset's own name contains the word "overload"; the recorded variables are a
@@ -119,11 +164,28 @@ baseline (`Q-004`).
 
 ## Risks for this project
 
-1. **The adaptive difficulty is the main risk, and it is not a leakage risk — it is a validity
-   risk.** Because sequence length tracks each participant's ability, a classifier that appears to
-   predict "high load" can be predicting *which participant this is*. A participant-wise split
-   removes the identity shortcut across the split, but it does not remove the confound inside the
-   training set, and any claim of the form "the model detects load" would be unsupported.
+1. **The adaptive difficulty: restated 2026-12-08, after reading the abstract.** This sheet first
+   called it *"the main risk"* and *"confounded with ability by construction"*, as though it were a
+   defect to be worked around. That reading was wrong about the design's intent, and the correction
+   cuts both ways.
+
+   The contrast is **span versus span+1**, within participant. Both levels are defined relative to
+   that person's own capacity, so *"overload"* means the same thing — *one digit past your own
+   limit* — for a participant whose span is 5 and for one whose span is 9. The individual
+   normalisation is not a confound that survived the design; it **is** the design, and it is
+   precisely the quantity this project claims to care about: load **relative to the individual's
+   capacity**, which is what a cognitive profile is supposed to be about.
+
+   What does **not** survive is any claim about *absolute* demand. "Span+1" is not a fixed task
+   difficulty, so this dataset cannot support a sentence of the form "the model detects a sequence
+   of length 8 as hard". It can support "the model detects when this person is one item past their
+   own span", which is a different and arguably more useful sentence.
+
+   The residual risk is therefore narrower than first written, and still real: because the stimulus
+   that produces overload differs between participants, **a model given absolute sequence length as
+   a feature can learn the participant rather than the state.** The mitigation is a feature
+   decision, not a split decision — the length must enter as *relative to span*, or not at all.
+   A participant-wise split does not fix it, as this sheet correctly said.
 2. **Leakage:** 124 participants with long continuous recordings. Epochs from one recording are
    highly correlated, so any split must be **by participant at minimum** (`Q-003`). A random split
    over epochs would produce an inflated number that looks publishable.
@@ -145,7 +207,18 @@ baseline (`Q-004`).
 
 ### What this sheet recommends the owner weigh
 
-In favour: CC0, 124 participants — by far the largest of the three — simultaneous ECG, PPG and
-pupillometry, and per-digit behavioural ground truth. Against: the adaptive design makes the most
-interesting label the least interpretable, the condition is perfectly confounded with order, and
-the size may dominate every engineering decision downstream.
+**Revised 2026-12-08 after identifying the publication.** In favour: CC0, 124 participants (123 in
+the paper) — by far the largest of the three, and large enough that `Q-005`'s between-participant
+spread can actually be estimated — simultaneous ECG, PPG and pupillometry, per-digit behavioural
+ground truth, a subjective mental-demand measure that **exists** even if it has not been located,
+and a contrast that is **individually normalised on purpose**, which is closer to this project's
+stated goal than either of the other two candidates.
+
+Against: the description is a **preprint, not peer-reviewed**, and its full text is behind an
+automated-access block, so the Methods cannot be checked; the condition is perfectly confounded
+with order; no absolute-difficulty claim is available; the participant count disagrees with the
+paper by one; and the size may dominate every engineering decision downstream.
+
+The judgement this sheet first offered — that the adaptive design *"makes the most interesting
+label the least interpretable"* — is withdrawn. It makes the label **interpretable in a different
+sentence**, and the sentence it licenses is the one this project is for.

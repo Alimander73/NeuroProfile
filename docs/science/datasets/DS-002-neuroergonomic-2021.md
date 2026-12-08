@@ -24,7 +24,12 @@ reviewer: agent
 - **Publication:** Hinss, Jahanpour, Somon, Pluchon, Dehais and Roy (2023), *Open multi-session and
   multi-task EEG cognitive dataset for passive brain-computer interface applications*, Scientific
   Data 10, 85, `https://doi.org/10.1038/s41597-022-01898-y`. *Verified as the citation the dataset
-  itself requests.*
+  itself requests.* **Read in full on 2026-12-08** from the open-access copy in PubMed Central
+  (`PMC9918545`); nature.com itself answers automated requests with a login redirect. It is
+  **peer-reviewed**, and it is a dataset descriptor — a paper whose purpose is to describe this
+  data, which neither of the other two candidates has. The original release is named **COG-BCI**
+  and is hosted on **Zenodo**; what `DS-002` points at is a MOABB conversion of part of it. See
+  *What the publication adds* below.
 - **Ethics:** Comité d'Éthique de la Recherche, Université de Toulouse, CER 2021-342. *Verified.*
 - **Funding:** ERASMUS; ANITI, Toulouse. *Verified.*
 - **Size:** **not verified.** `ADR-0003` records 1.22 GB from the specification; nothing about size
@@ -57,13 +62,92 @@ reviewer: agent
   threshold 25 kΩ. The full channel list is in the README and runs AF3…TP8.
 - File format: `.set`.
 
+## What the publication adds (read 2026-12-08)
+
+Everything in this section is quoted or computed from Hinss *et al.* (2023) via `PMC9918545`.
+
+**The derivative is a small slice of the release.** The study ran **3 sessions spaced one week
+apart**, with **four tasks** — N-back, MATB-II, PVT and an arrow-based Eriksen flanker — plus two
+resting-state periods per session (one at the start, one at the end; each two minutes, one eyes
+open and one eyes closed). Quoted: *"The experiment was conducted over 3 sessions spaced one week
+apart during which participants had to perform 4 different tasks."* The MOABB derivative exposes
+**MATB-II and resting state only, for 2 of the 3 sessions, for 15 of the 29 participants.**
+
+This settles the session discrepancy from the other direction than the count did: the three in the
+literature are real and belong to the original release; the derivative drops one. **One week apart
+is a strong interval for a session-transfer claim** — far stronger than two runs on the same day —
+which raises what C-2 is worth here, and makes the dropped session a real loss.
+
+**There is a subjective workload label, and it is not in the derivative.** The **Rating Scale
+Mental Effort (RSME)** was administered after *every* task: *"the tasks, which were presented twice
+in a pseudorandom order followed systematically by a Rating Scale Mental Effort (RSME)."* It is a
+150 mm line with nine anchors from *"0 = absolutely no effort"* to *"130 = extreme effort"*, chosen
+over NASA-TLX for brevity. The **Karolinska Sleepiness Scale** was also collected at three points
+per session.
+
+So `Q-002`'s statement that no candidate has a self-report label is **wrong about the original
+release of this one**. It remains true of the derivative, where no questionnaire field was found.
+
+**And the RSME drifts across sessions at constant difficulty**: *"RSME scores were dependent on both
+session and difficulty... Across sessions, RSME scores decreased, while increasing difficulty was
+reflected in higher scores."* That is a measured reason why a session-wise claim matters rather than
+a theoretical one: the same nominal difficulty does not feel the same in week three as in week one.
+
+**The published baseline — and why it is not a baseline for our C-1.** The paper classifies three
+workload levels with a Riemannian Minimum Distance to Mean classifier on 10-channel covariances
+(F3, Fz, F4, FCz, C3, C4, CPz, P3, Pz, P4), 5-second non-overlapping epochs downsampled to 250 Hz,
+theta or alpha band, automatic channel rejection with interpolation, full-rank average reference and
+ICA with ICLabel rejection of eye, muscle and heart components above 90% confidence.
+
+| Result | Value |
+| --- | --- |
+| MATB-II, 3 classes | **69.40% (±12.50%)** |
+| N-back, 3 classes | 64.97% (±12.99%) |
+| Alpha band | 68.41% (±12.37%) |
+| Theta band | 65.97% (±13.37%) |
+| Upper limit of the 95% CI for a 33% chance level | **41.7%** |
+
+The split: *"The data were then divided into training and testing sets using a 5-fold
+cross-validation procedure."* Nothing groups it by participant or by session, and the accuracy is
+then analysed per participant (`F(1,28)`, i.e. 29 − 1). **So this is a within-participant estimate
+over epochs, which is the split our own C-1 forbids.**
+
+That makes 69.40% unusable as the number to beat under `Q-004`. Citing it against a
+cross-participant result would flatter ours by construction — in the wrong direction, since a
+within-participant score is normally the higher one. The honest use of this figure is as a
+**within-participant reference**, labelled as such, and `DS-003`'s publication gives the measured
+size of that gap.
+
+Two further caveats the authors raise themselves:
+
+- **Alpha moved the wrong way.** *"While the alpha power was sensitive to changes in mental
+  workload the results diverge from the traditionally seen decrease in alpha power with increasing
+  difficulty. The opposite effect was observed here."* A dataset whose alpha effect inverts the
+  literature is a poor place to validate an alpha-based feature.
+- **Accuracy itself varied by session** — highest in session 2 (70.30%), lowest in session 1
+  (64.30%) — so even the classifier's performance is session-dependent.
+
 ### Two inconsistencies found in the metadata, recorded rather than smoothed over
 
-1. **Gender distribution does not match the participant count.** The README states
-   `female=11, male=18` for a dataset of 15 subjects. Eleven plus eighteen is twenty-nine. One of
-   those three numbers is wrong and this review cannot say which. It is the kind of defect that
-   should lower confidence in the *other* auto-generated numbers on the same page, so it is on the
-   record.
+1. **Gender distribution does not match the participant count — RESOLVED 2026-12-08 by the
+   publication, and no number was wrong.** The README states `female=11, male=18` for a dataset of
+   15 subjects, and eleven plus eighteen is twenty-nine. This sheet said *"one of those three
+   numbers is wrong and this review cannot say which."*
+
+   None of them is wrong. The paper reads: *"Due to participant dropout and technical issues with
+   the data collection, a total of 29 participants were included in the final experimental setup.
+   Participants (11 Female, 18 Male) were on average 23.9 (Std. 3.20) y.o."* — 35 recruited, **29
+   retained**, 11 F + 18 M = 29.
+
+   So `female=11, male=18` is the **original study's** demographic, correct for 29 participants,
+   and the MOABB derivative carried its parent's metadata while exposing only 15 subjects. The
+   defect is not an arithmetic error; it is a **derivative inheriting a field that no longer
+   describes it**, which is a more interesting failure and a more dangerous one, because every
+   number on that page is individually plausible.
+
+   The conclusion this sheet drew still stands and is now better founded: lower confidence in the
+   other auto-generated numbers on that page, because at least one of them describes a different
+   dataset. The demographics of the 15 participants actually exposed here are **unknown**.
 2. **Sessions: settled at 2 on 2026-12-08, by counting.** ~~2 here, 3 in the wider literature.~~
    The subject directories of the dataset were listed one by one — `gh api
    /repos/nemarDatasets/nm000206/contents/sub-<n>` for n = 1..15 — and **every one of the 15
@@ -104,6 +188,33 @@ would be about a dataset this project has not reviewed.
 
 Difficulty here is **set by the experimenter**, not adapted to the participant. That is the sharpest
 difference from `DS-001` and it makes this the cleaner dataset for a demand-driven claim.
+
+**But the publication says *how* the levels differ, and it introduces a confound this sheet did not
+record (added 2026-12-08).** The three levels are not the same task at three intensities. They are
+**different combinations of subtasks**:
+
+| Level | Subtasks active |
+| --- | --- |
+| Easy | system monitoring (SYSMON) + tracking (TRACK) |
+| Medium | SYSMON + TRACK + resource management (RESMAN) |
+| Difficult | SYSMON + TRACK + RESMAN + communications (COMM), **and TRACK made harder** |
+
+Quoted: *"For the easy condition, participants only engaged in the system monitoring and the
+tracking tasks. For the medium condition, participants engaged in both tasks as well as the
+resource management task. For the difficult condition, the communications task was added, as well
+as the tracking task was made more difficult."* Three independent runs of 5 minutes each.
+
+So a classifier separating easy / medium / difficult may be detecting **which subtasks are
+present** — different motor demands, and in the difficult condition an auditory channel that is
+absent from the other two — rather than workload. **The paper's own authors raise exactly this**,
+when explaining why MATB-II scored higher than the N-back: *"A higher accuracy was reached on the
+MATB-II data, which may be the result of an increased activity of the sensory-motor areas depending
+on task difficulty. In the N-back task, it is expected, that all conditions result in the same
+amount of motor activity."*
+
+This does not disqualify the dataset. It disqualifies the unqualified sentence "the model detects
+workload" on this data, and it means the N-back — **which is in the original release and not in
+this derivative** — is the cleaner workload manipulation of the two.
 
 ## Labels
 
