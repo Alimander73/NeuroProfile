@@ -1,7 +1,9 @@
 # ADR-0004 — The agent factory: permissions, budget and the record
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-08
+- **Accepted 2026-12-08** by the owner. From this line on the decision is immutable: it is
+  superseded, or amended with a dated note, never edited.
 
 ## Context
 
