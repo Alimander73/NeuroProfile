@@ -25,17 +25,37 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
-  # ADR-0002, point 4, as amended on 2026-12-08: the matrix covers every platform the product
-  # claims to support. macOS was excluded while the repository was private, where its runners bill
-  # at ten times the Linux minute rate; the repository is public and standard runners are unmetered,
-  # so the only argument against a third job has expired. Linux is the cheap baseline, Windows is
-  # the platform nobody exercises by hand, and macOS is now covered by a machine rather than by
-  # the assumption that the developer would have noticed.
+  # ADR-0002, point 4, amended twice on 2026-12-08. The matrix covers every platform the product
+  # claims to support; macOS joined it when the repository went public and its runners stopped
+  # being metered. The second amendment is this conditional: **macOS runs on pushes to main, not
+  # on pull requests.**
+  #
+  # Why, measured: a macOS job on this repository sat 15m02s without ever being assigned a runner
+  # and was then cancelled with zero steps, while ubuntu finished in 8s and windows in 20s. Under
+  # ADR-0001 a non-green check blocks the merge, so a gate that fails for reasons unrelated to the
+  # code teaches whoever is merging to click past red — and that habit is more dangerous than the
+  # coverage is valuable.
+  #
+  # Why the coverage loss is small today: Linux is case-sensitive and macOS and Windows are not, so
+  # ubuntu+windows already bracket filesystem casing from both sides; Windows is the outlier on path
+  # separators and line endings. What is genuinely macOS-only here is Path.resolve() through the
+  # /tmp -> /private/tmp symlink, which guard_paths.py depends on — and macOS is the development
+  # machine, so a human runs the suite on it daily. Windows is the platform nobody exercises by
+  # hand, which is why Windows stays in the gate and macOS does not.
+  #
+  # Note also that this job is not the development platform: the runner image is macos-26-arm64
+  # and the development machine is x86_64-apple-darwin. The two macOS platforms each get covered
+  # once, by different means, and neither covers the other.
+  #
+  # When macOS returns to the gate — the trigger is written into ADR-0002's second amendment, and
+  # it is the first of these to land: numpy, scipy, torch or mne (platform wheels, BLAS backends,
+  # numerical differences), multiprocessing (spawn on macOS against fork on Linux), or anything
+  # touching file watching, resource limits or temp-directory semantics. None of them exists yet.
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
