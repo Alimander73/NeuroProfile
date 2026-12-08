@@ -60,5 +60,7 @@ and [data/README.md](data/README.md).
 
 ## Licence
 
-Not decided yet. The repository is private and no licence is granted; this is tracked as an open
-question rather than silently assumed.
+Not decided yet. **The repository is public and no licence is granted**, which means the work is
+readable and forkable while being formally all rights reserved — the most ambiguous of the
+available states. It is tracked as an open question rather than silently assumed, and it became
+more urgent on 2026-12-08 when the repository was published.

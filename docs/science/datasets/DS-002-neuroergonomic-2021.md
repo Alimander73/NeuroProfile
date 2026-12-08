@@ -64,11 +64,15 @@ reviewer: agent
    those three numbers is wrong and this review cannot say which. It is the kind of defect that
    should lower confidence in the *other* auto-generated numbers on the same page, so it is on the
    record.
-2. **Sessions: 2 here, 3 in the wider literature.** The README of this derivative says two sessions
-   per subject; the competition built on this data and the secondary literature describe three.
-   The most likely explanation is that the MOABB conversion exposes a subset, which would be
-   consistent with the next point, but it was **not** confirmed. **Anyone using this dataset must
-   check how many sessions are actually present before making a session-wise split claim.**
+2. **Sessions: 2 here, 3 in the wider literature — and the project's own specification says 2.**
+   The README of this derivative says two sessions per subject. The competition built on this data
+   and the secondary literature describe three. The project specification, read on 2026-12-08, says
+   *"dos sesiones por participante"*, so **two independent documents this project relies on agree
+   on two**, and the discrepancy is narrower than it first looked: most likely the MOABB conversion
+   exposes a subset, and the specification was written from the NEMAR page. It is still **not**
+   confirmed against the files. **Anyone making a session-wise split claim must count the sessions
+   in the data first**, because two is the number that makes such a claim barely possible and three
+   is the number that makes it reasonable.
 
 ### What the conversion leaves out
 
@@ -132,9 +136,12 @@ a property of this conversion than of the experiment. Not established.
 2. **Share-alike contaminates downstream artefacts.** If this dataset is combined with the CC0
    candidates in a published derived dataset, the obligation travels. Keeping it in a separate
    experiment is the cheap way to avoid the question entirely.
-3. **The derivative may not be the dataset the owner meant.** The specification named
-   "Neuroergonomic 2021 (NEMAR)", and this is what that name resolves to — but the raw Zenodo
-   release is a different, larger, multi-task dataset with the same authors.
+3. **The derivative is most likely the dataset the owner meant, but the raw release is not it.**
+   The specification names "Neuroergonomic 2021 — NEMAR" with 15 participants, 62 channels, two
+   sessions, resting state and three MATB-II difficulty levels, 1.22 GB, CC-BY-SA-4.0. Every one of
+   those matches this derivative, including the two sessions and the share-alike licence. The raw
+   Zenodo release is a different, larger, multi-task dataset by the same authors, and adopting it
+   instead would be a change of dataset, not an upgrade of this one.
 4. **Device transfer.** 62-channel ActiCHamp at 500 Hz against `DS-003`'s 19-channel mobile system
    at 250 Hz is the cross-device question (`Q-006`) in its starkest form.
 

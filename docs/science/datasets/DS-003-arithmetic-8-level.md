@@ -86,7 +86,12 @@ ranges it lists run from `0.6-1.5` to `6.0-6.9` in steps of 0.9 — which is **s
 bands of ten questions is seventy. So the eighth "level" is the **baseline**, which appears in
 `difficulty_range` alongside the seven task bands.
 
-This is not pedantry. A pipeline that reads "8 levels" and expects eight task difficulties will
+This is not pedantry, and it is not only the dataset's name that carries the belief. The project
+specification, read on 2026-12-08, describes this dataset as *"tarea de calculo mental con ocho
+niveles de dificultad"* - eight difficulty levels. So the misreading is already inside the
+project's own founding document, which is exactly where an unchecked number does the most damage.
+
+A pipeline that reads "8 levels" and expects eight task difficulties will
 either find seven or will quietly train on baseline-versus-task while reporting an eight-class
 difficulty result. `Q-002` asks for the exact field the label comes from, and the exact answer is:
 `difficulty_range`, whose values are **one baseline plus seven Q-value bands**.
