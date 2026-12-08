@@ -142,8 +142,10 @@ a property of this conversion than of the experiment. Not established.
 ## Risks for this project
 
 1. **Leakage, two kinds.** Epochs within a block are adjacent in time; blocks within a session
-   share electrode placement and impedance. A split must be **by participant**, and if a
-   session-wise claim is wanted, the session count must first be established (see above).
+   share electrode placement and impedance. A split must be **by participant**. A session-wise
+   claim is possible here and only here among the three candidates, on the two sessions counted
+   above — but with two units it yields exactly two folds, so C-2 of the validation protocol
+   requires both directions to be reported rather than averaged.
 2. **Share-alike contaminates downstream artefacts.** If this dataset is combined with the CC0
    candidates in a published derived dataset, the obligation travels. Keeping it in a separate
    experiment is the cheap way to avoid the question entirely.
@@ -167,5 +169,7 @@ a property of this conversion than of the experiment. Not established.
 
 In favour: experimenter-set difficulty, three ordered levels, a real operational task, a published
 peer-reviewed description, and a size that makes it the only candidate one can iterate on quickly.
-Against: 15 participants, a share-alike licence that constrains publication, a derivative whose
-session count this review could not confirm, and metadata that contradicts itself on demographics.
+Against: 15 participants, a share-alike licence that constrains publication, a derivative that
+exposes only part of the original release, and metadata that contradicts itself on demographics.
+Its session count **is** settled at two, counted on 2026-12-08 — which makes it the only candidate
+that can support a session-wise claim at all, and a weak one, because two sessions give two folds.

@@ -20,7 +20,7 @@ metadata and now have datasheets:
 | Sheet | Dataset | Licence | Participants | What it turns on |
 |---|---|---|---|---|
 | [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) | OpenNeuro `ds008302`, cognitive overload and rest | CC0 | 124 | difficulty is **adaptive to the participant**, so it is confounded with ability |
-| [DS-002](datasets/DS-002-neuroergonomic-2021.md) | NEMAR `nm000206`, Neuroergonomic 2021, MATB-II | **CC-BY-SA-4.0** | 15 | a MOABB **derivative**, share-alike, and its session count could not be confirmed |
+| [DS-002](datasets/DS-002-neuroergonomic-2021.md) | NEMAR `nm000206`, Neuroergonomic 2021, MATB-II | **CC-BY-SA-4.0** | 15 | a MOABB **derivative**, share-alike; the only candidate with sessions, counted at two |
 | [DS-003](datasets/DS-003-arithmetic-8-level.md) | OpenNeuro `ds007262`, 8-level arithmetic | CC0 | 18 of 20 | **randomised** difficulty, so it is not confounded with time; but no dataset publication was found |
 
 **Why this is still open.** Two reasons, neither of which an agent may close:
@@ -108,7 +108,7 @@ What the datasheets say each candidate can actually support:
 | Claim | DS-001 | DS-002 | DS-003 |
 |---|---|---|---|
 | Unseen participant | yes, 124 | yes, 15 — so leave-one-participant-out, not a single split | yes, 18 |
-| Unseen session | not stated as sessions | **count the sessions first**: its metadata and the specification say 2, the literature says 3 | **no** — one session per participant |
+| Unseen session | not stated as sessions | **yes, and only here**: 2 per participant, counted on 2026-12-08 — so two folds, both reported | **no** — one session per participant |
 | Unseen device | only across datasets: 64-ch Brain Products vs 62-ch ActiCHamp vs 19-ch mobile at 250 Hz | | |
 
 So the device claim is only testable **between** datasets, which is the same reason the
