@@ -3,6 +3,8 @@ name = "neuroprofile"
 version = "0.0.0"
 description = "EEG-based cognitive workload analysis and individual cognitive profiling (research software)"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 # No runtime dependencies yet. A dependency is declared by the task that first needs it, with the
 # reason in its pull request (ADR-0002, point 6).
