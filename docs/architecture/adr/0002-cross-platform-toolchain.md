@@ -2,6 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-07
+- **Amended 2026-12-08:** point 4 excluded macOS from CI on two grounds. One has expired: the
+  repository became public on 2026-12-08, and standard runners are unmetered there, so "ten times
+  the minute rate on a private repository" no longer describes anything. The other still holds:
+  macOS is the development machine. The amendment is that **`macos-latest` joins the matrix**,
+  because the rest of point 4 argued for covering the platforms the product claims to support and
+  the only reason not to was cost. Linux stays as the cheap baseline for the single-platform
+  checks, and Windows stays as the platform nobody exercises by hand. Nothing else in this ADR
+  changes.
 
 ## Context
 

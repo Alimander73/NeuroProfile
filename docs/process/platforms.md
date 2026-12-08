@@ -1,7 +1,8 @@
 # Platforms
 
-NeuroProfile must work on **Windows and macOS**. The development machine is a Mac, so Windows is
-the platform that no human exercises day to day, and the CI job on `windows-latest` exists
+NeuroProfile must work on **Windows and macOS**. Since 2026-12-08 the CI matrix covers both, plus
+Linux as the baseline (ADR-0002, point 4 as amended). The development machine is a Mac, so Windows
+is the platform that no human exercises day to day, and the CI job on `windows-latest` exists
 precisely for that reason ([ADR-0002](../architecture/adr/0002-cross-platform-toolchain.md)).
 
 ## Rules

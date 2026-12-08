@@ -22,7 +22,7 @@ it did in the same commit applies to agents too.
 
 ## Limits that will apply to every agent
 
-Decided in the specification, to be made executable by the ADR that creates the factory:
+Decided in the specification, and made executable by [ADR-0004](../architecture/adr/0004-the-agent-factory.md), which is `proposed`: until the owner accepts it, every limit below is still only a sentence.
 
 - **Least privilege.** Explicit write paths and an explicit tool list per agent. Whatever is not
   declared is denied, because in a non-interactive run there is nobody to approve anything.

@@ -42,6 +42,7 @@ an unanswered dataset question would have to be rewritten.
 | [ADR-0001](architecture/adr/0001-branching-and-commit-conventions.md) | Branching and commit conventions | accepted |
 | [ADR-0002](architecture/adr/0002-cross-platform-toolchain.md) | Cross-platform toolchain | accepted |
 | [ADR-0003](architecture/adr/0003-eeg-data-outside-git.md) | EEG data outside Git | accepted |
+| [ADR-0004](architecture/adr/0004-the-agent-factory.md) | The agent factory: permissions, budget and the record | proposed |
 
 ## Conventions
 

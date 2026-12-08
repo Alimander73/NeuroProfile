@@ -25,16 +25,17 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
-  # ADR-0002, point 4: the two platforms the product targets are Windows and macOS. macOS is the
-  # development machine and is exercised by hand continuously, and its runners bill at ten times
-  # the Linux minute rate on a private repository. Windows is the platform nobody looks at, so it
-  # is the one covered here. Linux is the cheap baseline. A macOS job is added if development
-  # stops happening on a Mac.
+  # ADR-0002, point 4, as amended on 2026-12-08: the matrix covers every platform the product
+  # claims to support. macOS was excluded while the repository was private, where its runners bill
+  # at ten times the Linux minute rate; the repository is public and standard runners are unmetered,
+  # so the only argument against a third job has expired. Linux is the cheap baseline, Windows is
+  # the platform nobody exercises by hand, and macOS is now covered by a machine rather than by
+  # the assumption that the developer would have noticed.
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
