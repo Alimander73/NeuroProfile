@@ -12,6 +12,7 @@ The project must work on **Windows and macOS**: no shell scripts, no OS-specific
 uv sync --all-groups     # create the environment
 uv run pytest            # tests
 uv run ruff check .      # lint
+uv run mypy              # types, strict, no per-file exceptions
 uv run ruff format .     # format
 ```
 
@@ -36,7 +37,9 @@ uv run ruff format .     # format
   labelled separately, always.
 - **EEG data never enters Git** (ADR-0003). What is versioned is the manifest with its `sha256`.
 - **Secrets**: `.secrets/` is in `.gitignore`, is never read and is never committed. API keys
-  never travel in a chat message.
+  never travel in a chat message. Since 2026-12-08 GitHub **push protection** refuses a push
+  carrying a recognised credential, so this rule has a mechanism and not only discipline behind
+  it. A push rejected for a secret is never worked around: the key is rotated.
 - **Languages**: the repository is **entirely in English** — code, comments, documentation,
   commits, branches, issues and pull requests. The conversation with the owner is in Spanish.
 - **Commit format**: `type(scope): subject`, in English. An autonomous agent run commits as

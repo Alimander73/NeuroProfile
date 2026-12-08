@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -48,7 +49,7 @@ def markdown_files(root: Path) -> list[Path]:
     )
 
 
-def frontmatter(path: Path) -> dict:
+def frontmatter(path: Path) -> dict[str, Any]:
     """The YAML frontmatter of a markdown file, or an empty mapping if it has none."""
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
@@ -56,7 +57,8 @@ def frontmatter(path: Path) -> dict:
     end = text.find("\n---", 4)
     if end == -1:
         return {}
-    return yaml.safe_load(text[4:end]) or {}
+    loaded = yaml.safe_load(text[4:end])
+    return loaded if isinstance(loaded, dict) else {}
 
 
 def label(path: Path) -> str:
@@ -125,7 +127,14 @@ def test_there_is_at_least_one_adr() -> None:
 
 
 def test_adr_numbers_are_unique_and_sequential() -> None:
-    numbers = [int(ADR_FILENAME.match(p.name).group(1)) for p in adr_files()]
+    # adr_files() already filters on ADR_FILENAME, so every match here succeeds. The walrus
+    # and the guard make that visible to a type checker instead of leaving it as a reader's
+    # assumption about a function defined forty lines away.
+    numbers = [
+        int(match.group(1))
+        for p in adr_files()
+        if (match := ADR_FILENAME.match(p.name)) is not None
+    ]
     assert numbers == sorted(numbers), "ADR files are not in order"
     assert len(numbers) == len(set(numbers)), f"duplicate ADR number in {numbers}"
     assert numbers == list(range(1, len(numbers) + 1)), (

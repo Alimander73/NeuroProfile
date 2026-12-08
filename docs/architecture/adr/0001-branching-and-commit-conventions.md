@@ -2,6 +2,40 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-07
+- **Amended 2026-12-08:** the second dated exception below said branch protection on `main` *"may
+  not be enforceable by the server"*, because GitHub restricts it on private repositories by
+  account plan, and instructed that this ADR be amended with a dated note if that changed. **It
+  changed: the repository became public on 2026-12-08, and branch protection is now enabled.** The
+  sentence in the table above — *"Protected. Never committed to directly. CI must be green to
+  merge"* — is therefore held by the platform and no longer by convention alone.
+
+  What is enforced, as configured on 2026-12-08:
+
+  | Setting | Value | Why |
+  | --- | --- | --- |
+  | Required status checks | `checks`, `tests (ubuntu-latest)`, `tests (windows-latest)` | the three jobs a pull request actually runs |
+  | Required reviews | **none** | a solo maintainer cannot approve their own pull request, so a required review would deadlock every merge |
+  | Force pushes, branch deletion | refused | `main` is the one place history is not rewritten |
+  | Linear history | **not** required | the merge method is the merge commit, which is what preserves the decision commit before the implementation commit |
+  | Administrator enforcement | **off** | the owner keeps a way through, deliberately; see the weak point below |
+
+  **`macos-latest` is not a required check**, and must not become one while ADR-0002's second
+  amendment stands: it is not in the pull-request matrix, and it has been cancelled with zero
+  steps executed after fifteen minutes in the queue. A required check that is not produced by a
+  pull request would block every merge.
+
+  **Up-to-date branches are not required** (`strict: false`), so a check is green on the branch as
+  it was, not on the merge result. That gap is real and it is the one the 15:00 entry of
+  2026-12-08 measured — four branches passing separately at 43 and 92 tests, never run against
+  each other until they were all on `main` together at 116. It is left off because these five
+  pull requests carry documentation on disjoint paths, and requiring it would force a rebase of
+  the whole queue after every merge. **The trigger to turn it on is the first pull request that
+  carries source code rather than documentation.**
+
+  **The known weak point**, recorded rather than left implicit: with administrator enforcement off,
+  nothing stops the owner from merging red. This departs from the reference repository, whose
+  `main` is not protected at all — so the departure is deliberate and justified by this ADR's own
+  sentence, which until today described something no mechanism enforced.
 
 ## Context
 

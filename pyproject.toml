@@ -15,6 +15,12 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.14",
     "pyyaml>=6.0",
+    # mypy was deferred at bootstrap (2026-12-07) until there was typed source code to check.
+    # src/neuroprofile/validation.py arrived on 2026-12-08, so the condition is met.
+    "mypy>=1.14",
+    # Stubs for the one third-party import the checks use; without them mypy cannot see
+    # yaml.safe_load's signature and reports the import as untyped.
+    "types-pyyaml>=6.0",
 ]
 
 [build-system]
@@ -32,6 +38,20 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "PTH"]
 # PTH is deliberate: no path is built by hand, and pathlib is the rule on both platforms
 # (ADR-0002, point 3).
+
+[tool.mypy]
+# Strict from the first typed module, with no per-file exceptions: a checker introduced with
+# exclusions is a checker that reports on the code nobody doubted. Deferred at bootstrap
+# (2026-12-07) until there was typed source code, which arrived on 2026-12-08.
+strict = true
+# Every Python file in the repository, the guard and the ledger included. They are the factory's
+# enforcement, so they are the last place a type error should be allowed to sit unseen.
+files = ["src", "tests", "factory", ".claude/hooks"]
+# Each tree gets the base that gives its files the module names they are imported under:
+# src/neuroprofile -> neuroprofile, factory/ledger -> factory.ledger (as tests import it), and
+# the hook -> guard_paths, since it is run as a script and never imported.
+mypy_path = ["src", ".", ".claude/hooks"]
+explicit_package_bases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
