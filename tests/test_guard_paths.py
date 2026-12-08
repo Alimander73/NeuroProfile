@@ -20,6 +20,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -31,7 +32,9 @@ AGENT_ENV = {
 }
 
 
-def run_guard(payload: object, env: dict[str, str], *, repo: Path) -> subprocess.CompletedProcess:
+def run_guard(
+    payload: object, env: dict[str, str], *, repo: Path
+) -> subprocess.CompletedProcess[str]:
     """Invoke the guard exactly as the hook does: JSON on stdin, verdict in the exit code."""
     text = payload if isinstance(payload, str) else json.dumps(payload)
     return subprocess.run(  # noqa: S603 - the interpreter and the script are both ours
@@ -44,11 +47,11 @@ def run_guard(payload: object, env: dict[str, str], *, repo: Path) -> subprocess
     )
 
 
-def write(path: str) -> dict:
+def write(path: str) -> dict[str, Any]:
     return {"tool_name": "Write", "tool_input": {"file_path": path, "content": "x"}}
 
 
-def bash(command: str) -> dict:
+def bash(command: str) -> dict[str, Any]:
     return {"tool_name": "Bash", "tool_input": {"command": command}}
 
 

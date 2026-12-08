@@ -12,6 +12,7 @@ The project must work on **Windows and macOS**: no shell scripts, no OS-specific
 uv sync --all-groups     # create the environment
 uv run pytest            # tests
 uv run ruff check .      # lint
+uv run mypy              # types, strict, no per-file exceptions
 uv run ruff format .     # format
 ```
 
