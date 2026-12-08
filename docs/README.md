@@ -68,10 +68,23 @@ approval to download has not been given for anything.
   [`science/validation-protocol.md`](science/validation-protocol.md) — `C-1` unseen participant,
   `C-2` unseen session, `C-3` unseen device. It was added to this line on 2026-12-08, after being
   used for a day without being registered here, which made this list incomplete rather than merely
-  unopinionated. **Note the near-collision with `CA-n` above**: `C-` is a claim of the validation
-  protocol, `CA-` is an acceptance criterion inside a PRD. They live in different documents and are
-  never cited together, but they are one letter apart, and a rename of `C-` to something like
-  `CLM-n` remains the owner's to call — at a cost measured on 2026-12-08 of **61 occurrences across
-  10 files**, including an accepted protocol and a closed question.
+  unopinionated.
+- **`C-n` keeps its name. Decided by the owner on 2026-12-08, and this question is closed.** The
+  near-collision with `CA-n` above is real — `C-` is a claim of the validation protocol, `CA-` is
+  an acceptance criterion inside a PRD, and they are one letter apart — but the rename was priced
+  rather than guessed, and the price was paid for nothing it would buy. Measured on 2026-12-08:
+  **70 occurrences across 12 files**, up from 61 across 10 the same morning, including an
+  **accepted** protocol and a **closed** question. Measured at the same time: **no file in the
+  repository contains both series.** The hazard is not in the documents where each identifier
+  lives; it is in a pull request or an issue that cites both, which is why the control is a rule
+  about how they are written and not a rename:
+
+  > **An identifier of either series carries its noun beside it on first use in any pull request,
+  > issue or commit message:** *claim `C-1`*, *criterion `CA-3`*. Two words, and the two series
+  > stop being distinguishable only by a letter.
+
+  This matters in exactly one place, and that place is coming: a pull request implementing a story
+  of a PRD that touches the split will cite `CA-n` for what the story must satisfy and `C-n` for
+  what the split licenses, in the same body.
 - Epics and stories live in GitHub Issues. A PRD links its epic.
 - An accepted ADR is never edited: it is superseded by a new one, or amended with a dated note.
