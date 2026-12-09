@@ -1,7 +1,7 @@
 ---
 id: VISION
 status: draft
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Product vision
@@ -70,10 +70,25 @@ quality indicators.
 ## Open questions
 
 Scientific ones are tracked in [`../science/open-questions.md`](../science/open-questions.md).
-Product ones:
 
-- Which audience is served first: a researcher exploring datasets, or an individual tracking their
-  own profile? The MVP leans towards the former and this is not yet decided.
+Product ones: **none open as of 2026-12-09.** Both are kept below with their answers rather than
+deleted, because what a question was and why it closed is the part worth reading later. A new
+product question is added here as a question, not as a decision somebody already took.
+
+- ~~Which audience is served first: a researcher exploring datasets, or an individual tracking
+  their own profile?~~ **Closed 2026-12-09 by the owner: the researcher exploring datasets.** It
+  turned out not to be a preference. The specification's §8 was read rather than recalled: nine of
+  its ten MVP functionalities are plural-cohort operations, and the first is *"cargar datasets EEG
+  públicos"*. **The MVP has no way for an individual to produce data about themselves** —
+  acquisition is out of the first phase, as *What it is NOT* says above — so the individual-tracking
+  audience is not a road not taken, it is unreachable from here.
+  The one individual-shaped item, *"consultar un perfil individual básico"*, stays in scope and is
+  served **to a researcher looking at a participant in a public dataset**. The two audiences differ
+  in whose data it is, not in what the screen shows. The individual audience is the Cognitive
+  Digital Twin above, gated on `Q-006`.
+  And §8's closing line says who this reader is not: the interface must support exploration *"sin
+  exigir al usuario conocimientos avanzados de procesamiento de señales"* — a researcher exploring
+  datasets, not an EEG signal-processing specialist.
 - ~~Is the licence open or closed?~~ **Closed 2026-12-08: the code is Apache-2.0**, chosen for
   its patent grant over MIT, and open because the audience is research and education. It does
   not cover the datasets, which are never in the repository and keep their providers' terms —
