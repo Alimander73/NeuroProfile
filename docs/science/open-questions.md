@@ -110,7 +110,93 @@ candidate, it is a rumour*, which is exactly why adopting the original COG-BCI r
 
 ## Q-002 — What exactly is the label, in each dataset?
 
-**Status:** open · blocks modelling
+**Status:** **closed 2026-12-09** — the third question in this file to close · it closes on what it
+asked, and it creates one obligation that nothing else in this file tracks
+
+**The decision, taken by the owner on 2026-12-09** on the agent's recommendation. The question
+turned out to contain two, and answering only one of them would have been wrong in both
+directions:
+
+| Level | Answer |
+| --- | --- |
+| **The construct this product models** | **Cognitive load relative to the individual's own capacity.** |
+| **The label the first pipeline models** | [`DS-003`](datasets/DS-003-arithmetic-8-level.md)'s `difficulty_range` — **nominal difficulty of the arithmetic item**, seven Q-value bands plus a baseline |
+
+**Why two levels and not one.** [`../product/vision.md`](../product/vision.md) says *"people do not
+respond identically to the same task"*, and its principles commit to progressive personalisation
+and to a Cognitive Digital Twin. Of the three available dependent variables, the one that embodies
+that is `DS-001`'s span-relative contrast; the one **furthest** from it is `DS-003`'s `Q-value`,
+which is a property of the question and identical for everyone who sees it. So naming only `DS-003`
+would have made this project's stated hypothesis the opposite of its vision, and naming only
+`DS-001` would have rested the first label on a staircase rule that **cannot currently be read**.
+The two-level answer takes neither of those.
+
+It also says plainly what the first pipeline is for: it is a **plumbing and protocol** exercise
+against the only honest number in the portfolio — 0.269 group-holdout — and not the scientific
+hypothesis.
+
+**The rule that stops this becoming a loophole**, and it is the single most important sentence of
+this closure:
+
+> A result obtained on one label is **never** reported as evidence about another, and never as
+> evidence about the construct unless the label **is** the construct's. The first pipeline's number
+> is a statement about the nominal difficulty of an arithmetic item. It is not a weak statement
+> about cognitive load; it is not a statement about cognitive load at all.
+
+**What the first pipeline may claim:** that EEG features discriminate the `difficulty_range` band
+of the item being shown, in participants the model has not seen (`C-1` of
+[`validation-protocol.md`](validation-protocol.md)), reported against the published **0.269
+group-holdout** figure and against a trivial baseline (`Q-004`), with per-participant dispersion
+(`Q-005`).
+
+**What it may never claim:** that it measures experienced or perceived load; that it measures load
+relative to anyone's capacity; anything about a participant's state. Not even *"task demand"*
+without the qualifier `DS-003`'s own sheet insists on — the Q-value was computed **before any
+participant saw the question**.
+
+### The obligation this closure creates
+
+**The construct named above has no documented label in any datasheet.** That was checked rather
+than assumed, sheet by sheet:
+
+| Dataset | What its Labels table documents | A label for individual-relative load? |
+| --- | --- | --- |
+| [`DS-003`](datasets/DS-003-arithmetic-8-level.md) | `difficulty_range`, `trial_type`, pupil diameter as a covariate | **No**, and its own sheet says so |
+| [`DS-001`](datasets/DS-001-cognitive-overload-and-rest.md) | rest/task, **sequence length** (`behavioural`, *"varies per participant"*), per-digit recall | **Not as documented.** The span-versus-span+1 contrast is **not a row in that table**: it comes from the publication's abstract |
+| COG-BCI | — | **No sheet exists.** `DS-004` is unwritten |
+
+So the construct is named on the strength of one publication read in full (`PMC9918545`) and one
+abstract, and the portfolio currently offers a **proxy** for it and nothing more. That is stated
+here so that no later document can treat the construct as something this project already measures.
+
+There are two routes to a documented label for it, and each carries a prerequisite this file
+already tracks elsewhere:
+
+1. **COG-BCI's `RSME`** — a perceived-load label, per task per session. Needs **`DS-004`**, per
+   `Q-001`'s verdicts: *a dataset with no datasheet is not a candidate, it is a rumour.*
+2. **`DS-001`'s span-versus-span+1 contrast** — load relative to that person's own capacity by
+   construction. Needs either its Methods to become readable **or** the owner's acceptance of the
+   gap in writing. Neither has happened, and the second is not an agent's to take.
+
+Until one of them lands, **a claim phrased in terms of the construct is unavailable**, exactly as a
+perceived-load claim was unavailable before.
+
+### What this does to `C-3`, which is the consequence nobody would look for
+
+[`validation-protocol.md`](validation-protocol.md) already records the problem and hands it to this
+question: *"`C-3` compares models trained on labels that are not the same quantity … `Q-002` governs
+that, and until it is settled a device-transfer number is a technical result, not a scientific
+one."*
+
+Closing `Q-002` does **not** settle it. It makes it sharper and slightly worse: `DS-003`'s
+`Q-value` and COG-BCI's `RSME` are not the same quantity in any sense, so a model transferred
+between them answers no single question. The condition is therefore named here rather than left to
+be rediscovered:
+
+> **`C-3` remains a technical result, not a scientific one, until two datasets in the portfolio
+> carry a label of the same kind.** This binds `Q-006` and, through it, the Cognitive Digital Twin.
+
+### The original question, and what settled it
 
 EEG does not measure cognitive workload. A model can only learn the association between signal
 patterns and something that was actually recorded. That something differs per dataset: a rest/task
@@ -152,16 +238,17 @@ are worth lifting out of them:
 which is Q-001."* They are selected, so the blocker is gone and this is now the next question in
 line.
 
-What it still needs, and it is a scope decision rather than a review: **which label this project
-actually models.** The candidates now differ in kind, not only in field name —
+**Answered 2026-12-09.** This block used to end by naming what the question still needed — *"which
+label this project actually models"* — and listing the three dependent variables on offer:
 
 - `DS-003`: `Q-value`, nominal **item** difficulty, seven ordered bands plus a baseline.
 - `DS-001`: **span-relative** overload (span vs span+1), i.e. difficulty normalised per person.
 - COG-BCI (`DS-004`, unwritten): condition **and** an `RSME` subjective rating per task per session.
 
-These are three different dependent variables, and a model trained on one does not answer a
-question asked of another. Choosing among them is the owner's, per the canon, because it is the
-hypothesis.
+They are three different dependent variables, and a model trained on one does not answer a question
+asked of another. Choosing among them was the owner's, per the canon, because it is the hypothesis.
+**The choice is at the top of this question**, and it chose a construct and a first label separately
+rather than conflating them.
 
 ## Q-003 — Which split prevents leakage, and is it enough?
 
