@@ -81,5 +81,7 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-Next, in order: write `DS-004`, then PRD-001 for dataset ingestion, and only then the first
+Next: `PRD-001` (dataset ingestion) is **unblocked** — its scope is `DS-003` alone, so no open
+question and no missing datasheet gates it. `DS-004` gates ingestion from COG-BCI, a later PRD, so
+the order between the two is a choice and not a dependency, and it is the owner's. Then the first
 pipeline. The first agent arrives with one of those tasks, not before.

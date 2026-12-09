@@ -48,10 +48,18 @@ What `Q-002` settled, in one line, because a PRD that ingests `DS-003` has to ca
 the **label the first pipeline models** is `DS-003`'s `difficulty_range` — nominal item difficulty,
 never experienced load. A result on one label is never evidence about the other.
 
-PRD-001 also inherits one prerequisite from `Q-001`'s verdicts: **`DS-004`, a datasheet for the
-original COG-BCI release**, which was adopted in place of its MOABB derivative and does not yet
-have one. Nothing is ingested from a dataset without a datasheet, and `ADR-0003`'s separate
-approval to download has not been given for anything.
+**`PRD-001`'s scope is `DS-003` alone**, decided by the owner on 2026-12-09 and already implied by
+`Q-001`'s verdict table — *"PRD-001 ingests this one, alone"*. So **`DS-004` is not a prerequisite
+of `PRD-001`**: it gates ingestion from the original COG-BCI release, which belongs to a later PRD,
+and it does not exist yet.
+
+*Corrected 2026-12-09.* This paragraph used to say that `PRD-001` inherited `DS-004` as a
+prerequisite, which contradicted the verdict it claimed to inherit from. The precise statements
+elsewhere — `Q-001`'s own obligation and `DS-002`'s Decision section — had it right: `DS-004` is
+required *before anything is ingested from COG-BCI*, not before `PRD-001`.
+
+What holds for every dataset, `DS-003` included: nothing is ingested from a dataset without a
+datasheet, and `ADR-0003`'s separate approval to download **has not been given for anything**.
 
 ## Index of ADRs
 

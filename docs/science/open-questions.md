@@ -41,8 +41,13 @@ datasheet is not a candidate, it is a rumour.*
 
 So this question closes on what it actually asked — *which of the three named candidates
 qualify* — and all three now have a verdict with reasons and conditions recorded. It does **not**
-mean the portfolio is documented: `DS-004` is a prerequisite of `PRD-001`, listed as such, and
-`ADR-0003`'s separate approval to **download** has not been given for anything.
+mean the portfolio is documented: `DS-004` gates ingestion from COG-BCI, and `ADR-0003`'s separate
+approval to **download** has not been given for anything.
+
+*Corrected 2026-12-09.* This sentence used to call `DS-004` *"a prerequisite of `PRD-001`, listed as
+such"*, which contradicted the verdict table above: `PRD-001` ingests `DS-003` **alone**, so nothing
+it does touches COG-BCI. The blockquote two paragraphs up had the condition right all along —
+*before anything is ingested from it* — and this summary of it drifted.
 
 **What is still true of the §6 gap:** `DS-001`'s Methods were not read and cannot be by any
 available route. That is the one remaining gap, it is recorded in its sheet, and it is why that
