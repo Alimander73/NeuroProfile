@@ -4,6 +4,15 @@ on:
   pull_request:
   push:
     branches: [main]
+  # macOS coverage lives here and nowhere else (ADR-0002, point 4 as amended a third time on
+  # 2026-12-09). Mondays at 06:00 UTC. A scheduled run is the only event that still builds the
+  # three-platform matrix, so a macOS runner that never gets assigned cannot redden either the
+  # merge gate or main's own signal.
+  schedule:
+    - cron: "0 6 * * 1"
+  # The same three-platform matrix on demand, so that nobody has to wait until Monday after
+  # touching paths, temp directories or anything else macOS decides differently.
+  workflow_dispatch:
 
 # The uv version is pinned: this repository commits a generated lockfile, so the tool that
 # generates it is part of the contract (ADR-0002, point 5).
@@ -31,16 +40,25 @@ jobs:
       # CLAUDE.md are the same command.
       - run: uv run mypy
 
-  # ADR-0002, point 4, amended twice on 2026-12-08. The matrix covers every platform the product
-  # claims to support; macOS joined it when the repository went public and its runners stopped
-  # being metered. The second amendment is this conditional: **macOS runs on pushes to main, not
-  # on pull requests.**
+  # ADR-0002, point 4, amended twice on 2026-12-08 and a third time on 2026-12-09. The matrix
+  # covers every platform the product claims to support; macOS joined it when the repository went
+  # public and its runners stopped being metered. The third amendment is this conditional:
+  # **macOS runs on the weekly schedule and on workflow_dispatch only — not on pull requests and
+  # not on pushes to main.**
   #
-  # Why, measured: a macOS job on this repository sat 15m02s without ever being assigned a runner
-  # and was then cancelled with zero steps, while ubuntu finished in 8s and windows in 20s. Under
-  # ADR-0001 a non-green check blocks the merge, so a gate that fails for reasons unrelated to the
-  # code teaches whoever is merging to click past red — and that habit is more dangerous than the
-  # coverage is valuable.
+  # Why, measured twice. First: a macOS job sat 15m02s without ever being assigned a runner and
+  # was cancelled with zero steps, while ubuntu finished in 8s and windows in 20s. Under ADR-0001
+  # a non-green check blocks the merge, so a gate that fails for reasons unrelated to the code
+  # teaches whoever is merging to click past red. The second amendment moved it off the gate for
+  # that reason and onto pushes to main instead.
+  #
+  # Second, and this is why it left main as well: over the eight merge runs on main of 2026-12-08,
+  # the macOS job was assigned a runner in four (8 steps, success) and never assigned one in the
+  # other four (0 steps, cancelled after ~15 minutes), which turned those four runs red with every
+  # other job green. Fifty per cent of main's runs red for a reason unrelated to the code, measured
+  # over eight consecutive runs in one evening. A reporting check that is wrong half the time does
+  # not report anything, and the 2026-12-08 17:00 entry had already named the risk it was taking:
+  # "a reporting check nobody reads is a decoration".
   #
   # Why the coverage loss is small today: Linux is case-sensitive and macOS and Windows are not, so
   # ubuntu+windows already bracket filesystem casing from both sides; Windows is the outlier on path
@@ -53,15 +71,21 @@ jobs:
   # and the development machine is x86_64-apple-darwin. The two macOS platforms each get covered
   # once, by different means, and neither covers the other.
   #
-  # When macOS returns to the gate — the trigger is written into ADR-0002's second amendment, and
-  # it is the first of these to land: numpy, scipy, torch or mne (platform wheels, BLAS backends,
-  # numerical differences), multiprocessing (spawn on macOS against fork on Linux), or anything
-  # touching file watching, resource limits or temp-directory semantics. None of them exists yet.
+  # When macOS returns to the gate — the trigger is unchanged and still written into ADR-0002's
+  # second amendment, and it is the first of these to land: numpy, scipy, torch or mne (platform
+  # wheels, BLAS backends, numerical differences), multiprocessing (spawn on macOS against fork on
+  # Linux), or anything touching file watching, resource limits or temp-directory semantics. None
+  # of them exists yet. Whoever lands the first of them must also read ADR-0001's third amendment:
+  # with strict up-to-date branches on, restoring a 15-minute job to the gate serialises merging.
+  #
+  # The weak point of a weekly job, recorded rather than implied: nothing makes anybody look at it.
+  # ADR-0002's third amendment carries the counter-trigger — two consecutive unnoticed red weeks
+  # mean the coverage is fiction, and macOS either returns to the gate or leaves the repository.
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        os: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

@@ -57,6 +57,51 @@
   None of the three exists as of this amendment: the dependency set is `ruff`, `pytest` and the
   standard library. Whoever lands the first of them restores `macos-latest` to the pull-request
   matrix **in the same pull request**, and this list is the reason they will know to.
+- **Amended a third time 2026-12-09**, correcting the amendment above rather than reversing it:
+  `macos-latest` leaves pushes to `main` as well, and runs on a **weekly schedule** (Mondays 06:00
+  UTC) plus **`workflow_dispatch`**. It is now on no event that gates or reports on a change.
+
+  *The amendment above was right about the gate and wrong about the destination.* It moved the job
+  to pushes on `main`, and recorded as the decision's own weak point that *"a reporting check
+  nobody reads is a decoration"* and that nothing in the repository forces anyone to look. What it
+  did not anticipate is that the job would fail on `main` at the same rate, so that the signal it
+  was moved to would be the thing it damaged.
+
+  **Measured over the eight merge runs on `main` of 2026-12-08**, the evening the amendment landed:
+
+  | macOS job on `main` | Runs | Shape |
+  | --- | --- | --- |
+  | Assigned a runner | **4** | 8 steps, `success` |
+  | Never assigned a runner | **4** | 0 steps, `cancelled` after ~15 minutes |
+
+  `gh api repos/Alimander73/NeuroProfile/actions/runs/<id>/jobs` on all eight. In every one of the
+  four red runs, `checks`, `tests (ubuntu-latest)` and `tests (windows-latest)` were green: nothing
+  of this project's ever failed. **Half of `main`'s runs were red for a reason unrelated to the
+  code**, which is worse than the gate problem it was solving, because a merge gate at least
+  announces itself and a rotten `main` signal is read as history.
+
+  A *weekly* red is rare enough to be investigated, which is the whole argument: the problem was
+  never the macOS job's reliability, it was its **frequency against a 50% assignment rate.**
+  `workflow_dispatch` is added so that nobody who touches paths or temp directories has to wait
+  until Monday for the one thing this job genuinely covers — `Path.resolve()` through
+  `/tmp -> /private/tmp`.
+
+  **The coverage argument is unchanged from the amendment above and is not restated here.** Linux
+  and Windows bracket filesystem casing; Windows is the outlier on separators and line endings; the
+  runner is `macos-26-arm64` and the development machine is `x86_64-apple-darwin`, so the two macOS
+  platforms are each covered once and neither covers the other; and a human runs the suite on the
+  development Mac daily.
+
+  **The trigger to restore macOS to the gate is unchanged.** The three conditions above still
+  apply, and whoever lands the first of them must also read `ADR-0001`'s third amendment: with
+  `strict: true` on branch protection, putting a job with a 15-minute queue back on the gate makes
+  a queue of *N* pull requests serialise.
+
+  > **Counter-trigger, because a weekly job is a reporting check and this ADR already knows what
+  > those are worth:** nothing makes anybody look at it. If the weekly run is red for **two
+  > consecutive weeks** without anyone acting, the coverage is fiction and macOS either returns to
+  > the gate or leaves the repository. A third option — pretending a job nobody reads is coverage —
+  > is the one this amendment exists to refuse.
 
 ## Context
 
