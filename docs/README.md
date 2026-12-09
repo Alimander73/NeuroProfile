@@ -39,9 +39,14 @@ Outside `docs/`, two directories the factory owns:
 
 ## Index of PRDs
 
-None yet. `Q-001` (which datasets) and `Q-003` (which split) of
-[`science/open-questions.md`](science/open-questions.md) closed on 2026-12-08, so **PRD-001
-(dataset ingestion) waits on `Q-002` alone** — which label this project models.
+None yet. `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
+[`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
+`Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.
+
+What `Q-002` settled, in one line, because a PRD that ingests `DS-003` has to carry it: the
+**construct** this product models is cognitive load relative to the individual's own capacity, and
+the **label the first pipeline models** is `DS-003`'s `difficulty_range` — nominal item difficulty,
+never experienced load. A result on one label is never evidence about the other.
 
 PRD-001 also inherits one prerequisite from `Q-001`'s verdicts: **`DS-004`, a datasheet for the
 original COG-BCI release**, which was adopted in place of its MOABB derivative and does not yet
