@@ -11,7 +11,7 @@ a boundary, so that a later dimension (attention, fatigue) can reuse the steps b
 
 | # | Step | What it does | Status |
 |---|---|---|---|
-| 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | **in progress** — [`PRD-001`](../product/prd/PRD-001-dataset-ingestion.md); stories `#27`–`#31` landed the manifest loader, verification, the participant set, channels, sessions and recordings, and the events table with the label's own disclaimer attached |
+| 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | **in progress** — [`PRD-001`](../product/prd/PRD-001-dataset-ingestion.md); stories `#27`–`#32` landed the manifest loader, verification, the participant set, channels, sessions and recordings, the events table with the label's own disclaimer attached, and the registry that makes "which bytes produced this number" answerable |
 | 2 | **Contextualisation** | Attach the task, its conditions and the observed behavioural performance to each segment | planned |
 | 3 | **Preprocessing** | Filter, re-reference, reject or repair artifacts, segment into epochs | planned |
 | 4 | **Feature extraction** | Spectral and temporal features per epoch and channel | planned |
