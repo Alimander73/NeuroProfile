@@ -39,9 +39,15 @@ Outside `docs/`, two directories the factory owns:
 
 ## Index of PRDs
 
-None yet. `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
+| ID | Title | Status | Scope |
+|---|---|---|---|
+| [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | draft | `DS-003` alone |
+
+`Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.
+`PRD-001` is `draft` for one reason only: [`process/workflow.md`](process/workflow.md) step 3 gives
+the move to `ready` to the owner and not to an agent.
 
 What `Q-002` settled, in one line, because a PRD that ingests `DS-003` has to carry it: the
 **construct** this product models is cognitive load relative to the individual's own capacity, and
