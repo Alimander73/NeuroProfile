@@ -41,7 +41,7 @@ Outside `docs/`, two directories the factory owns:
 
 | ID | Title | Status | Scope |
 |---|---|---|---|
-| [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | ready | `DS-003` alone |
+| [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | in-progress | `DS-003` alone |
 
 `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
