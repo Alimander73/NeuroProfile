@@ -108,6 +108,13 @@ either find seven or will quietly train on baseline-versus-task while reporting 
 difficulty result. `Q-002` asks for the exact field the label comes from, and the exact answer is:
 `difficulty_range`, whose values are **one baseline plus seven Q-value bands**.
 
+> **Twice revised the same day, 2026-12-10, and the second revision restores most of this.** No
+> events file carries `baseline` in `difficulty_range` — that part was wrong. But the **baseline
+> block exists**, and it is delimited by a marker rather than by a column: the 60 s of fixation that
+> follow `started_tutorial_artihmetic`. So *8-level* is seven task bands plus a rest condition, as
+> this section says, and the only error was **where the eighth one lives**. See *What the upstream
+> source code settles* at the end of this sheet.
+
 ## Labels
 
 | Candidate label | Field in the source | Type | Range | What a model trained on it may claim |
@@ -318,6 +325,12 @@ file of any of the 18 participants carries that value; the seven bands are the o
 The seven-plus-baseline reading of the *8-level* name loses its basis, and whether this release
 carries a baseline block at all is now **`Q-011`**.
 
+*Narrowed 2026-12-10, later the same day.* The first clause stands — the value is not in the column.
+The second does not: **the release does carry a baseline block**, 60 s of fixation beginning at
+`started_tutorial_artihmetic`, fixed by `singleShot(60000, …)` in the experiment's own source code
+and confirmed on all 18 participants to within 28 ms. The *8-level* reading keeps its basis and
+changes its mechanism.
+
 ### Not in the data at all
 
 **`EEGReference` is absent from every `_eeg.json`** — and the reference is *not* missing from the
@@ -378,6 +391,12 @@ every participant. The dotted row carries `difficulty_range`, `outcome`, `respon
 `istutorial` and a nominal `duration` of 6 s; the underscored row carries `response_time` and
 nothing else.
 
+> **Corrected 2026-12-10, later the same day, and this is the correction that matters most on this
+> sheet.** The underscored row is **not** when the question appeared. It is **the input box
+> appearing, six seconds after the question**, and the question's own onset is **marked by nothing**.
+> `response_time` is accordingly **typing time, not reaction time**. The identity measured above is
+> real; the inference drawn from it was wrong. See *What the upstream source code settles* below.
+
 **The consequence is a trap, and it is the expensive kind.** The row that carries the label is *not*
 the row an epoch should be anchored to. A 6-second window from the dotted row's onset begins at the
 moment the answer was given, so it covers the period *after* the arithmetic rather than during it —
@@ -424,3 +443,77 @@ the one of the three that probably needs the authors or the conversion code.
 disk since the download. **Nobody had read either when the three questions were opened** — the walk
 went straight to the TSVs through the readers. A dataset's own column dictionary is the first thing
 to read and it was the last.
+
+## What the upstream source code settles, 2026-12-10
+
+`README.md` at the dataset root links the repository that produced this dataset. That link was
+followed for the first time on the evening of 2026-12-10, and **it is part of the dataset**: it holds
+the program that ran the experiment, and it links a second repository holding the authors' analysis
+pipeline.
+
+| Source | What it is | Licence |
+| --- | --- | --- |
+| `LMBooth/QT-arithmetic_study` | The PyQt5 experiment runner, the BIDS conversion package, and a README stating the timing | CC-BY-4.0 |
+| `LMBooth/Arithmetic_Workload_Estimation` | The feature-extraction and workload-estimation pipeline, with checked-in run profiles | read 2026-12-10 |
+
+**Nothing was downloaded into `data/`.** Reading a provider's source repository is not acquisition:
+no `ADR-0003` approval was needed and none was used.
+
+### The protocol, as a timeline
+
+From `Arithmetic_Difficulty/mainExperiment.py`, with every marker it emits:
+
+| t | Event | Marker |
+| --- | --- | --- |
+| `t0` | Tutorial begins | `Started tutorial artihmetic` |
+| `t0` → `t0+60` | **Fixation `x`. This is the baseline.** | none |
+| `t0+60` | First tutorial question appears | **none** |
+| `t0+66` | Input box appears | `qmin-qmax` → the **underscored** row |
+| `+ response_time` | Answer confirmed | `qmin-qmax Correct\|Wrong tutorial` → the **dotted** row |
+| `+0.5 s` | Next question appears | none |
+| … | 7 tutorial items, one per band | |
+| | Tutorial ends | `Finished tutorial Arithmetic` |
+| `t1` | Experimenter-paced pause, then the experiment begins | `Started arithmetic` |
+| `t1+1` | First experiment question appears | none |
+| … | 63 items, nine per band | |
+| | Experiment ends | `Finished Arithmetic` |
+
+### Three timing identities, measured against the program's constants
+
+| Measured on all 18 | The code says | Result |
+| --- | --- | --- |
+| `started_tutorial_artihmetic` → first cue | 60,000 + 6,000 ms | **65.995 – 66.028 s**, median 66.011 |
+| `started_arithmetic` → first cue | 1,000 + 6,000 ms | **6.994 – 7.020 s**, median 7.004 |
+| answer → next cue, inside a block | 500 + 6,000 ms | **6.486 – 6.528 s**, median 6.505, n = 1,224, **zero outside 6.4–6.6** |
+
+Worst disagreement across the three: **28 ms**. The script is in the logbook entry of
+2026-12-10T2228, which also carries the `response_time` figures: minimum **0.282 s** over 1,260
+trials, and **279 of 1,260 ≥ 6 s**, to a maximum of **62.8 s**.
+
+### The three windows, in the authors' own vocabulary
+
+`analysis_pipeline/build_trial_table.py`: `cue_onset_s` is the underscored row,
+`calc_start_s = cue_onset_s − 6.0`, `calc_end_s = cue_onset_s`, `answer_end_s` is the dotted row.
+`--trial-duration` defaults to 6.0, *"the calculation window duration in seconds before each cue
+marker"*, and the default profile epochs `calc_fixed` at `fixed_window_s: 6.0`. **The arithmetic is
+the six seconds before the cue**, and the alternative profile cuts 3 s windows at 50 % overlap over
+the same span.
+
+Their defaults also count the trials: `--expected-total-trials 70`, `--expected-main-trials 63`,
+`--expected-tutorial-trials 7`. **One tutorial item per band is the design**, and
+`stage5_build_fused_table.py`'s `--include-tutorial` — off by default, **on in the shipped
+profile** — says the reference configuration trains on all **70**.
+
+### One thing to carry into any comparison
+
+The pipeline's README targets `ds007262` **v1.0.6**; the copy on this disk is **v1.1.0**. And the
+publication was **not** re-read for this section, so none of it establishes how the published
+**0.269** was obtained — only what the authors' checked-in default profile does.
+
+### And one open question this created
+
+`stage4_extract_features.py` normalises features against a per-participant baseline whose window is
+`[first started_arithmetic − 60 s, first started_arithmetic)` — **not** the protocol's fixation.
+Measured here, the two windows are **disjoint in all 18 participants**, and the upstream one reaches
+**40.25 – 58.28 s** back into the tutorial block. That is **`Q-012`**, and it is a choice this
+project has to make rather than a defect anyone has confirmed.

@@ -48,6 +48,15 @@ Outside `docs/`, two directories the factory owns:
 is. Reading it against the readers opened `Q-009`, `Q-010` and `Q-011`, so **three open scientific
 questions now block the first pipeline** where none blocked ingestion.
 
+*Later the same day, four.* Following the link in `DS-003`'s own `README.md` to the code that
+generated it settled the **factual** half of all three — the baseline is the 60 s of fixation after
+`started_tutorial_artihmetic`, one trial's arithmetic is the 6 s **before** the underscored cue row,
+and the authors' default profile keeps the tutorial items — and **corrected** this repository's
+reading of which row is which. Each stays open because closing one is the owner's. The same source
+opened **`Q-012`**: what a per-participant feature is normalised against, which is downstream of
+`Q-002`'s construct and was not a question before. See
+[`logbook/2026-12/2026-12-10T2228-upstream-code-settles-the-timing.md`](logbook/2026-12/2026-12-10T2228-upstream-code-settles-the-timing.md).
+
 `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.

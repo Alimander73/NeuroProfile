@@ -381,6 +381,23 @@ correlates with condition will produce a classifier that detects the rejection, 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
 
+**A referent appeared on 2026-12-10, and was not adopted.** The reference pipeline's default profile
+(`LMBooth/Arithmetic_Workload_Estimation`,
+`analysis_pipeline/config/pipeline_unified_classic_nn_baseline_preproc.yaml`) states its rejection
+rule in numbers, where this question had none to compare against:
+
+| Stage | Threshold |
+| --- | --- |
+| 1, participant QC | `max_dropped_samples_main_trial_mean: 20.0`, `max_dropped_samples_main_trial_p95: 35.0`, the same two for ECG |
+| 3, epoching | `max_dropped_samples_eeg: 35.0`, `max_dropped_samples_ecg: 35.0` |
+| 5, table building | `dropout_policy: "absolute"`, `dropout_threshold: 35.0` |
+
+All of them count **dropped samples**, which `DS-003` annotates itself, and none of them is a
+voltage criterion — so this referent covers acquisition loss and says nothing about artifacts.
+**Recorded, not adopted**: what rejects a recording is the owner's, and it would have to be checked
+for the asymmetry this question asks about before it could be. `PRD-001` rejects nothing by design,
+so nothing shipped depends on it yet.
+
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
 **Status:** open · **opened 2026-12-10** by [`DS-004`](datasets/DS-004-cog-bci.md) · blocks any
@@ -459,6 +476,11 @@ settles what that leaves vague:
 The **underscored row is when the question appeared**; the **dotted row is when the participant
 answered**, exactly `response_time` later, in every pair of every participant.
 
+> **Corrected the same day, 2026-12-10, in the section below.** The underscored row is **not** the
+> question's onset — it is the **input box appearing, six seconds after the question**, and the
+> question itself is marked by nothing. The identity above is real and the inference from it was
+> wrong.
+
 **So the row that carries the label is not the row an epoch is anchored to.** A six-second window
 from the dotted onset begins at the moment the answer was given and covers the period *after* the
 arithmetic. Nothing about it looks wrong — the label is there, the duration is 6 s, a number comes
@@ -467,6 +489,56 @@ out — which is what makes it the most expensive mistake this dataset offers.
 **What is left for the owner:** the anchoring rule itself, written down, and a test that enforces it
 once an epocher exists. The evidence no longer requires asking the authors; the decision is still a
 decision.
+
+**Settled by the experiment's own source code, 2026-12-10.** `DS-003`'s README links the repository
+that produced it, `LMBooth/QT-arithmetic_study`, and that repository holds the PyQt5 program that ran
+the experiment. `Arithmetic_Difficulty/mainExperiment.py` pushes a marker at the input box and
+another at the answer, and **none when the question appears**:
+
+| Step in `mainExperiment.py` | Marker pushed | Timer that follows |
+| --- | --- | --- |
+| `BeginRoutine`, tutorial | `Started tutorial artihmetic` | `singleShot(60000, DoRoutine)`, fixation `x` |
+| `DoRoutine` shows a question | **none** | `singleShot(6000, DoAnswerInputRoutine)` |
+| `DoAnswerInputRoutine` shows the input box | `qmin-qmax` | waits for the participant |
+| `HandleAnswer` | `qmin-qmax Correct\|Wrong[ tutorial]` | `singleShot(500, DoRoutine)` |
+| `BeginRoutine`, experiment | `Started arithmetic` | `singleShot(1000, DoRoutine)` |
+
+The events table's **`marker` column carries those raw strings**, so the mapping needs no inference:
+the underscored row's marker is a bare band and the dotted row's ends in `Correct` or `Wrong`.
+Checked on all 18 participants, no other shape occurs. So the underscored row is the **cue**, six
+seconds after the question, and the dotted row is the **answer**.
+
+Three timing identities, each against a constant in the program, measured on all 18:
+
+| Measured | The code says | Result |
+| --- | --- | --- |
+| `started_tutorial_artihmetic` → first cue | 60,000 + 6,000 ms | **65.995 – 66.028 s**, median 66.011 |
+| `started_arithmetic` → first cue | 1,000 + 6,000 ms | **6.994 – 7.020 s**, median 7.004 |
+| answer → next cue, inside a block | 500 + 6,000 ms | **6.486 – 6.528 s**, median 6.505, n = 1,224, **zero outside 6.4–6.6** |
+
+**`response_time` is typing time, not reaction time**: minimum **0.282 s** over 1,260 trials, so it
+cannot contain the 6 s presentation, and **279 of 1,260 are ≥ 6 s**, to a maximum of **62.8 s**. The
+labelled row therefore sits an arbitrary distance after the arithmetic, not a fixed six seconds.
+
+**The authors' own vocabulary for the three windows**, from
+`LMBooth/Arithmetic_Workload_Estimation`, `analysis_pipeline/build_trial_table.py`:
+
+```
+cue_onset_s    = cue_event.onset              # the underscored row
+calc_start_s   = cue_onset_s - trial_duration_s
+calc_end_s     = cue_onset_s
+answer_start_s = cue_onset_s
+answer_end_s   = event.onset                  # the dotted row
+```
+
+`--trial-duration` defaults to `6.0`, described as *"Expected calculation window duration in seconds
+before each cue marker"*, and their default profile epochs `window_mode: calc_fixed` with
+`fixed_window_s: 6.0`. **The arithmetic is the six seconds before the cue.**
+
+**What is left for the owner:** the anchoring rule written down — adopt the authors' `calc` window,
+`[cue − 6 s, cue)`, or depart from it with a reason — and the consequence for the reader, since
+`require_difficulty_shape` checks a shape that assumes one labelled row per trial. The evidence
+needs no outside source any more; the decision is still a decision.
 
 ## Q-010 — Are the seven tutorial items part of what a model sees?
 
@@ -505,6 +577,28 @@ They sit inside the block bracketed by `started_tutorial_artihmetic` and
 **What is left for the owner:** the decision, and the consequence that goes beside every result — a
 number obtained on 63 trials per participant is not comparable with one obtained on 70, and the
 published **0.269** group-holdout figure was obtained under whichever of the two its authors chose.
+
+**Answered by the authors' own pipeline, 2026-12-10.** Two of its defaults count the trials exactly
+as this project measured them — `build_trial_table.py` takes `--expected-total-trials 70`,
+`--expected-main-trials 63` and `--expected-tutorial-trials 7`, so **one tutorial item per band is
+their design and not an artifact**.
+
+And the footing this question asked about is declared:
+`stage5_build_fused_table.py` takes `--include-tutorial`, whose own help says *"Default excludes
+tutorial trials"*, while the profile the pipeline's README calls the default,
+`config/pipeline_unified_classic_nn_baseline_preproc.yaml`, sets **`include_tutorial: true`** and
+names its outputs `features_fused_tutorial_baseline.tsv`.
+
+**So the authors' shipped configuration trains on 70 trials per participant, ten per band, the
+tutorial item included.** Said with its limits: the publication was **not** re-read for this, so
+this is the checked-in default profile and **not** a demonstration that the published **0.269** was
+obtained that way — and the pipeline's README targets `ds007262` **v1.0.6** while the copy on this
+disk is **v1.1.0**.
+
+**What is left for the owner:** the decision for this project, and the number stated beside every
+result. Comparing against 0.269 argues for keeping them, since the reference configuration does; a
+construct about genuine arithmetic effort argues for dropping items the participant was being taught
+on. Both are defensible and only one can be reported without a footnote.
 
 ## Q-011 — Does `DS-003` carry a baseline condition, and where?
 
@@ -546,3 +640,76 @@ authors. Until then, a task-versus-rest claim on `DS-003` is not available.
 **A collision of words to keep apart:** `Q-004`'s *baseline* is a **trivial level a result must
 beat**; `DS-003`'s *baseline* is a **rest condition**. Same word, unrelated things, and a sentence
 that says "baseline" without saying which will be misread.
+
+**Settled factually, 2026-12-10, by the program that ran the experiment.** `mainExperiment.py`, in
+`BeginRoutine`, pushes `Started tutorial artihmetic`, sets the screen to a fixation `x`, and calls
+`singleShot(60000, self.DoRoutine)`. Sixty thousand milliseconds, in the source.
+
+Its README says the same in prose — *"Tutorial starts with a 60 second fixation ("x") period"* — and
+the real copy agrees to the millisecond: the first cue lands **66.011 s** after the marker (range
+65.995 – 66.028 across the 18) and the presentation that precedes a cue is 6 s, leaving the fixation
+**60.011 s wide, within 28 ms in every participant**.
+
+> **The baseline is `[onset(started_tutorial_artihmetic), +60 s]`.** Three independent sources
+> agree: the program's timer, the upstream README's prose, and the arithmetic on the real copy.
+
+And the spread this question could not explain is explained: the 67.1 – 96.9 s it measured was to
+the **labelled** row, which is 60 s of fixation **plus** 6 s of presentation **plus** that
+participant's typing time. Measured to the cue instead, the same 18 fall in a 33 ms band.
+
+So the datasheet was wrong about the column, right about the protocol, and **the boundaries are not
+ours to choose after all** — they are a constant in the authors' source code.
+
+**What is left for the owner:** whether this project uses the block at all, and as what. It is a
+60 s rest window per participant, available from a marker, and it is **not** a value of
+`difficulty_range` — so representing it means deciding how, which touches `PRD-001`'s `CA-4` and the
+shape `require_difficulty_shape` enforces. A separate question, `Q-012`, asks what a
+per-participant feature is normalised against, and this block is one of its candidates.
+
+## Q-012 — What is a per-participant feature normalised against?
+
+**Status:** open · opened 2026-12-10 from the reference pipeline's own code · downstream of `Q-002`
+
+`Q-002` settled that the **construct** is cognitive load **relative to the individual's own
+capacity**. Nothing has yet said what "relative to" is computed against, and the reference pipeline
+makes the choice visible by making it differently than expected.
+
+`LMBooth/Arithmetic_Workload_Estimation`, `analysis_pipeline/stage4_extract_features.py`, computes a
+per-subject reference and expresses features against it — EEG band power per ROI, and
+`ecg_hr_mean_bpm_delta_base` for the heart rate. **For a product with this construct, that is the
+right shape.** The window is the question:
+
+```
+first_start = _read_first_started_arithmetic_onset(events_tsv)   # first `started_arithmetic`
+base_start, base_end = _baseline_bounds(first_start, baseline_seconds)
+#   end_s   = first_start_s
+#   start_s = max(0.0, end_s - baseline_seconds)      # --baseline-seconds default 60.0
+```
+
+So the reference is the **60 s before the experiment block**, while the protocol's fixation is the
+**60 s after the tutorial marker**. Measured on the real copy, those are not near each other:
+
+| Measured on all 18 | Result |
+| --- | --- |
+| Inter-block pause, `finished_tutorial_arithmetic` → `started_arithmetic` | **1.72 – 19.75 s**, median 5.10 |
+| How far the upstream window reaches back into the tutorial block | **40.25 – 58.28 s** |
+| Participants where it reaches into the tutorial block | **18 of 18** |
+| Participants where the two candidate windows overlap at all | **0 of 18** |
+
+The two are **disjoint in every participant**, and the upstream window is mostly tutorial arithmetic
+rather than rest. A feature called `delta_base` computed that way is a delta against task.
+
+Stated with its limits, because they decide what this question may claim: this is **what the default
+profile's code does**, read first-hand. It is **not** a claim about what the publication reports,
+which was not re-read, and **not** a confirmed defect — `--baseline-seconds` is a parameter and a
+run may have overridden it.
+
+**What would settle it:** a decision by the owner, recorded in the preprocessing PRD, naming the
+reference a per-participant feature is normalised against — the protocol's 60 s fixation, a
+per-trial pre-cue interval, a per-participant distribution over that participant's own trials, or no
+normalisation at all — and the consequence stated beside any result that compares with a published
+number obtained against a different reference.
+
+**Why it is not a detail:** it is the operator that turns an absolute measurement into the construct
+`Q-002` chose. Get it wrong and the pipeline still runs, still reports a number, and the number is
+about something else — the same shape of failure as `Q-009`'s anchoring, one layer up.
