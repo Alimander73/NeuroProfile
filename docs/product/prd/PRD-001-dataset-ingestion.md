@@ -1,6 +1,6 @@
 ---
 id: PRD-001
-status: ready
+status: in-progress
 priority: high
 depends_on: []
 epic: 26
@@ -202,3 +202,4 @@ what the dataset contains would make the first number this project produces a nu
 | 2026-12-10 | Created, `draft` | Written from §8 of the specification after `Q-002` closed and the owner scoped this PRD to `DS-003` alone (2026-12-09). The owner chose `PRD-001` over `DS-004` on 2026-12-10 |
 | 2026-12-10 | `draft` → `ready` | The owner's decision, per `workflow.md` step 3. No blocking scientific question remains: `Q-001`, `Q-002` and `Q-003` are closed, and `Q-007` does not reach a layer that rejects nothing |
 | 2026-12-10 | Epic `#26` opened and linked; seven stories `#27`–`#33` | `workflow.md` steps 4 and 5. Each story cites the `RF` and the criteria it covers; `#33` carries `blocked` because criterion `CA-7` is the owner's |
+| 2026-12-10 | `ready` → `in-progress` | Story `#27` implemented: `src/neuroprofile/data/manifests.py`, requirements `RF-1` to `RF-3`, criteria `CA-5` and `CA-6`. `workflow.md`'s state after step 6 begins |

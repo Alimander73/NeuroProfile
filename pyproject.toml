@@ -6,15 +6,20 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
-# No runtime dependencies yet. A dependency is declared by the task that first needs it, with the
-# reason in its pull request (ADR-0002, point 6).
-dependencies = []
+# A dependency is declared by the task that first needs it, with the reason in its pull request
+# (ADR-0002, point 6).
+dependencies = [
+    # Story #27: src/neuroprofile/data/manifests.py parses the dataset manifests ADR-0003 puts in
+    # Git. It was already a dev dependency, used by tests/test_docs_contract.py to read YAML
+    # frontmatter; it becomes a runtime one because runtime code now reads YAML. safe_load only:
+    # a manifest is data, and full_load would make it executable.
+    "pyyaml>=6.0",
+]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3",
     "ruff>=0.14",
-    "pyyaml>=6.0",
     # mypy was deferred at bootstrap (2026-12-07) until there was typed source code to check.
     # src/neuroprofile/validation.py arrived on 2026-12-08, so the condition is met.
     "mypy>=1.14",

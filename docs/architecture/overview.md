@@ -11,7 +11,7 @@ a boundary, so that a later dimension (attention, fatigue) can reuse the steps b
 
 | # | Step | What it does | Status |
 |---|---|---|---|
-| 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | planned |
+| 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | **in progress** — [`PRD-001`](../product/prd/PRD-001-dataset-ingestion.md), story `#27` landed the manifest loader |
 | 2 | **Contextualisation** | Attach the task, its conditions and the observed behavioural performance to each segment | planned |
 | 3 | **Preprocessing** | Filter, re-reference, reject or repair artifacts, segment into epochs | planned |
 | 4 | **Feature extraction** | Spectral and temporal features per epoch and channel | planned |
@@ -40,6 +40,10 @@ Two rules follow from this, and each becomes a test in the task that creates the
 - **No module outside `data/` builds a filesystem path, and no module asks which operating system
   it is on.** This is what keeps Windows and macOS from diverging; see
   [ADR-0002](adr/0002-cross-platform-toolchain.md) and [`../process/platforms.md`](../process/platforms.md).
+  **Asserted since 2026-12-10** by `tests/test_layer_boundaries.py`, statically over the source, with
+  a positive control per rule — the task that created the first module in `data/` is the task that
+  could finally assert it. The same file asserts that no module reaches the network (`RNF-6`), with
+  an allowlist that is empty and that story `#33` will add exactly one name to.
 
 ## Planned technology
 

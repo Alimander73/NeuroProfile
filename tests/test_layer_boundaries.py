@@ -1,0 +1,299 @@
+"""The layer rules of the architecture, asserted over the code rather than described in a document.
+
+Story #27 of PRD-001: criterion `CA-5`, criterion `CA-6` and requirements `RNF-1` and `RNF-6`.
+
+Three rules, all of them from `docs/architecture/overview.md` and `definition-of-done.md`:
+
+1. **No module outside `neuroprofile/data/` touches the filesystem.** It is what keeps every path
+   decision in one directory, which is what keeps Windows and macOS from diverging (ADR-0002).
+2. **No module asks which operating system it is on.** A branch on the platform is two code paths,
+   one of which is never run on the machine that wrote it.
+3. **No module reaches the network** (`RNF-6`). The allowlist below is empty today and story #33
+   adds exactly one name to it, which is the point: the one module permitted to reach the network
+   says so here, in a file a reviewer reads.
+
+The checks are **static** — they read the source with `ast` and run no module. So they cost
+microseconds, they cannot be satisfied by a mock, and they hold for code paths no test exercises.
+
+Each check has a positive control: a synthetic module written into `tmp_path` that breaks the rule
+must be flagged, and one that keeps it must not be. A rule asserted only over code that already
+obeys it is not asserted.
+
+**What these checks cannot see**, written down so nobody mistakes them for proof: a filesystem
+access reached through a name they do not know (`importlib`, a C extension, a `Path` handed in from
+elsewhere and used through a method not in `FILESYSTEM_METHODS`). They are a tripwire on the
+obvious ways to break the rule, not a sandbox. The guard in `.claude/hooks/` is the enforcement;
+this is the regression test.
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+PACKAGE = REPO / "src" / "neuroprofile"
+DATA_LAYER = PACKAGE / "data"
+
+# Modules permitted to reach the network. Story #33 adds `neuroprofile/data/acquire.py`, and
+# nothing else ever should: requirement `RNF-6` says the acquisition command is the only one.
+NETWORK_ALLOWED: frozenset[str] = frozenset()
+
+FILESYSTEM_MODULES = frozenset(
+    {
+        "pathlib",
+        "os",
+        "os.path",
+        "shutil",
+        "glob",
+        "tempfile",
+        "io",
+        "fileinput",
+        "zipfile",
+        "tarfile",
+        "csv",
+        "sqlite3",
+    }
+)
+FILESYSTEM_FUNCTIONS = frozenset({"open"})
+# Reached through a Path or a file object that was handed in rather than imported.
+FILESYSTEM_METHODS = frozenset(
+    {
+        "read_text",
+        "write_text",
+        "read_bytes",
+        "write_bytes",
+        "mkdir",
+        "rmdir",
+        "unlink",
+        "iterdir",
+        "glob",
+        "rglob",
+        "touch",
+        "rename",
+        "replace",
+        "resolve",
+        "is_file",
+        "is_dir",
+        "exists",
+        "stat",
+        "samefile",
+        "hardlink_to",
+        "symlink_to",
+    }
+)
+NETWORK_MODULES = frozenset(
+    {
+        "socket",
+        "ssl",
+        "urllib",
+        "urllib.request",
+        "http",
+        "http.client",
+        "ftplib",
+        "smtplib",
+        "telnetlib",
+        "requests",
+        "httpx",
+        "aiohttp",
+        "urllib3",
+        "paramiko",
+        "boto3",
+    }
+)
+OS_PROBES = frozenset({"platform", "sysconfig"})
+OS_PROBE_ATTRIBUTES = frozenset({"platform", "name", "getwindowsversion", "uname", "system"})
+
+
+def modules(root: Path) -> list[Path]:
+    """Every Python file under root, sorted, so the parametrisation is stable."""
+    return sorted(root.rglob("*.py"))
+
+
+def imported_names(tree: ast.AST) -> list[tuple[str, int]]:
+    """Every module name an `import` or `from ... import` brings in, with its line."""
+    found: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.extend((alias.name, node.lineno) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.append((node.module, node.lineno))
+            found.extend((f"{node.module}.{alias.name}", node.lineno) for alias in node.names)
+    return found
+
+
+def _import_hits(tree: ast.AST, banned: frozenset[str]) -> list[str]:
+    hits = []
+    for name, line in imported_names(tree):
+        root = name.split(".")[0]
+        if name in banned or root in banned:
+            hits.append(f"line {line}: imports {name}")
+    return hits
+
+
+def filesystem_touches(source: str) -> list[str]:
+    """What in this source would read or write a file. Empty means it touches no filesystem."""
+    tree = ast.parse(source)
+    hits = _import_hits(tree, FILESYSTEM_MODULES)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in FILESYSTEM_FUNCTIONS:
+            hits.append(f"line {node.lineno}: calls {func.id}()")
+        elif isinstance(func, ast.Attribute) and (
+            func.attr in FILESYSTEM_METHODS or func.attr == "open"
+        ):
+            hits.append(f"line {node.lineno}: calls .{func.attr}()")
+    return sorted(hits)
+
+
+def network_reaches(source: str) -> list[str]:
+    """What in this source would reach the network."""
+    return sorted(_import_hits(ast.parse(source), NETWORK_MODULES))
+
+
+def os_probes(source: str) -> list[str]:
+    """Where this source asks which operating system it is running on."""
+    tree = ast.parse(source)
+    hits = _import_hits(tree, OS_PROBES)
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Attribute)
+            and node.attr in OS_PROBE_ATTRIBUTES
+            and isinstance(node.value, ast.Name)
+            and node.value.id in {"sys", "os", "platform"}
+        ):
+            hits.append(f"line {node.lineno}: reads {node.value.id}.{node.attr}")
+    return sorted(hits)
+
+
+def relative(path: Path) -> str:
+    return path.relative_to(REPO).as_posix()
+
+
+# --- positive controls: each checker must flag a module that breaks its rule ---------------
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import pathlib\n",
+        "from pathlib import Path\n",
+        "import os\n",
+        "def read(name):\n    return open(name).read()\n",
+        "def read(path):\n    return path.read_text()\n",
+        "def save(path):\n    path.write_bytes(b'')\n",
+    ],
+    ids=["import-pathlib", "from-pathlib", "import-os", "open", "read_text", "write_bytes"],
+)
+def test_the_filesystem_checker_flags_a_module_that_touches_disk(source: str) -> None:
+    assert filesystem_touches(source), "the checker failed to flag a filesystem access"
+
+
+def test_the_filesystem_checker_accepts_a_module_that_does_not() -> None:
+    """The other half of the control: a checker that flags everything asserts nothing."""
+    assert filesystem_touches("def add(a, b):\n    return a + b\n") == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import socket\n", "from urllib.request import urlopen\n", "import httpx\n"],
+    ids=["socket", "urllib", "httpx"],
+)
+def test_the_network_checker_flags_a_module_that_reaches_out(source: str) -> None:
+    assert network_reaches(source), "the checker failed to flag a network import"
+
+
+def test_the_network_checker_accepts_a_module_that_does_not() -> None:
+    assert network_reaches("import json\n") == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import platform\n",
+        "import sys\nif sys.platform == 'win32':\n    pass\n",
+        "import os\nif os.name == 'nt':\n    pass\n",
+    ],
+    ids=["import-platform", "sys.platform", "os.name"],
+)
+def test_the_os_checker_flags_a_module_that_asks_which_platform_it_is_on(source: str) -> None:
+    assert os_probes(source), "the checker failed to flag a platform probe"
+
+
+def test_the_os_checker_accepts_a_module_that_does_not() -> None:
+    assert os_probes("import sys\nprint(sys.argv)\n") == []
+
+
+# --- guards, so the parametrised checks below cannot pass over an empty set ----------------
+
+
+def test_the_package_has_modules_outside_the_data_layer() -> None:
+    outside = [p for p in modules(PACKAGE) if DATA_LAYER not in p.parents]
+    assert outside, "no module outside the data layer: criterion CA-5 would assert nothing"
+
+
+def test_the_data_layer_exists_and_has_modules() -> None:
+    assert modules(DATA_LAYER), "the data layer is empty, so nothing is allowed to touch disk"
+
+
+# --- the rules, over the real package ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "module",
+    [p for p in modules(PACKAGE) if DATA_LAYER not in p.parents],
+    ids=relative,
+)
+def test_no_module_outside_the_data_layer_touches_the_filesystem(module: Path) -> None:
+    """Criterion `CA-5`. The data layer is the only one that may; the rest go through it."""
+    hits = filesystem_touches(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} touches the filesystem:\n  " + "\n  ".join(hits) + "\n"
+        "Only src/neuroprofile/data/ may (docs/architecture/overview.md)."
+    )
+
+
+@pytest.mark.parametrize("module", modules(PACKAGE), ids=relative)
+def test_no_module_asks_which_operating_system_it_is_on(module: Path) -> None:
+    """`definition-of-done.md`: *no module asks which operating system it is on, and a test
+    asserts it.* This is that test."""
+    hits = os_probes(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} branches on the platform:\n  " + "\n  ".join(hits) + "\n"
+        "A platform branch is two code paths, one of which never runs where it was written "
+        "(ADR-0002)."
+    )
+
+
+@pytest.mark.parametrize("module", modules(PACKAGE), ids=relative)
+def test_no_module_reaches_the_network(module: Path) -> None:
+    """Requirement `RNF-6`. Story #33 adds one name to `NETWORK_ALLOWED`, and nothing else does."""
+    if relative(module).removeprefix("src/") in NETWORK_ALLOWED:
+        pytest.skip("permitted by NETWORK_ALLOWED")
+    hits = network_reaches(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} reaches the network:\n  " + "\n  ".join(hits) + "\n"
+        "The acquisition command of story #33 is the only module that may."
+    )
+
+
+# --- criterion CA-6: the suite runs without any real data ---------------------------------
+
+
+def test_no_real_dataset_is_present_for_the_suite_to_lean_on() -> None:
+    """Criterion `CA-6`, the half that can be asserted from inside the suite.
+
+    `data/raw/` is gitignored and nothing has been downloaded, so the whole suite runs against
+    fixtures. If this ever fails, a test has started depending on a local copy of a dataset — the
+    thing that makes a suite pass on one machine and nowhere else.
+    """
+    raw = REPO / "data" / "raw"
+    present = sorted(p.name for p in raw.iterdir()) if raw.is_dir() else []
+    assert present == [], (
+        f"data/raw/ holds {present}. No test may read it: ADR-0003 keeps the bytes out of Git, "
+        "and a suite that leans on a local copy is not reproducible."
+    )
