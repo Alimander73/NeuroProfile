@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-008`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-011`.**
 
 Each question states what would settle it, because a question with no answerable test is an
 opinion.
@@ -367,3 +367,65 @@ correlates with condition will produce a classifier that detects the rejection, 
 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
+
+## Q-008 — What is one trial in `DS-003`?
+
+**Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
+
+The events table does not hold one row per question. Measured on all 18 released participants,
+identically: **144 rows** that are not dropout annotations, of which **70 carry a
+`difficulty_range`** and 74 do not. Each question appears **twice** — once with `trial_type` in
+dotted form (`0.6-1.5`) carrying the label, the `outcome` and the `response_time`, and once with
+`trial_type` in underscore form (`0_6_1_5`) carrying none of them — plus four session markers
+(`started_arithmetic`, `finished_arithmetic` and the two tutorial ones).
+
+Nothing in `DS-003`'s datasheet or its README says which of the two rows marks what. Until it is
+known, an epoch cannot be cut: the onsets differ, and a window anchored to the wrong row is a
+window over the wrong seconds.
+
+A second hazard sits in the same column and is not an open question, only a trap worth naming:
+grouping by `trial_type` yields **14 apparent classes**, not seven, because every band is spelled
+two ways. The label lives in `difficulty_range`.
+
+**What would settle it:** a statement from the dataset's own documentation or its authors saying
+what each of the two rows is — stimulus onset and response, or marker-in and marker-out — and which
+one an epoch is anchored to. Failing that, a decision by the owner, written down, that a pipeline
+uses the labelled row and why.
+
+## Q-009 — Are the seven tutorial items part of what a model sees?
+
+**Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
+
+Of the 70 labelled questions per participant, **seven carry `istutorial = true`** and 63 carry
+`false` — the same split in all 18, so it is the protocol and not an accident.
+
+This matters more than seven rows should. `DS-003`'s binding constraint is **ten questions per band
+per participant**, and the published group-holdout benchmark this project must beat is **0.269**
+balanced accuracy on that footing. If the tutorial items are inside those ten, a pipeline that drops
+them is working with **nine per band**, and one that keeps them is training partly on items the
+participant was being taught on. Neither is wrong; what is wrong is not knowing which was done when
+a number is reported.
+
+**What would settle it:** reading how the publication treated them, and a decision by the owner
+recorded in the preprocessing PRD — with the per-band count after the decision stated beside any
+result.
+
+## Q-010 — Does `DS-003` carry a baseline condition, and where?
+
+**Status:** open · opened 2026-12-10 from the real copy · corrects a datasheet claim
+
+`DS-003`'s datasheet states that `baseline` is the **eighth value of `difficulty_range`**, which is
+how the dataset's *8-level* name was reconciled with its seven Q-value bands.
+
+**Measured on all 18 participants: no `difficulty_range` value is `baseline`, in any events file.**
+The seven bands are the only values present. Whatever the eighth level is, it is not a value of that
+column.
+
+This does not restore the eight difficulty levels — the seven bands are confirmed, ten questions
+each — but it removes the explanation the datasheet gave for the name, and with it any assumption
+that a rest condition can be selected from this column.
+
+**What would settle it:** reading the dataset's README and publication for what the baseline block
+is and how it is delimited — the `started_arithmetic` / `finished_arithmetic` markers are the
+obvious candidate for *what is not between them* — and either a correction to the datasheet or a
+statement that this release carries no baseline.

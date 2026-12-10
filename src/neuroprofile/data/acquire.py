@@ -42,6 +42,8 @@ import datetime as dt
 import fnmatch
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -72,8 +74,22 @@ __all__ = [
     "fetch",
     "file_url",
     "main",
+    "retrying",
     "select",
 ]
+
+
+class _Plain(yaml.SafeDumper):
+    """`safe_dump` writes `&id001` / `*id001` when one date object is used three times.
+
+    It round-trips perfectly and it is unreadable. A manifest is reviewed by a person — ADR-0003
+    point 3 calls the subset "a stated, reviewable decision" — and an alias in a `terms_read` field
+    is exactly what makes a reviewer skip the line.
+    """
+
+    def ignore_aliases(self, data: object) -> bool:
+        return True
+
 
 OPENNEURO = "https://openneuro.org"
 GRAPHQL = f"{OPENNEURO}/crn/graphql"
@@ -146,9 +162,48 @@ def _post_json(url: str, payload: dict[str, Any], *, timeout: float = 120.0) -> 
     return answer
 
 
-def default_transport() -> Transport:
+def retrying[**P, T](
+    call: Callable[P, T],
+    *,
+    attempts: int = 3,
+    pause: float = 2.0,
+    wait: Callable[[float], None] = time.sleep,
+) -> Callable[P, T]:
+    """Try again on a transient failure, and give up loudly rather than silently.
+
+    This sits **above** the seam, wrapping the real transport in `default_transport`, which is the
+    only reason it can be tested at all: the suite exercises it with a plain callable that fails
+    twice and then succeeds. A retry buried inside `_get` would have been network code testable
+    only over the network.
+
+    It exists because the provider produced one: regenerating this project's first real manifest
+    hit `HTTP 500` from OpenNeuro's GraphQL endpoint on a request that had succeeded minutes
+    earlier, with every byte already on disk.
+    """
+    if attempts < 1:
+        raise ValueError("attempts must be at least 1")
+
+    def attempt(*args: P.args, **kwargs: P.kwargs) -> T:
+        last: Exception | None = None
+        for number in range(1, attempts + 1):
+            try:
+                return call(*args, **kwargs)
+            except (urllib.error.URLError, TimeoutError, OSError) as error:
+                last = error
+                if number < attempts:
+                    wait(pause * number)
+        raise AcquisitionError(
+            f"the provider failed {attempts} times in a row; the last was: {last}"
+        ) from last
+
+    return attempt
+
+
+def default_transport(*, attempts: int = 3) -> Transport:
     """The real one. Never constructed by the suite — that is what keeps `RNF-2` true."""
-    return Transport(get=_get, post_json=_post_json)
+    return Transport(
+        get=retrying(_get, attempts=attempts), post_json=retrying(_post_json, attempts=attempts)
+    )
 
 
 def file_url(dataset: str, tag: str, path: PurePosixPath | str) -> str:
@@ -398,7 +453,7 @@ def draft(
             "total_bytes": sum(entry.size_bytes for entry in fetched),
         },
     }
-    return yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=100)
+    return yaml.dump(document, Dumper=_Plain, sort_keys=False, allow_unicode=True, width=100)
 
 
 # --- the command --------------------------------------------------------------------------------

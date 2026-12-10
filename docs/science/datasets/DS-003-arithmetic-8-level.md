@@ -288,3 +288,55 @@ authors that reports the three validation protocols separately, states that only
 participant-aware one may be cited as generalisation, and quantifies the inflation from ignoring
 the grouping.** That makes this the only candidate that arrives with an honest number to beat
 under the split `C-1` actually requires: **0.269 mean best-balanced accuracy, group-holdout.**
+
+---
+
+## Measured against the real copy, 2026-12-10
+
+The dataset was downloaded on 2026-12-10 under the owner's `ADR-0003` approval — **EEG only**, no
+`sourcedata/`, no `pupil/`, no `ecg/`: 135 files, 397,328,122 bytes, every `sha256` verified
+(`python -m neuroprofile.data.checksums data/manifests/DS-003-arithmetic-8-level.yaml`).
+
+**Nothing above this line was edited.** What follows is what the files say, so that the two can be
+compared.
+
+### Confirmed
+
+| Claim above | Measured |
+| --- | --- |
+| 20 recorded, 18 released, `sub-002` and `sub-017` excluded and still in the table | `participants.tsv` has 20 rows, `analysis_included` is `true`/`false` lowercase, and the two excluded have **no data directories at all** |
+| 250 Hz | `SamplingFrequency: 250.0`, identical in all 18 |
+| 19 EEG channels, not 24 | `channels.tsv` holds **24 rows typed EEG × 19, ECG × 1, MISC × 4**. The EEG names are the 10-20 set `Fp1 … O2`; the other five are `D1`–`D5`. **The 24 and the 19 are the same recording counted two ways**, and `_eeg.json` says so itself: `EEGChannelCount: 19`, `ECGChannelCount: 1`, `MISCChannelCount: 4` |
+| Seven Q-value bands, ten questions each, not eight | Exactly seven, exactly ten each, in all 18. The ranges are `0.6-1.5`, `1.5-2.4`, `2.4-3.3`, `3.3-4.2`, `4.2-5.1`, `5.1-6.0`, `6.0-6.9` |
+| One session per participant | No `ses-` directory; the session level is absent, as BIDS allows |
+| Dropouts annotated in a `UoHDataOffsetStream` | Confirmed. `marker_stream` carries it on `trial_type: dropped_samples` rows — **18,543 samples across the cohort**, from 236 (`sub-001`) to 2,897 (`sub-008`) |
+
+### Contradicted, and left to `Q-010`
+
+**This datasheet says `baseline` is the eighth value of `difficulty_range`. It is not.** No events
+file of any of the 18 participants carries that value; the seven bands are the only values present.
+The seven-plus-baseline reading of the *8-level* name loses its basis, and whether this release
+carries a baseline block at all is now **`Q-010`**.
+
+### Not in the data at all
+
+**`EEGReference` is absent from every `_eeg.json`.** This datasheet's linked-ear reference comes
+from the publication, not from the dataset, and a reader cannot recover it from the files. Recorded
+rather than removed, because the claim may well be right — it is its *provenance* that was wrong
+here.
+
+### Found, and not previously recorded
+
+- **The events table holds two rows per question**, one dotted (`0.6-1.5`, carrying the label, the
+  `outcome` and the `response_time`) and one underscored (`0_6_1_5`, carrying none), plus four
+  session markers. So `difficulty_range` is `n/a` on **74 of 144** non-annotation rows, uniformly
+  in all 18. What each row marks is **`Q-008`**, and until it is answered an epoch cannot be cut.
+- **Grouping by `trial_type` yields 14 apparent classes, not seven**, because every band is spelled
+  both ways. The label lives in `difficulty_range`. This is a worse trap than the eight-levels one,
+  because 14 classes look deliberate.
+- **Seven of the 70 questions per participant are tutorial items** (`istutorial = true`, 63
+  `false`), the same split in all 18. Against a binding constraint of *ten per band*, whether they
+  count is **`Q-009`**.
+- `participants.tsv` carries an undocumented **`data_quality_overall`** column, `pass` for the 18
+  released and `fail` for the two excluded.
+- The data contains a typo this project should not silently correct: `started_tutorial_artihmetic`.

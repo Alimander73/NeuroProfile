@@ -76,8 +76,8 @@ verification (`#28`, `python -m neuroprofile.data.checksums`), a strict BIDS tab
 participant set that honours `analysis_included` (`#29`), and sessions, channels and recordings
 read from the BIDS layout (`#30`), and the events table with the label carrying what it may not
 claim (`#31`, seven bands and a baseline, never eight), and the registry derived from
-`data/manifests/` that separates "not present" from "not verified" (`#32`). Still absent:
-acquisition, models, web.
+`data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
+command, the only one that may reach the network (`#33`). Still absent: models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, which needs `DS-004` written; `DS-001` third
@@ -93,11 +93,15 @@ scope ends where `Q-007` begins — this layer **rejects nothing**, and that is 
 which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
 one.
 
-Its epic is `#26`, sliced into seven stories `#27`–`#33`. **`#27`–`#32` are merged**, each
-against synthetic BIDS fixtures. `#33` (acquisition) is the only one left, blocked on the one
-owner decision still untaken: the `ADR-0003` approval to download `DS-003`, which `ready` did
-**not** grant, and with it which modalities are fetched. `ADR-0003` gained `source.doi` on
-2026-12-10, which `RF-1` named and the shape lacked.
+Its epic is `#26`, seven stories `#27`–`#33`, **all seven done**. The owner approved the
+`ADR-0003` download on 2026-12-10 — **`DS-003` is on disk, EEG only**, 135 files, 397,328,122
+bytes, every checksum verified, and the manifest is versioned while the bytes are not.
+
+Reading the real copy with the readers built against fixtures opened **`Q-008`, `Q-009` and
+`Q-010`**: the events table holds two rows per question so `difficulty_range` is `n/a` on half of
+them, seven of the 70 questions per participant are tutorial items, and **the `baseline` value the
+datasheet promised does not exist**. Three of its claims were confirmed exactly — 18 and not 20,
+250 Hz, and 19 EEG channels of 24 total. Nothing downstream of `Q-008`–`Q-010` is settled.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those six stories
 were done in a supervised session and **no agent was created**: `agents.md` requires a definition

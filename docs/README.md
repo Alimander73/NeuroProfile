@@ -43,6 +43,11 @@ Outside `docs/`, two directories the factory owns:
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | in-progress | `DS-003` alone |
 
+**`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
+397,328,122 bytes, every checksum verified. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
+is. Reading it against the readers opened `Q-008`, `Q-009` and `Q-010`, so **three open scientific
+questions now block the first pipeline** where none blocked ingestion.
+
 `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.

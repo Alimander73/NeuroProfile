@@ -380,6 +380,16 @@ def test_this_repository_never_registers_the_template() -> None:
     assert all(not name.startswith("_") for name in identifiers)
 
 
-def test_nothing_registered_here_is_present_locally() -> None:
-    """Criterion `CA-6` seen from the registry: no dataset is on disk for the suite to lean on."""
-    assert read_registry(REPO).present == ()
+def test_listing_this_repository_never_hashes_what_is_on_disk() -> None:
+    """The property that replaced "nothing is present", and the one that actually matters.
+
+    Until 2026-12-10 this asserted `read_registry(REPO).present == ()` — true only while nothing
+    had been downloaded, and wrong the moment story `#33` succeeded. The dataset is allowed to be
+    here; what must never happen is that *listing* it quietly hashes 379 MiB.
+
+    So this asserts `NOT_CHECKED` for every entry, whatever its presence, which is now a claim
+    with real data behind it rather than a vacuous one over an empty directory.
+    """
+    found = read_registry(REPO)
+    assert all(entry.verification is Verification.NOT_CHECKED for entry in found)
+    assert all(entry.report is None for entry in found)

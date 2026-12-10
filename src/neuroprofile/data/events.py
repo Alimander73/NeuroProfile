@@ -276,10 +276,14 @@ def difficulty_problems(events: Events, shape: DifficultyShape = DS003_DIFFICULT
         ]
 
     values = events.values_of(shape.field)
-    if any(value is None for value in values):
+    absent = sum(1 for value in values if value is None)
+    if absent:
+        present = sorted({value for value in values if value is not None})
         return [
-            f"{shape.field} is n/a on at least one trial. An absent difficulty is not a band, "
-            "and it is not the baseline either"
+            f"{shape.field} is n/a on {absent} of {len(values)} trial(s). An absent difficulty is "
+            f"not a band, and it is not the baseline either. The {len(present)} value(s) that are "
+            f"present: {present}. If most rows are unlabelled, the table may not hold one row per "
+            "trial - see Q-008"
         ]
 
     distinct = {value for value in values if value is not None}
