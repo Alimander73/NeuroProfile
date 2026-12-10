@@ -87,18 +87,19 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-`PRD-001` (dataset ingestion) is **`ready`**, written and accepted 2026-12-10 from §8 of the
+`PRD-001` (dataset ingestion) is **`in-progress`**, written and accepted 2026-12-10 from §8 of the
 specification: scope `DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. Its
 scope ends where `Q-007` begins — this layer **rejects nothing**, and that is the condition under
 which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
 one.
 
-Its epic is `#26`, sliced into seven stories `#27`–`#33` (steps 4 and 5, same day). **Start at
-`#27`**; `#27`–`#32` need no decision from anybody and are testable against synthetic BIDS
-fixtures. `#33` (acquisition) is blocked on the one owner decision still untaken: the `ADR-0003`
-approval to download `DS-003`, which `ready` does **not** grant, and with it which modalities are
-fetched.
+Its epic is `#26`, sliced into seven stories `#27`–`#33`. **`#27`–`#32` are merged**, each
+against synthetic BIDS fixtures. `#33` (acquisition) is the only one left, blocked on the one
+owner decision still untaken: the `ADR-0003` approval to download `DS-003`, which `ready` did
+**not** grant, and with it which modalities are fetched. `ADR-0003` gained `source.doi` on
+2026-12-10, which `RF-1` named and the shape lacked.
 
-So the first real task has arrived, and `ADR-0004` point 12 applies: **whoever picks up `#27`
-creates the first agent as part of that work.** `docs/process/agents.md` still marks all seven
-roles `planned`.
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those six stories
+were done in a supervised session and **no agent was created**: `agents.md` requires a definition
+**the orchestrator can launch**, there is no orchestrator, and one written today would be inert.
+`docs/process/agents.md` still marks all seven roles `planned`.
