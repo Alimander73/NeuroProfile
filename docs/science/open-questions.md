@@ -446,6 +446,28 @@ what each of the two rows is — stimulus onset and response, or marker-in and m
 one an epoch is anchored to. Failing that, a decision by the owner, written down, that a pipeline
 uses the labelled row and why.
 
+**Answered by the dataset, 2026-12-10, and still open because closing it is the owner's.** The
+dataset's own BIDS column dictionary, `task-arithmetic_events.json`, calls the dotted `trial_type`
+*"Arithmetic trial with difficulty_range=…"* and the underscored one *"Task marker"*. The arithmetic
+settles what that leaves vague:
+
+| Measured | Result |
+| --- | --- |
+| `onset(underscored) + response_time == onset(dotted)` | **1,260 pairs, largest disagreement 0.000000000 s, 0 failures** |
+| Does the band of the pair agree? | **0 mismatches in 1,260 pairs** |
+
+The **underscored row is when the question appeared**; the **dotted row is when the participant
+answered**, exactly `response_time` later, in every pair of every participant.
+
+**So the row that carries the label is not the row an epoch is anchored to.** A six-second window
+from the dotted onset begins at the moment the answer was given and covers the period *after* the
+arithmetic. Nothing about it looks wrong — the label is there, the duration is 6 s, a number comes
+out — which is what makes it the most expensive mistake this dataset offers.
+
+**What is left for the owner:** the anchoring rule itself, written down, and a test that enforces it
+once an epocher exists. The evidence no longer requires asking the authors; the decision is still a
+decision.
+
 ## Q-010 — Are the seven tutorial items part of what a model sees?
 
 **Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
@@ -463,6 +485,26 @@ a number is reported.
 **What would settle it:** reading how the publication treated them, and a decision by the owner
 recorded in the preprocessing PRD — with the per-band count after the decision stated beside any
 result.
+
+**Measured 2026-12-10: they are one per band.**
+
+| Per band | `sub-001` | `sub-003` | `sub-008` |
+| --- | --- | --- | --- |
+| total | 10 | 10 | 10 |
+| `istutorial = true` | 1 | 1 | 1 |
+| **real questions** | **9** | **9** | **9** |
+
+So the question is not whether seven stray rows matter. It is whether this dataset's binding
+constraint is **ten per band and 70 trials** or **nine per band and 63** — and the README's *"70
+questions, 10 at each difficulty level"* counts the tutorial item, so the figure quoted everywhere,
+this repository included, is the one that includes them.
+
+They sit inside the block bracketed by `started_tutorial_artihmetic` and
+`finished_tutorial_arithmetic`, so excluding them needs no inference.
+
+**What is left for the owner:** the decision, and the consequence that goes beside every result — a
+number obtained on 63 trials per participant is not comparable with one obtained on 70, and the
+published **0.269** group-holdout figure was obtained under whichever of the two its authors chose.
 
 ## Q-011 — Does `DS-003` carry a baseline condition, and where?
 
@@ -483,3 +525,24 @@ that a rest condition can be selected from this column.
 is and how it is delimited — the `started_arithmetic` / `finished_arithmetic` markers are the
 obvious candidate for *what is not between them* — and either a correction to the datasheet or a
 statement that this release carries no baseline.
+
+**Half answered 2026-12-10, by the dataset's own README.** It says: *"Baseline for 60 seconds and
+then 70 questions, 10 at each difficulty level presented for 6 seconds each."* **So the rest block
+exists.** What it is not is labelled: not as a `difficulty_range` value, and not as a `trial_type`
+level in the sidecar's own list of nineteen.
+
+It falls between `started_tutorial_artihmetic` and the first tutorial item, and that interval is
+**not 60 seconds** — measured across the 18 it runs from **67.1 s** (`sub-012`) to **96.9 s**
+(`sub-013`). Sixty seconds of baseline are inside it and **the file does not say from where**.
+
+So the datasheet's claim was wrong about the *column* and right about the *protocol*, and selecting
+the block would mean choosing its boundaries oneself — a choice that would enter every later number
+without appearing anywhere.
+
+**What is left:** this is the one of the three that still needs an outside source — the conversion
+code the README links (`LMBooth/QT-arithmetic_study`, `conversion_package`), the publication, or the
+authors. Until then, a task-versus-rest claim on `DS-003` is not available.
+
+**A collision of words to keep apart:** `Q-004`'s *baseline* is a **trivial level a result must
+beat**; `DS-003`'s *baseline* is a **rest condition**. Same word, unrelated things, and a sentence
+that says "baseline" without saying which will be misread.
