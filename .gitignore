@@ -22,3 +22,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 factory/STOP
+
+# Worktrees of other sessions working in this checkout.
+.claude/worktrees/

@@ -39,7 +39,7 @@ DATA_LAYER = PACKAGE / "data"
 
 # Modules permitted to reach the network. Story #33 adds `neuroprofile/data/acquire.py`, and
 # nothing else ever should: requirement `RNF-6` says the acquisition command is the only one.
-NETWORK_ALLOWED: frozenset[str] = frozenset()
+NETWORK_ALLOWED: frozenset[str] = frozenset({"neuroprofile/data/acquire.py"})
 
 FILESYSTEM_MODULES = frozenset(
     {
