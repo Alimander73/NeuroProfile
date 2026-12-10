@@ -1,0 +1,204 @@
+---
+id: PRD-001
+status: ready
+priority: high
+depends_on: []
+epic: 26
+---
+
+# PRD-001 — Dataset ingestion: `DS-003` registered, verified and queryable
+
+## 1. Problem
+
+The repository can say which dataset it will use and why. It can say nothing about what is in it.
+
+[`DS-003`'s datasheet](../../science/datasets/DS-003-arithmetic-8-level.md) records 18 released
+participants, 19 channels at 250 Hz, one baseline plus seven Q-value difficulty bands, two
+provider-excluded participants that remain in `participants.tsv`, and annotated acquisition
+dropouts. Every one of those figures was read by a human-directed review from the provider's own
+metadata, and **not one of them is reachable from code**. `data/manifests/` holds a template and
+nothing else. There is no checksum, no reader, and no way for this project to verify a single
+number in its own datasheet.
+
+The reader this blocks is the one served first, decided 2026-12-09: **a researcher exploring
+datasets, not an EEG signal-processing specialist.** §8 of the specification opens with *"cargar
+datasets EEG públicos"* and continues *"consultar participantes, sesiones, canales y registros"* —
+the first two of the ten MVP functionalities, and the only two that every one of the other eight
+depends on. Nothing downstream of them can start: step 1 of the
+[analysis cycle](../../architecture/overview.md) is `planned`, and so are steps 2 to 8.
+
+## 2. Outcome
+
+From this repository, and without knowing anything about signal processing:
+
+1. **Fetch** exactly the files a versioned manifest names, once the owner has approved the download
+   ([ADR-0003](../../architecture/adr/0003-eeg-data-outside-git.md) §5).
+2. **Verify** that each of them matches its `sha256`, with a mismatch stopping the run rather than
+   warning.
+3. **Ask the dataset what it contains** — participants, sessions, channels, sampling rate,
+   recordings, events — and receive the answer from the dataset's own BIDS metadata, never from a
+   constant in our code.
+4. **Read the label `Q-002` named** — `difficulty_range` — with its type attached, so that no
+   consumer downstream can take nominal item difficulty for experienced load.
+
+**How the owner can tell it happened**, in three commands and one reading:
+
+- `uv run python -m neuroprofile.data.checksums` over a downloaded copy exits `0` and prints one
+  line per file.
+- The same command over a copy with one byte altered exits non-zero and **names the file**.
+- The query surface reports **18 participants, 19 EEG channels, 250 Hz, one session each, and
+  seven task difficulty bands plus a baseline** — the datasheet's figures, now *produced* by the
+  code instead of copied into it. Where code and datasheet disagree, one of them is wrong and this
+  PRD is what makes that visible.
+
+## 3. Out of scope
+
+Stated so that nobody builds it by inference:
+
+- **Any other dataset.** `PRD-001`'s scope is `DS-003` alone, decided by the owner on 2026-12-09.
+  `DS-004` gates ingestion from COG-BCI, which is a later PRD and not a dependency of this one.
+- **Preprocessing of any kind**: no filtering, no re-referencing, no artefact rejection or repair,
+  no epoching. This is precisely why `Q-007` does not block this PRD — see §7.
+- **Features, models, splits, metrics, and the experiment record** (`ops/experiments/`).
+- **HTTP and the interface.** §8's *"consultar participantes, sesiones, canales y registros"* is
+  served here as a Python read surface in `src/neuroprofile/data/`. The screen that shows it is the
+  API and web PRDs' work, and `api/` reaching this layer directly is forbidden by the
+  [architecture overview](../../architecture/overview.md).
+- **Visualising signals or time segments** (§8, third functionality).
+- **Downloading anything without the owner's approval.** The mechanism is in scope; the act is a
+  gate (`CA-7`).
+- **Per-modality participant quality control.** The publication retains 13–15 participants
+  depending on modality; ingestion rejects nobody, and the QC that produces those sets belongs to
+  whichever PRD first trains a model. What this PRD must not do is *pretend* 18 is the usable
+  cohort — see `RF-9`.
+- **Parsing ECG and pupillometry.** Their files are registered and checksummed if they are fetched;
+  nothing here reads inside them.
+
+## 4. Functional requirements
+
+- **RF-1 — A manifest for `DS-003` exists and is versioned.**
+  `data/manifests/DS-003-arithmetic-8-level.yaml`, conforming to `data/manifests/_template.yaml`:
+  OpenNeuro `ds007262`, version **v1.1.0**, `DatasetDOI` recorded, licence `CC0-1.0` with the URL
+  and the date it was read, and the owner's approval recorded in `selection.approved_by` and
+  `selection.approved`.
+- **RF-2 — The manifest enumerates participants individually, never `"all"`.** The 18 released
+  identifiers, written out. `sub-002` and `sub-017` are absent, and the manifest says in
+  `selection.reason` that the providers excluded them.
+- **RF-3 — Every file carries its relative path, its size in bytes and its `sha256`.**
+- **RF-4 — Acquisition is a command, cross-platform, and refuses to run unapproved.** It fetches
+  only the paths the manifest names, writes only under `data/raw/`, and exits with an error if
+  `selection.approved` is empty. No shell script and no OS-specific path
+  ([ADR-0002](../../architecture/adr/0002-cross-platform-toolchain.md)).
+- **RF-5 — Verification is a precondition, not a courtesy.** `neuroprofile.data.checksums` — the
+  tool the manifest template already names — recomputes every `sha256` and exits non-zero naming
+  each file that does not match. No pipeline function accepts a file that has not passed it.
+- **RF-6 — A reader exposes the dataset's structure from the dataset's own metadata.**
+  Participants, sessions, channels (name, type, units), sampling rate, and the recording files, read
+  from `participants.tsv`, `channels.tsv`, `*_eeg.json` and the BIDS layout. **No figure from the
+  datasheet is hardcoded.**
+- **RF-7 — `analysis_included` is honoured, and its trap is closed.** Any enumerated participant
+  set the reader produces excludes rows with `analysis_included=false`. A pipeline that asks for
+  "the participants" gets 18, not 20.
+- **RF-8 — Events are exposed as given, with the baseline distinguished from the task bands.**
+  `difficulty_range` and `trial_type` by their own field names. The reader reports **seven task
+  bands plus one baseline** and fails loudly if it finds any other shape, because the eight-level
+  misreading is already inside the project's founding document.
+- **RF-9 — Every label carries its field and its type.** A label surfaced from this layer is
+  accompanied by the field it came from and the statement that `difficulty_range` is **nominal item
+  difficulty**, never experienced load. The construct named by `Q-002` has no label in this dataset,
+  and this layer is where that is recorded rather than assumed.
+- **RF-10 — Acquisition dropouts are exposed, not silently dropped.** The `UoHDataOffsetStream`
+  annotations reach the consumer, so that a later step cannot train on gaps without having been
+  told they are there.
+- **RF-11 — A registry lists what is registered.** For each dataset: identifier, version, manifest
+  path, datasheet path, licence, and whether the local copy has passed verification. This is what
+  makes "which bytes produced this number" answerable.
+
+## 5. Non-functional requirements
+
+- **RNF-1 — Only `src/neuroprofile/data/` touches the filesystem**, `pathlib` only, no path built by
+  string concatenation, and no module asks which operating system it is on. A test asserts the last
+  of these.
+- **RNF-2 — The test suite cannot read real data and cannot reach the network. Not mocked:
+  unbuildable.** Fixtures are miniature synthetic BIDS trees built in `tmp_path`. No test writes to
+  `data/raw/`.
+- **RNF-3 — Green on `ubuntu-latest` and `windows-latest`** (the gate's matrix), `mypy` strict with
+  no per-file exceptions, `ruff` clean.
+- **RNF-4 — No EEG byte enters Git.** `data/raw/`, `interim/`, `processed/` and `cache/` stay
+  ignored, and the existing contract test that fails on a tracked path under them keeps holding.
+- **RNF-5 — Verification reports its own runtime** over the selected subset rather than hiding it.
+  ADR-0003 records that hashing is slow and asks for the cost to be stated, not estimated.
+- **RNF-6 — Only the acquisition command reaches the network.** Any other module that does is a
+  defect.
+
+## 6. Acceptance criteria
+
+- **CA-1 — A tampered file fails verification.** One byte altered in a fixture: the command exits
+  non-zero and names that file. A test covers it, and it must have been *seen* to fail.
+- **CA-2 — A missing file fails verification**, distinguishably from a mismatching one.
+- **CA-3 — `sub-002` and `sub-017` never appear** in any participant set the reader produces. A
+  test fails if either does.
+- **CA-4 — The reader reports seven task bands and one baseline**, and a test fails if a fixture
+  presenting eight task bands is accepted silently.
+- **CA-5 — No module outside `src/neuroprofile/data/` touches the filesystem**, and a test fails if
+  one does.
+- **CA-6 — The whole suite passes with no network and with `data/raw/` absent.**
+- **CA-7 — *Owner only.* The owner approved the download of `DS-003`** under ADR-0003 §5, and the
+  approval is recorded in the manifest with its date. Until this is ticked, `RF-4`'s command
+  refuses to run and nothing has been fetched.
+- **CA-8 — *Owner only.* The owner ran the query surface against the real downloaded copy**, and the
+  participants, channels, sampling rate and difficulty bands it reports match the datasheet. This is
+  the criterion no agent can satisfy, and it is the only thing that distinguishes a reader that
+  works from a reader that passes its own fixtures.
+
+## 7. Scientific dependencies
+
+**Datasets assumed:** `DS-003` (OpenNeuro `ds007262` v1.1.0) and no other.
+
+| Question | Status | Does it block this PRD? |
+|---|---|---|
+| [`Q-001`](../../science/open-questions.md) — which datasets qualify | closed 2026-12-08 | No. Its verdict *is* this PRD's scope: *"PRD-001 ingests this one, alone."* |
+| `Q-002` — what the label is | closed 2026-12-09 | No. It supplies `RF-8` and `RF-9`: the field is `difficulty_range`, the type is nominal item difficulty |
+| `Q-003` — which split | closed 2026-12-08 | No, and nothing here splits anything. It constrains only that the reader must expose participant and session identity so a group-aware split is possible later |
+| `Q-004` — the baseline to beat | open | No. `0.269` group-holdout is the figure to beat when there is a model; ingestion produces no metric |
+| `Q-005` — metric and uncertainty | open | No. No metric is produced here |
+| `Q-006` — cross-device transfer | open | No. One dataset, one device |
+| `Q-007` — what rejects a recording | open · *blocks preprocessing* | **No, and this is the reason the scope is drawn where it is.** `RF-9`'s prohibition on rejecting anything is what lets ingestion proceed with `Q-007` open. The moment this layer drops an epoch, it is doing preprocessing and `Q-007` blocks it |
+
+**The obligation inherited from `Q-002`, restated because an ingestion layer is where it is easiest
+to lose:** the construct this product models is cognitive load relative to the individual's own
+capacity, and **no datasheet in this repository documents a label for it.** `difficulty_range` is a
+proxy. `RF-9` exists so that the proxy travels with that fact attached.
+
+## 8. Open questions
+
+**None of them blocks implementation.** Every scientific question this PRD depends on is closed, so
+the condition in [workflow](../../process/workflow.md) step 3 was met, and **the owner moved this
+PRD to `status: ready` on 2026-12-10.** Steps 4 and 5 followed the same day: epic `#26`, sliced
+into seven stories `#27`–`#33`. Six of them need no decision from anybody; `#33` is blocked on the
+approval below.
+
+Two choices remain, both small, both the owner's, and neither one a reason to wait — they are
+preconditions of the **first story**, not of this PRD:
+
+1. **Which modalities are fetched.** The dataset is one 1.92 GB release containing EEG, ECG and
+   pupillometry. *Recommendation: fetch all of it and parse only EEG.* The bytes are cheap at this
+   size, pupil diameter is a candidate baseline for `Q-004` and a candidate confound, and a second
+   download is a second owner approval. The alternative — EEG only — is smaller and forecloses
+   nothing permanently, but buys little.
+2. **Whether `sourcedata/xdf/` is fetched.** It is the non-BIDS original. *Recommendation: no.* It
+   is a second copy of the same recordings in a format nothing here reads, and ADR-0003 asks for the
+   subset to be a stated decision rather than a default of "everything".
+
+Recorded as *not* open, because it was asked and answered while writing this: whether ingestion
+should carry the per-modality 13–15 participant sets from the publication. It should not. Ingestion
+rejects nobody, and importing someone else's QC decision into the layer that is supposed to report
+what the dataset contains would make the first number this project produces a number it inherited.
+
+## 9. History
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-10 | Created, `draft` | Written from §8 of the specification after `Q-002` closed and the owner scoped this PRD to `DS-003` alone (2026-12-09). The owner chose `PRD-001` over `DS-004` on 2026-12-10 |
+| 2026-12-10 | `draft` → `ready` | The owner's decision, per `workflow.md` step 3. No blocking scientific question remains: `Q-001`, `Q-002` and `Q-003` are closed, and `Q-007` does not reach a layer that rejects nothing |
+| 2026-12-10 | Epic `#26` opened and linked; seven stories `#27`–`#33` | `workflow.md` steps 4 and 5. Each story cites the `RF` and the criteria it covers; `#33` carries `blocked` because criterion `CA-7` is the owner's |

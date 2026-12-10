@@ -176,6 +176,29 @@ def test_the_adr_index_agrees_with_the_adr_files() -> None:
 # --- product and science documents carry their metadata -----------------------------------
 
 
+def real_prds() -> list[Path]:
+    """The PRD files, excluding the template, which indexes nothing and decides nothing."""
+    return sorted(p for p in PRD_DIR.glob("*.md") if not p.name.startswith("_"))
+
+
+def test_there_is_at_least_one_prd() -> None:
+    """Guards the index check below from passing vacuously over a directory of templates."""
+    assert real_prds(), "no PRD found: the index check below would assert nothing"
+
+
+def test_the_prd_index_agrees_with_the_prd_files() -> None:
+    """The ADR index's defect, in the document a reader meets first.
+
+    Asserted from PRD-001 onwards and not before: until 2026-12-10 the set was empty, and a rule
+    asserted over an empty set is not asserted at all.
+    """
+    index = (DOCS / "README.md").read_text(encoding="utf-8")
+    missing = [prd.name for prd in real_prds() if prd.name not in index]
+    assert not missing, (
+        f"docs/README.md does not list {missing}. Add the row in the same pull request as the PRD."
+    )
+
+
 @pytest.mark.parametrize("prd", sorted(PRD_DIR.glob("*.md")), ids=lambda p: p.name)
 def test_prd_frontmatter_is_complete(prd: Path) -> None:
     meta = frontmatter(prd)

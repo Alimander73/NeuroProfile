@@ -81,7 +81,18 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-Next: `PRD-001` (dataset ingestion) is **unblocked** — its scope is `DS-003` alone, so no open
-question and no missing datasheet gates it. `DS-004` gates ingestion from COG-BCI, a later PRD, so
-the order between the two is a choice and not a dependency, and it is the owner's. Then the first
-pipeline. The first agent arrives with one of those tasks, not before.
+`PRD-001` (dataset ingestion) is **`ready`**, written and accepted 2026-12-10 from §8 of the
+specification: scope `DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. Its
+scope ends where `Q-007` begins — this layer **rejects nothing**, and that is the condition under
+which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
+one.
+
+Its epic is `#26`, sliced into seven stories `#27`–`#33` (steps 4 and 5, same day). **Start at
+`#27`**; `#27`–`#32` need no decision from anybody and are testable against synthetic BIDS
+fixtures. `#33` (acquisition) is blocked on the one owner decision still untaken: the `ADR-0003`
+approval to download `DS-003`, which `ready` does **not** grant, and with it which modalities are
+fetched.
+
+So the first real task has arrived, and `ADR-0004` point 12 applies: **whoever picks up `#27`
+creates the first agent as part of that work.** `docs/process/agents.md` still marks all seven
+roles `planned`.
