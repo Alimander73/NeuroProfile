@@ -441,7 +441,51 @@ question is about the label alone, which is the part `Q-002` left open by name.
 
 ## Q-009 — What is one trial in `DS-003`?
 
-**Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
+**Status:** **closed 2026-12-10** — the fourth question in this file to close · opened the same day
+from the real copy, and closed on the dataset's own source code plus the owner's rule
+
+**The decision, taken by the owner on 2026-12-10** on the agent's recommendation, from two labelled
+options and a third that the evidence had already ruled out. The rule, in the terms
+[`glossary.md`](../product/glossary.md) now carries:
+
+> **The cue is the underscored row.** One trial's arithmetic is the **calc window**,
+> **`[cue.onset − 6.0 s, cue.onset)`**, and its label is the `difficulty_range` of the **paired
+> dotted row**. An epoch is never anchored on the row that carries the label.
+
+Precisely, so that an epocher can be written against it and a test can fail on it:
+
+| Term | In `DS-003`'s `_events.tsv` |
+| --- | --- |
+| **cue** | the row whose `trial_type` is the underscored band (`0_6_1_5`) and whose raw `marker` is the bare band (`0.6-1.5`) |
+| **calc window** | `[cue.onset − 6.0, cue.onset)` — the six seconds the question was on screen |
+| **answer window** | `[cue.onset, outcome.onset)`, which equals the cue row's `response_time` |
+| **label** | the `difficulty_range` of the paired dotted row, paired first-in-first-out per band, as the authors' `build_trial_table.py` pairs them |
+
+**The 6.0 s is not a parameter.** It is `singleShot(6000, DoAnswerInputRoutine)` in the program that
+ran the experiment, confirmed on all 18 participants to within 28 ms. A different window length is a
+different experiment, not a different setting — which is the point of option **B** being recorded
+below as a later experiment rather than as this rule.
+
+**Why A and not B.** `[cue − 6 s, cue)` is the definition in the reference pipeline's own code, so a
+number obtained under it compares with the published work without a footnote; and its six seconds
+are a fact of the protocol rather than a choice of ours. The 3 s / 50 % overlap profile the authors
+also ship stays available as an **experiment**, under `workflow.md`'s *Experiments are not stories*,
+and its own `stage7` contrasts it against the 6 s profile, so it is not the neutral reference.
+
+**What this closure does not license.** It fixes where a trial is and what labels it, and **nothing
+else**: it says nothing about whether the tutorial items are included (`Q-010`), whether the
+baseline block is used and how (`Q-011`), what a per-participant feature is normalised against
+(`Q-012`), or what rejects a recording (`Q-007`). A pipeline anchored correctly on a contaminated
+reference is still wrong.
+
+**The obligation it creates, and nothing in this file tracks it but this line:** when an epocher
+exists, **a test must fail if an epoch is anchored on the labelled row.** Until then the rule is
+documentation, and documentation is not enforcement. `require_difficulty_shape` in
+[`events.py`](../../src/neuroprofile/data/events.py) still refuses the real events file, correctly,
+for a reason that belongs to `Q-011`.
+
+The evidence that made the decision possible is kept below, unedited, including the reading it
+corrected.
 
 The events table does not hold one row per question. Measured on all 18 released participants,
 identically: **144 rows** that are not dropout annotations, of which **70 carry a
