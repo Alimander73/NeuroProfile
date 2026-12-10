@@ -104,6 +104,14 @@ adaptation in `ADR-0004`.
 
 ## What could not be verified, and will be wrong until a merge
 
+> **Corrected 2026-12-10T1125. The observation below was right; its explanation and its remedy were
+> both wrong.** The links were indeed broken, but **not** because the pull request was unmerged, and
+> merging `#25` fixed nothing. GitHub rewrites a relative link to the default branch only inside a
+> **markdown file in the repository** — never inside an **issue body**, where the href is served
+> verbatim and the browser resolves it against `/issues/`. So the eight issues' links were
+> permanently broken, not temporarily. Measured with a positive control, and fixed by rewriting the
+> ten links as absolute `blob/main` URLs: see `2026-12-10T1125-issue-links-never-resolved.md`.
+
 **The relative links in the eight issues point nowhere yet.** GitHub resolves a relative path in an
 issue body against the **default branch**, and `PRD-001` is still on `docs/prd-001-dataset-ingestion`
 in an open pull request. Every link to
