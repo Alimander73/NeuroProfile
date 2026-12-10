@@ -43,6 +43,11 @@ Outside `docs/`, two directories the factory owns:
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | in-progress | `DS-003` alone |
 
+**`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
+397,328,122 bytes, every checksum verified. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
+is. Reading it against the readers opened `Q-009`, `Q-010` and `Q-011`, so **three open scientific
+questions now block the first pipeline** where none blocked ingestion.
+
 `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.
@@ -68,8 +73,9 @@ prerequisite, which contradicted the verdict it claimed to inherit from. The pre
 elsewhere — `Q-001`'s own obligation and `DS-002`'s Decision section — had it right: `DS-004` is
 required *before anything is ingested from COG-BCI*, not before `PRD-001`.
 
-What holds for every dataset, `DS-003` included: nothing is ingested from a dataset without a
-datasheet, and `ADR-0003`'s separate approval to download **has not been given for anything**.
+What holds for every dataset: nothing is ingested from a dataset without a datasheet, and
+`ADR-0003`'s separate approval to download is asked for **one dataset at a time**. It has been
+given **once**, for `DS-003` on 2026-12-10, and for no other.
 
 ## Index of datasheets
 
@@ -85,8 +91,9 @@ is not a candidate, it is a rumour.*
 | [DS-004](science/datasets/DS-004-cog-bci.md) | Zenodo `7413650` **version 4**, the original COG-BCI database, 29 participants, 3 sessions | CC-BY-4.0 | **adopted in direction, second** — the ingestion verdict is **not taken**, and `Q-008` asks about its label |
 
 `DS-004` was written on 2026-12-10 against the Zenodo record, the provider's `COG-BCI_info.pdf` and
-the descriptor paper. **Nothing in this table has been downloaded**: `ADR-0003`'s approval to fetch
-data is a separate decision and it has not been given for any of them.
+the descriptor paper. **Of this table, only `DS-003` has been downloaded** — on 2026-12-10, EEG
+only, by the owner's `ADR-0003` approval. For `DS-001`, `DS-002` and `DS-004` that approval is a
+separate decision and it has not been given.
 
 ## Index of ADRs
 

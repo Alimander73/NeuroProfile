@@ -34,12 +34,13 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
+TESTS = Path(__file__).resolve().parent
 PACKAGE = REPO / "src" / "neuroprofile"
 DATA_LAYER = PACKAGE / "data"
 
 # Modules permitted to reach the network. Story #33 adds `neuroprofile/data/acquire.py`, and
 # nothing else ever should: requirement `RNF-6` says the acquisition command is the only one.
-NETWORK_ALLOWED: frozenset[str] = frozenset()
+NETWORK_ALLOWED: frozenset[str] = frozenset({"neuroprofile/data/acquire.py"})
 
 FILESYSTEM_MODULES = frozenset(
     {
@@ -284,16 +285,77 @@ def test_no_module_reaches_the_network(module: Path) -> None:
 # --- criterion CA-6: the suite runs without any real data ---------------------------------
 
 
-def test_no_real_dataset_is_present_for_the_suite_to_lean_on() -> None:
-    """Criterion `CA-6`, the half that can be asserted from inside the suite.
+def repo_rooted_raw_paths(source: str) -> list[str]:
+    """Paths assembled from `REPO` that lead into `raw`. Criterion `CA-6`'s enforceable half.
 
-    `data/raw/` is gitignored and nothing has been downloaded, so the whole suite runs against
-    fixtures. If this ever fails, a test has started depending on a local copy of a dataset — the
-    thing that makes a suite pass on one machine and nowhere else.
+    Precise on purpose. A scan for the literal string flags a docstring that merely *mentions* the
+    directory, and `test_docs_contract.py` and `test_guard_paths.py` both name it legitimately —
+    one tests the checker that keeps it out of commits, the other tests the guard that refuses to
+    delete it. What is dangerous is a path **built from the repository root**, and that is a shape.
     """
-    raw = REPO / "data" / "raw"
-    present = sorted(p.name for p in raw.iterdir()) if raw.is_dir() else []
-    assert present == [], (
-        f"data/raw/ holds {present}. No test may read it: ADR-0003 keeps the bytes out of Git, "
-        "and a suite that leans on a local copy is not reproducible."
+    found: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.BinOp) or not isinstance(node.op, ast.Div):
+            continue
+        segments: list[str] = []
+        current: ast.expr = node
+        while isinstance(current, ast.BinOp) and isinstance(current.op, ast.Div):
+            right = current.right
+            if isinstance(right, ast.Constant) and isinstance(right.value, str):
+                segments.append(right.value)
+            current = current.left
+        if not (isinstance(current, ast.Name) and current.id == "REPO"):
+            continue
+        joined = "/".join(reversed(segments))
+        if "raw" in joined.split("/"):
+            found.append(f"line {node.lineno}: REPO / {joined}")
+    return found
+
+
+def test_a_repo_rooted_raw_path_is_detected() -> None:
+    assert repo_rooted_raw_paths('x = REPO / "data" / "raw" / "DS-003"')
+
+
+def test_the_same_path_under_tmp_path_is_not() -> None:
+    """Every fixture in this suite builds its own tree, and that is the correct way."""
+    assert repo_rooted_raw_paths('x = tmp_path / "data" / "raw" / "DS-003"') == []
+
+
+def test_another_repo_rooted_path_is_not() -> None:
+    assert repo_rooted_raw_paths('x = REPO / "data" / "manifests" / "_template.yaml"') == []
+
+
+def test_merely_naming_the_directory_in_prose_is_not() -> None:
+    assert repo_rooted_raw_paths('"""data/raw/ is gitignored."""') == []
+
+
+def test_no_test_builds_a_path_into_the_repositorys_own_raw_data() -> None:
+    """Criterion `CA-6`, after the check that could not survive its own success.
+
+    Until 2026-12-10 this asserted that `data/raw/` was **empty**. That was a usable proxy while
+    nothing had been downloaded, and story `#33` made it wrong within the hour: the owner approved
+    the download, `DS-003` arrived, and the assertion failed on the one machine where the project
+    was working exactly as designed. **A check whose repair is "delete the dataset" is checking the
+    wrong thing.**
+
+    `CA-6` is about no test *leaning on* a local copy — the thing that makes a suite pass on one
+    machine and nowhere else. So that is what is asserted now, and the dataset is allowed to exist.
+    """
+    offenders: list[str] = []
+    for path in sorted(TESTS.glob("test_*.py")):
+        hits = repo_rooted_raw_paths(path.read_text(encoding="utf-8"))
+        offenders.extend(f"{relative(path)}, {hit}" for hit in hits)
+    assert offenders == [], (
+        "these tests build a path into the repository's own raw data:\n  "
+        + "\n  ".join(offenders)
+        + "\nA suite that leans on a local copy is not reproducible. Build a tree in tmp_path."
+    )
+
+
+def test_the_raw_directory_is_kept_out_of_git() -> None:
+    """`ADR-0003` point 2, asserted rather than trusted: the bytes never enter the repository."""
+    ignored = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "data" + "/raw/" in ignored, (
+        "data/raw/ is not in .gitignore. ADR-0003: EEG data never enters Git, and what is "
+        "versioned is the manifest with its sha256."
     )
