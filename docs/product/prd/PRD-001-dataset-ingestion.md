@@ -1,6 +1,6 @@
 ---
 id: PRD-001
-status: draft
+status: ready
 priority: high
 depends_on: []
 epic: null
@@ -173,10 +173,12 @@ proxy. `RF-9` exists so that the proxy travels with that fact attached.
 ## 8. Open questions
 
 **None of them blocks implementation.** Every scientific question this PRD depends on is closed, so
-by [workflow](../../process/workflow.md) step 3 the condition for `status: ready` is met — and that
-move is the owner's word, not an agent's, which is why this document is `draft`.
+the condition in [workflow](../../process/workflow.md) step 3 was met, and **the owner moved this
+PRD to `status: ready` on 2026-12-10.** What follows is step 4: an epic, and the stories sliced from
+it.
 
-Two choices remain, both small, both the owner's, and neither one a reason to wait:
+Two choices remain, both small, both the owner's, and neither one a reason to wait — they are
+preconditions of the **first story**, not of this PRD:
 
 1. **Which modalities are fetched.** The dataset is one 1.92 GB release containing EEG, ECG and
    pupillometry. *Recommendation: fetch all of it and parse only EEG.* The bytes are cheap at this
@@ -197,3 +199,4 @@ what the dataset contains would make the first number this project produces a nu
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-10 | Created, `draft` | Written from §8 of the specification after `Q-002` closed and the owner scoped this PRD to `DS-003` alone (2026-12-09). The owner chose `PRD-001` over `DS-004` on 2026-12-10 |
+| 2026-12-10 | `draft` → `ready` | The owner's decision, per `workflow.md` step 3. No blocking scientific question remains: `Q-001`, `Q-002` and `Q-003` are closed, and `Q-007` does not reach a layer that rejects nothing |

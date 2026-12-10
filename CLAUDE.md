@@ -81,11 +81,13 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-`PRD-001` (dataset ingestion) **exists**, written 2026-12-10 from §8 of the specification: scope
-`DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. It is `draft` for one reason
-— no scientific question blocks it, and `workflow.md` step 3 gives `ready` to the owner. `DS-004`
-gates ingestion from COG-BCI, a later PRD, not this one.
+`PRD-001` (dataset ingestion) is **`ready`**, written and accepted 2026-12-10 from §8 of the
+specification: scope `DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. Its
+scope ends where `Q-007` begins — this layer **rejects nothing**, and that is the condition under
+which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
+one.
 
-Next: the owner moves `PRD-001` to `ready`, its epic and stories are opened, and the download of
-`DS-003` is approved under ADR-0003 — three separate owner decisions, none of them taken. Then the
-first pipeline. The first agent arrives with one of those tasks, not before.
+Next: `workflow.md` step 4 — the epic, then the stories sliced from it. Two owner decisions are
+still untaken: the `ADR-0003` approval to download `DS-003`, which `ready` does **not** grant, and
+with it which modalities are fetched. Then the first pipeline. The first agent arrives with one of
+those tasks, not before.
