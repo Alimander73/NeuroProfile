@@ -203,3 +203,4 @@ what the dataset contains would make the first number this project produces a nu
 | 2026-12-10 | `draft` → `ready` | The owner's decision, per `workflow.md` step 3. No blocking scientific question remains: `Q-001`, `Q-002` and `Q-003` are closed, and `Q-007` does not reach a layer that rejects nothing |
 | 2026-12-10 | Epic `#26` opened and linked; seven stories `#27`–`#33` | `workflow.md` steps 4 and 5. Each story cites the `RF` and the criteria it covers; `#33` carries `blocked` because criterion `CA-7` is the owner's |
 | 2026-12-10 | `ready` → `in-progress` | Story `#27` implemented: `src/neuroprofile/data/manifests.py`, requirements `RF-1` to `RF-3`, criteria `CA-5` and `CA-6`. `workflow.md`'s state after step 6 begins |
+| 2026-12-10 | Story `#28` implemented | `src/neuroprofile/data/checksums.py`, requirement `RF-5` and `RNF-5`, criteria `CA-1` and `CA-2`. The size is checked before the digest, so a file that cannot match is not read |

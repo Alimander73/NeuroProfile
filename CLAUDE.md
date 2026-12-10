@@ -71,8 +71,9 @@ all of it.
 
 The factory has its guard, its budget declaration and its ledger (`factory/`, `.claude/hooks/`,
 `ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12: an agent is created when
-its first real task arrives. `src/neuroprofile/data/` now exists (story `#27`: the manifest
-loader). Still absent: checksums, dataset readers, models, web.
+its first real task arrives. `src/neuroprofile/data/` now exists: the manifest loader (`#27`) and
+verification (`#28`, `python -m neuroprofile.data.checksums`). Still absent: dataset readers, the
+registry, acquisition, models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, which needs `DS-004` written; `DS-001` third
