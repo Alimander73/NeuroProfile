@@ -5,10 +5,6 @@ either, and no model work starts on top of one.
 
 Identifiers are never reused and never renumbered. **Next free identifier: `Q-012`.**
 
-`Q-008` is missing from this file on purpose: it is being opened in parallel by the `DS-004`
-review, and that work claimed the number first. See *Two sessions, one identifier* in the logbook
-entry of 2026-12-10 for why the gap exists and why these three moved up rather than it.
-
 Each question states what would settle it, because a question with no answerable test is an
 opinion.
 
@@ -52,6 +48,11 @@ approval to **download** has not been given for anything.
 such"*, which contradicted the verdict table above: `PRD-001` ingests `DS-003` **alone**, so nothing
 it does touches COG-BCI. The blockquote two paragraphs up had the condition right all along —
 *before anything is ingested from it* — and this summary of it drifted.
+
+*Overtaken 2026-12-10, and left standing as the record of what was true at closure.* Both of the
+conditions in that paragraph have since been met, in the other order: `DS-004` was written on
+2026-12-10, and the `ADR-0003` approval was given the same day — **for `DS-003` alone**, EEG only.
+For `DS-001`, `DS-002` and `DS-004` it still has not been given.
 
 **What is still true of the §6 gap:** `DS-001`'s Methods were not read and cannot be by any
 available route. That is the one remaining gap, it is recorded in its sheet, and it is why that
@@ -189,6 +190,14 @@ already tracks elsewhere:
 
 Until one of them lands, **a claim phrased in terms of the construct is unavailable**, exactly as a
 perceived-load claim was unavailable before.
+
+**Updated 2026-12-10.** Route 1's prerequisite is met: [`DS-004`](datasets/DS-004-cog-bci.md) is
+written, so the table row above that reads *"No sheet exists"* records what was true on 2026-12-09
+and not what is true now. **The route is open and it is not walked**: reading the record turned the
+RSME from a label waiting for a datasheet into a decision with three parts — what kind of quantity
+it is, what granularity it has, and what it drifts with. That decision is the owner's and is asked
+as `Q-008` below. **A claim phrased in terms of the construct is still unavailable**, and this
+closure is unchanged by the new sheet.
 
 ### What this does to `C-3`, which is the consequence nobody would look for
 
@@ -371,6 +380,47 @@ correlates with condition will produce a classifier that detects the rejection, 
 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
+
+## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
+
+**Status:** open · **opened 2026-12-10** by [`DS-004`](datasets/DS-004-cog-bci.md) · blocks any
+claim phrased in terms of the **construct** `Q-002` named
+
+`Q-002` named two routes to a documented label for *cognitive load relative to the individual's own
+capacity*, and made the first of them — COG-BCI's **Rating Scale Mental Effort** — conditional on a
+datasheet existing. It exists. So the question that was blocked is now askable, and writing the
+sheet turned up three reasons why it is a decision and not a formality. Each of them is read from
+the record or the descriptor, and each is in `DS-004` with its citation:
+
+1. **It is an absolute self-rating of invested effort**, a 150 mm line from *"0 = absolutely no
+   effort"* to *"130 = extreme effort"*, administered after each task presentation. **Nothing in
+   the instrument normalises it to the rater's own capacity.** So it is a label for *perceived
+   effort*; whether a per-participant normalisation turns it into a label for *load relative to
+   capacity*, or merely into a differently-scaled self-report, is a question about the hypothesis.
+2. **Its granularity is one value per task presentation** — one number for five to ten minutes of
+   EEG. An epoch-level model broadcasts that rating across hundreds of dependent epochs, so the
+   number of independent labelled units is the number of **blocks**. Whether the unit of analysis
+   is the epoch or the block, and what may then be reported, is methodology.
+3. **It drifts across sessions at constant difficulty** — MATB-II session `F(2,104) = 17.15,
+   p < 0.005`; N-back session `F(2,104) = 3.52, p < 0.05` — while the descriptor's own prose says
+   it does not. So a model fitted on RSME pooled over sessions may be fitting the session.
+
+**What would settle it:** the owner's decision, recorded here, naming
+
+- whether the `RSME` is adopted as **the construct's label** or only as a **covariate**;
+- the normalisation, if any, applied per participant, and the reason for it;
+- the **unit of analysis** — with a rule beside `C-1` and `C-2` in
+  [`validation-protocol.md`](validation-protocol.md) that a block-level label is never reported as
+  if it had epoch-level support;
+
+and, before any of it can be implemented, two facts that **cannot be read without the `ADR-0003`
+download approval**: how `RSME.txt` joins to a participant, a session and a task, and how many
+ratings there are per session. The provider describes that file in five words — *"a table in .txt
+format"* — and the descriptor never mentions it at all.
+
+**What this question does not ask.** Whether COG-BCI is ingested, and which of its four tasks are
+used, are separate decisions and also the owner's; `DS-004`'s Decision section lists them. This
+question is about the label alone, which is the part `Q-002` left open by name.
 
 ## Q-009 — What is one trial in `DS-003`?
 

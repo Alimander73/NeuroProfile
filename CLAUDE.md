@@ -80,7 +80,7 @@ claim (`#31`, seven bands and a baseline, never eight), and the registry derived
 command, the only one that may reach the network (`#33`). Still absent: models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
-(`DS-003` first and alone; original COG-BCI second, which needs `DS-004` written; `DS-001` third
+(`DS-003` first and alone; original COG-BCI second, its `DS-004` written 2026-12-10; `DS-001` third
 and conditional), the split policy is accepted, and the label is decided in two levels — the
 **construct** is cognitive load relative to the individual's own capacity, the **first pipeline's
 label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never experienced load. A

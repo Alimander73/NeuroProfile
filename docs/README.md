@@ -64,16 +64,36 @@ never experienced load. A result on one label is never evidence about the other.
 
 **`PRD-001`'s scope is `DS-003` alone**, decided by the owner on 2026-12-09 and already implied by
 `Q-001`'s verdict table — *"PRD-001 ingests this one, alone"*. So **`DS-004` is not a prerequisite
-of `PRD-001`**: it gates ingestion from the original COG-BCI release, which belongs to a later PRD,
-and it does not exist yet.
+of `PRD-001`**: it gates ingestion from the original COG-BCI release, which belongs to a later PRD.
+**It was written on 2026-12-10** — see the index below — which changes nothing inside `PRD-001`:
+writing a datasheet ingests nothing, downloads nothing and approves nothing.
 
 *Corrected 2026-12-09.* This paragraph used to say that `PRD-001` inherited `DS-004` as a
 prerequisite, which contradicted the verdict it claimed to inherit from. The precise statements
 elsewhere — `Q-001`'s own obligation and `DS-002`'s Decision section — had it right: `DS-004` is
 required *before anything is ingested from COG-BCI*, not before `PRD-001`.
 
-What holds for every dataset, `DS-003` included: nothing is ingested from a dataset without a
-datasheet, and `ADR-0003`'s separate approval to download **has not been given for anything**.
+What holds for every dataset: nothing is ingested from a dataset without a datasheet, and
+`ADR-0003`'s separate approval to download is asked for **one dataset at a time**. It has been
+given **once**, for `DS-003` on 2026-12-10, and for no other.
+
+## Index of datasheets
+
+One datasheet per dataset considered, in [`science/datasets/`](science/datasets/). `ADR-0003`
+point 5 makes the sheet a precondition for entering a dataset at all: *a dataset with no datasheet
+is not a candidate, it is a rumour.*
+
+| ID | Dataset, as the provider publishes it | Licence | Where `Q-001` left it |
+|---|---|---|---|
+| [DS-001](science/datasets/DS-001-cognitive-overload-and-rest.md) | OpenNeuro `ds008302`, cognitive overload and rest, 124 participants | CC0 | **IN, conditionally** — third, and not ingested while its staircase rule is unreadable |
+| [DS-002](science/datasets/DS-002-neuroergonomic-2021.md) | NEMAR `nm000206`, a MOABB **derivative** of COG-BCI, 15 participants | CC-BY-SA-4.0 | **OUT** — a fraction of its own source |
+| [DS-003](science/datasets/DS-003-arithmetic-8-level.md) | OpenNeuro `ds007262` v1.1.0, 8-level arithmetic, 18 of 20 participants | CC0 | **IN, and first** — the one `PRD-001` ingests, alone |
+| [DS-004](science/datasets/DS-004-cog-bci.md) | Zenodo `7413650` **version 4**, the original COG-BCI database, 29 participants, 3 sessions | CC-BY-4.0 | **adopted in direction, second** — the ingestion verdict is **not taken**, and `Q-008` asks about its label |
+
+`DS-004` was written on 2026-12-10 against the Zenodo record, the provider's `COG-BCI_info.pdf` and
+the descriptor paper. **Of this table, only `DS-003` has been downloaded** — on 2026-12-10, EEG
+only, by the owner's `ADR-0003` approval. For `DS-001`, `DS-002` and `DS-004` that approval is a
+separate decision and it has not been given.
 
 ## Index of ADRs
 
