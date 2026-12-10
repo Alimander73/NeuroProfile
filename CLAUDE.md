@@ -74,7 +74,8 @@ The factory has its guard, its budget declaration and its ledger (`factory/`, `.
 its first real task arrives. `src/neuroprofile/data/` now exists: the manifest loader (`#27`) and
 verification (`#28`, `python -m neuroprofile.data.checksums`), a strict BIDS table reader and the
 participant set that honours `analysis_included` (`#29`), and sessions, channels and recordings
-read from the BIDS layout (`#30`). Still absent: events and the label, the registry, acquisition,
+read from the BIDS layout (`#30`), and the events table with the label carrying what it may not
+claim (`#31`, seven bands and a baseline, never eight). Still absent: the registry, acquisition,
 models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
