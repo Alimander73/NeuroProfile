@@ -50,7 +50,13 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
 from neuroprofile.data.checksums import Report, default_root, verify
-from neuroprofile.data.manifests import Manifest, ManifestError, datasheet_problems, load_manifest
+from neuroprofile.data.manifests import (
+    Manifest,
+    ManifestError,
+    citation_problems,
+    datasheet_problems,
+    load_manifest,
+)
 
 __all__ = [
     "MANIFEST_DIRECTORY",
@@ -127,6 +133,11 @@ class Entry:
         return None if self.manifest is None else self.manifest.source.version
 
     @property
+    def doi(self) -> str | None:
+        """The citable version identifier, or `None` where the provider mints none."""
+        return None if self.manifest is None else self.manifest.source.doi
+
+    @property
     def datasheet(self) -> PurePosixPath | None:
         return None if self.manifest is None else self.manifest.datasheet
 
@@ -148,8 +159,9 @@ class Entry:
         if self.manifest is None:
             return f"{self.id}: unreadable manifest, {len(self.problems)} problem(s)"
         found = f"{self.files_found}/{self.files_declared} file(s)"
+        cited = self.doi if self.doi is not None else "no DOI"
         return (
-            f"{self.id} {self.version} [{self.licence}] "
+            f"{self.id} {self.version} <{cited}> [{self.licence}] "
             f"{self.presence}, {found}, verification {self.verification}"
         )
 
@@ -283,7 +295,7 @@ def _entry(path: Path, repo_root: Path, *, verify_digests: bool, roots: dict[str
     return Entry(
         manifest_path=relative,
         manifest=manifest,
-        problems=tuple(datasheet_problems(manifest, repo_root)),
+        problems=tuple(datasheet_problems(manifest, repo_root) + citation_problems(manifest)),
         presence=presence,
         verification=verification,
         report=report,

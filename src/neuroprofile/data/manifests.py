@@ -48,6 +48,7 @@ __all__ = [
     "ManifestError",
     "Selection",
     "Source",
+    "citation_problems",
     "datasheet_problems",
     "load_manifest",
     "parse_manifest",
@@ -55,10 +56,18 @@ __all__ = [
 
 DATASET_ID: Final = re.compile(r"^DS-\d{3}$")
 SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
+DOI: Final = re.compile(r"^10\.\d{4,9}/\S+$")
+DOI_PREFIXES: Final = (
+    "https://doi.org/",
+    "http://doi.org/",
+    "https://dx.doi.org/",
+    "http://dx.doi.org/",
+    "doi:",
+)
 
 # The shape of `_template.yaml`. A key outside this map, at any level, is a defect.
 SECTIONS: Final[dict[str, frozenset[str]]] = {
-    "source": frozenset({"provider", "url", "version", "retrieved"}),
+    "source": frozenset({"provider", "url", "doi", "version", "retrieved"}),
     "licence": frozenset({"spdx", "terms_url", "terms_read", "redistribution_permitted", "notes"}),
     "selection": frozenset({"reason", "approved_by", "approved", "participants", "sessions"}),
     "integrity": frozenset({"hashed", "tool", "total_bytes"}),
@@ -95,6 +104,7 @@ class Source:
 
     provider: str
     url: str
+    doi: str | None
     version: str
     retrieved: dt.date
 
@@ -170,6 +180,24 @@ def datasheet_problems(manifest: Manifest, repo_root: Path) -> list[str]:
     return [
         f"the datasheet {manifest.datasheet} does not exist under {repo_root.as_posix()}; "
         "ADR-0003 point 5: a dataset is entered only after its datasheet exists"
+    ]
+
+
+def citation_problems(manifest: Manifest) -> list[str]:
+    """Whether this dataset's version can be cited, which is what RF-1's DatasetDOI is for.
+
+    Reported, never raised, and separate from `parse_manifest` for the same reason
+    `datasheet_problems` is: a dataset whose provider mints no DOI is still a valid manifest and
+    still ingestible. What is not acceptable is that nobody notices the version can be named only
+    by a URL that may change.
+    """
+    if manifest.source.doi is not None:
+        return []
+    return [
+        f"{manifest.id} declares no DOI, so its version can be cited only as "
+        f"{manifest.source.url} at version {manifest.source.version!r}. ADR-0003 lists a "
+        "withdrawn or re-released dataset as a risk it does not settle, and names a provider "
+        "snapshot identifier as the mitigation it leaves open"
     ]
 
 
@@ -341,6 +369,7 @@ def _source(document: dict[str, Any], problems: list[str]) -> Source | None:
         return None
     provider = _text(block, "provider", problems, where="source")
     url = _text(block, "url", problems, where="source")
+    doi = _doi(block, problems)
     version = _text(block, "version", problems, where="source")
     retrieved = _date(block, "retrieved", problems, where="source")
     if None in (provider, url, version) or retrieved is None:
@@ -348,9 +377,46 @@ def _source(document: dict[str, Any], problems: list[str]) -> Source | None:
     return Source(
         provider=_certain(provider),
         url=_certain(url),
+        doi=doi,
         version=_certain(version),
         retrieved=retrieved,
     )
+
+
+def _doi(block: dict[str, Any], problems: list[str]) -> str | None:
+    """`source.doi`: the key is required, an empty value means the provider mints none.
+
+    Accepted as a provider writes it - bare, `doi:`-prefixed, or as a `doi.org` URL - and stored
+    bare, which is the form a citation carries. That is parsing a declared format, not coercing a
+    value: nothing is guessed, and nothing unparseable is repaired.
+    """
+    if "doi" not in block:
+        problems.append(
+            "source.doi: required. ADR-0003 point 1 fixes the shape and RF-1 names a DatasetDOI; "
+            'leave it "" when the provider mints none'
+        )
+        return None
+    value = block["doi"]
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str):
+        problems.append(f"source.doi: expected a string, found {type(value).__name__}")
+        return None
+
+    bare = value.strip()
+    lowered = bare.lower()
+    for prefix in DOI_PREFIXES:
+        if lowered.startswith(prefix):
+            bare = bare[len(prefix) :]
+            break
+    if not DOI.match(bare):
+        problems.append(
+            f"source.doi: {value!r} is not a DOI. A DOI names 10.<registrant>/<suffix>, and an "
+            "identifier that does not resolve is worse than none: it reads as a citable version "
+            'and is not one. Leave it "" if the provider mints none'
+        )
+        return None
+    return bare
 
 
 def _licence(document: dict[str, Any], problems: list[str]) -> Licence | None:

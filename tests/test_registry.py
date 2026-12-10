@@ -47,6 +47,7 @@ def manifest_document(identifier: str, files: list[tuple[str, bytes]]) -> dict[s
         "source": {
             "provider": "OpenNeuro",
             "url": f"https://openneuro.org/datasets/{identifier.lower()}",
+            "doi": f"10.0000/fixture.{identifier.lower()}.v1",
             "version": "v1.1.0",
             "retrieved": dt.date(2026, 12, 10),
         },
@@ -81,11 +82,14 @@ def register(
     on_disk: bool = False,
     datasheet: bool = True,
     corrupt: bool = False,
+    doi: bool = True,
 ) -> Path:
     """Write a manifest, its datasheet, and optionally the bytes it declares."""
     manifests = repo / "data" / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
     document = manifest_document(identifier, files)
+    if not doi:
+        document["source"]["doi"] = ""
     path = manifests / f"{identifier}.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
 
@@ -234,10 +238,29 @@ def test_a_missing_datasheet_is_reported_on_the_entry(tmp_path: Path) -> None:
     assert any("datasheet" in problem for problem in entry.problems)
 
 
+def test_the_doi_is_what_makes_the_version_citable(tmp_path: Path) -> None:
+    """Requirement `RF-1`'s DatasetDOI, which the manifest shape carried no field for until
+    2026-12-10. `source.version` says `v1.1.0`; only the DOI says it citably."""
+    register(tmp_path, "DS-003", [("c.vhdr", b"third")])
+    entry = read_registry(tmp_path)["DS-003"]
+    assert entry.doi == "10.0000/fixture.ds-003.v1"
+    assert entry.problems == ()
+
+
+def test_a_dataset_with_no_doi_is_registered_and_reported(tmp_path: Path) -> None:
+    """Reported, not refused: a provider that mints no DOI is not a reason to refuse a dataset."""
+    register(tmp_path, "DS-003", [("c.vhdr", b"third")], doi=False)
+    entry = read_registry(tmp_path)["DS-003"]
+    assert entry.is_readable
+    assert entry.doi is None
+    assert any("declares no DOI" in problem for problem in entry.problems)
+    assert "no DOI" in entry.line()
+
+
 def test_the_line_says_what_is_known_without_rounding_it_up(tmp_path: Path) -> None:
     register(tmp_path, "DS-003", [("c.vhdr", b"third")])
     line = read_registry(tmp_path)["DS-003"].line()
-    assert "DS-003 v1.1.0 [CC0-1.0]" in line
+    assert "DS-003 v1.1.0 <10.0000/fixture.ds-003.v1> [CC0-1.0]" in line
     assert "absent" in line
     assert "0/1 file(s)" in line
     assert "verification not checked" in line
