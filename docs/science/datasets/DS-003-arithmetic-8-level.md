@@ -307,7 +307,7 @@ compared.
 | 20 recorded, 18 released, `sub-002` and `sub-017` excluded and still in the table | `participants.tsv` has 20 rows, `analysis_included` is `true`/`false` lowercase, and the two excluded have **no data directories at all** |
 | 250 Hz | `SamplingFrequency: 250.0`, identical in all 18 |
 | 19 EEG channels, not 24 | `channels.tsv` holds **24 rows typed EEG × 19, ECG × 1, MISC × 4**. The EEG names are the 10-20 set `Fp1 … O2`; the other five are `D1`–`D5`. **The 24 and the 19 are the same recording counted two ways**, and `_eeg.json` says so itself: `EEGChannelCount: 19`, `ECGChannelCount: 1`, `MISCChannelCount: 4` |
-| Seven Q-value bands, ten questions each, not eight | Exactly seven, exactly ten each, in all 18. The ranges are `0.6-1.5`, `1.5-2.4`, `2.4-3.3`, `3.3-4.2`, `4.2-5.1`, `5.1-6.0`, `6.0-6.9` |
+| Seven Q-value bands, ten questions each, not eight | Exactly seven, exactly ten each, in all 18. The ranges are `0.6-1.5`, `1.5-2.4`, `2.4-3.3`, `3.3-4.2`, `4.2-5.1`, `5.1-6.0`, `6.0-6.9`. **But one of each ten is a tutorial item** — see `Q-010` below |
 | One session per participant | No `ses-` directory; the session level is absent, as BIDS allows |
 | Dropouts annotated in a `UoHDataOffsetStream` | Confirmed. `marker_stream` carries it on `trial_type: dropped_samples` rows — **18,543 samples across the cohort**, from 236 (`sub-001`) to 2,897 (`sub-008`) |
 
@@ -320,10 +320,19 @@ carries a baseline block at all is now **`Q-011`**.
 
 ### Not in the data at all
 
-**`EEGReference` is absent from every `_eeg.json`.** This datasheet's linked-ear reference comes
-from the publication, not from the dataset, and a reader cannot recover it from the files. Recorded
-rather than removed, because the claim may well be right — it is its *provenance* that was wrong
-here.
+**`EEGReference` is absent from every `_eeg.json`** — and the reference is *not* missing from the
+dataset.
+
+*Corrected 2026-12-10, same day.* This paragraph first said the linked-ear reference came "from the
+publication, not from the dataset, and a reader cannot recover it from the files". **All three
+clauses were wrong.** `README.md` at the dataset root states it: *"Ag/AgCl electrodes with
+linked-ear reference, 250 Hz"*, and it lists the 19 channel names there too.
+
+The defect was the inference, not the measurement: the check looked in `_eeg.json`, found nothing,
+and concluded about *the dataset*. What is true is narrower and still worth knowing — **the
+reference is documented in prose and not in the machine-readable sidecar**, so `read_recordings`
+returns `None` for it and no reader can pick it up without a human reading `README.md`. That is a
+gap in the dataset's BIDS metadata, not a gap in the dataset.
 
 ### Found, and not previously recorded
 
@@ -335,8 +344,83 @@ here.
   both ways. The label lives in `difficulty_range`. This is a worse trap than the eight-levels one,
   because 14 classes look deliberate.
 - **Seven of the 70 questions per participant are tutorial items** (`istutorial = true`, 63
-  `false`), the same split in all 18. Against a binding constraint of *ten per band*, whether they
-  count is **`Q-010`**.
+  `false`), the same split in all 18 — and measured 2026-12-10, they are **one per band**, so the
+  ten per band are **nine real questions and one tutorial**. Against a binding constraint of *ten
+  per band*, whether they count is **`Q-010`**; if they do not, this dataset's constraint is **nine
+  per band and 63 trials per participant**, not ten and 70.
 - `participants.tsv` carries an undocumented **`data_quality_overall`** column, `pass` for the 18
   released and `fail` for the two excluded.
 - The data contains a typo this project should not silently correct: `started_tutorial_artihmetic`.
+
+---
+
+## The events table, measured in full, 2026-12-10
+
+Added after the first walk, from the dataset's own `task-arithmetic_events.json` and `README.md` —
+both of which were on disk and neither of which had been read when `Q-009`, `Q-010` and `Q-011` were
+opened. **Two of the three are answered by the dataset itself.** They are left open regardless,
+because closing a scientific question is the owner's.
+
+### The two rows of one question: stimulus, then response
+
+The BIDS column dictionary describes the dotted `trial_type` as *"Arithmetic trial with
+difficulty_range=…"* and the underscored one only as *"Task marker"*. The arithmetic closes what the
+prose leaves vague:
+
+| Measured | Result |
+| --- | --- |
+| `onset(underscored) + response_time == onset(dotted)` | **1,260 pairs, largest disagreement 0.000000000 s, zero failures** |
+| Does the band of the pair agree? | **0 mismatches in 1,260 pairs** |
+
+So the **underscored row is when the question appeared** and the **dotted row is when the
+participant answered** — `response_time` later, to the full printed precision, in every pair of
+every participant. The dotted row carries `difficulty_range`, `outcome`, `response_accuracy`,
+`istutorial` and a nominal `duration` of 6 s; the underscored row carries `response_time` and
+nothing else.
+
+**The consequence is a trap, and it is the expensive kind.** The row that carries the label is *not*
+the row an epoch should be anchored to. A 6-second window from the dotted row's onset begins at the
+moment the answer was given, so it covers the period *after* the arithmetic rather than during it —
+and nothing looks wrong: the label is present, the duration is 6 s, a number comes out. `Q-009` is
+where the anchoring rule gets decided.
+
+### The tutorial items: one per band
+
+| Per band | `sub-001` | `sub-003` | `sub-008` |
+| --- | --- | --- | --- |
+| total | 10 | 10 | 10 |
+| `istutorial = true` | 1 | 1 | 1 |
+| **real questions** | **9** | **9** | **9** |
+
+The README's *"70 questions, 10 at each difficulty level"* **counts the tutorial item**. They sit
+inside the block bracketed by `started_tutorial_artihmetic` and `finished_tutorial_arithmetic`, so
+the dataset separates them itself. `Q-010` decides whether they count.
+
+### The baseline: in the protocol, not in the data
+
+`README.md`: *"Baseline for 60 seconds and then 70 questions, 10 at each difficulty level presented
+for 6 seconds each."* So the 60-second rest block **exists**. It is not labelled anywhere — not as a
+`difficulty_range` value, and not as a `trial_type` level in the sidecar's own list.
+
+It falls between `started_tutorial_artihmetic` and the first tutorial item, and that interval is
+**not 60 seconds**: measured across the 18 it runs from **67.1 s** (`sub-012`) to **96.9 s**
+(`sub-013`). So 60 seconds of baseline are in there and **the file does not say from where**.
+Selecting it would mean choosing the window oneself. `Q-011` is where that gets decided, and it is
+the one of the three that probably needs the authors or the conversion code.
+
+### Two anomalies worth naming
+
+- **`sub-006` and `sub-008` carry a second `started_arithmetic`**, after their
+  `finished_arithmetic` and with no trials following it (818.3 s and 1535.6 s). That is the 145th
+  row those two have and the other 16 do not.
+- **`sub-008` is an outlier on two axes at once**: 1,331 s of task against `sub-001`'s 538, and
+  2,897 dropped samples against 236. `data_quality_overall` says `pass` for all 18, so **the
+  dataset's own QC column will not filter anything** — whatever `Q-007` decides has to decide it
+  alone.
+
+### Where these came from
+
+`task-arithmetic_events.json` and `README.md`, at the dataset root, versioned in the manifest and on
+disk since the download. **Nobody had read either when the three questions were opened** — the walk
+went straight to the TSVs through the readers. A dataset's own column dictionary is the first thing
+to read and it was the last.
