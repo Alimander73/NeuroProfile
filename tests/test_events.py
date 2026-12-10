@@ -138,7 +138,7 @@ def test_an_n_a_difficulty_is_neither_a_band_nor_the_baseline(tmp_path: Path) ->
     assert "it is not the baseline either" in problem
     assert "n/a on 1 of 2 trial(s)" in problem, "the count is what tells a reader it is structural"
     assert "['band-1']" in problem, "and the values that are present say what shape it really has"
-    assert "Q-008" in problem
+    assert "Q-009" in problem
 
 
 def test_the_declared_shape_is_a_parameter_and_not_a_constant(tmp_path: Path) -> None:

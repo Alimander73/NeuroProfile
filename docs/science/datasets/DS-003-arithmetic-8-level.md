@@ -311,12 +311,12 @@ compared.
 | One session per participant | No `ses-` directory; the session level is absent, as BIDS allows |
 | Dropouts annotated in a `UoHDataOffsetStream` | Confirmed. `marker_stream` carries it on `trial_type: dropped_samples` rows — **18,543 samples across the cohort**, from 236 (`sub-001`) to 2,897 (`sub-008`) |
 
-### Contradicted, and left to `Q-010`
+### Contradicted, and left to `Q-011`
 
 **This datasheet says `baseline` is the eighth value of `difficulty_range`. It is not.** No events
 file of any of the 18 participants carries that value; the seven bands are the only values present.
 The seven-plus-baseline reading of the *8-level* name loses its basis, and whether this release
-carries a baseline block at all is now **`Q-010`**.
+carries a baseline block at all is now **`Q-011`**.
 
 ### Not in the data at all
 
@@ -330,13 +330,13 @@ here.
 - **The events table holds two rows per question**, one dotted (`0.6-1.5`, carrying the label, the
   `outcome` and the `response_time`) and one underscored (`0_6_1_5`, carrying none), plus four
   session markers. So `difficulty_range` is `n/a` on **74 of 144** non-annotation rows, uniformly
-  in all 18. What each row marks is **`Q-008`**, and until it is answered an epoch cannot be cut.
+  in all 18. What each row marks is **`Q-009`**, and until it is answered an epoch cannot be cut.
 - **Grouping by `trial_type` yields 14 apparent classes, not seven**, because every band is spelled
   both ways. The label lives in `difficulty_range`. This is a worse trap than the eight-levels one,
   because 14 classes look deliberate.
 - **Seven of the 70 questions per participant are tutorial items** (`istutorial = true`, 63
   `false`), the same split in all 18. Against a binding constraint of *ten per band*, whether they
-  count is **`Q-009`**.
+  count is **`Q-010`**.
 - `participants.tsv` carries an undocumented **`data_quality_overall`** column, `pass` for the 18
   released and `fail` for the two excluded.
 - The data contains a typo this project should not silently correct: `started_tutorial_artihmetic`.

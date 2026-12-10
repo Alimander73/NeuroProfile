@@ -97,11 +97,11 @@ Its epic is `#26`, seven stories `#27`–`#33`, **all seven done**. The owner ap
 `ADR-0003` download on 2026-12-10 — **`DS-003` is on disk, EEG only**, 135 files, 397,328,122
 bytes, every checksum verified, and the manifest is versioned while the bytes are not.
 
-Reading the real copy with the readers built against fixtures opened **`Q-008`, `Q-009` and
-`Q-010`**: the events table holds two rows per question so `difficulty_range` is `n/a` on half of
+Reading the real copy with the readers built against fixtures opened **`Q-009`, `Q-010` and
+`Q-011`**: the events table holds two rows per question so `difficulty_range` is `n/a` on half of
 them, seven of the 70 questions per participant are tutorial items, and **the `baseline` value the
 datasheet promised does not exist**. Three of its claims were confirmed exactly — 18 and not 20,
-250 Hz, and 19 EEG channels of 24 total. Nothing downstream of `Q-008`–`Q-010` is settled.
+250 Hz, and 19 EEG channels of 24 total. Nothing downstream of `Q-009`–`Q-011` is settled.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those six stories
 were done in a supervised session and **no agent was created**: `agents.md` requires a definition

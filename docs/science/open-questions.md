@@ -3,7 +3,11 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-011`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-012`.**
+
+`Q-008` is missing from this file on purpose: it is being opened in parallel by the `DS-004`
+review, and that work claimed the number first. See *Two sessions, one identifier* in the logbook
+entry of 2026-12-10 for why the gap exists and why these three moved up rather than it.
 
 Each question states what would settle it, because a question with no answerable test is an
 opinion.
@@ -368,7 +372,7 @@ correlates with condition will produce a classifier that detects the rejection, 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
 
-## Q-008 — What is one trial in `DS-003`?
+## Q-009 — What is one trial in `DS-003`?
 
 **Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
 
@@ -392,7 +396,7 @@ what each of the two rows is — stimulus onset and response, or marker-in and m
 one an epoch is anchored to. Failing that, a decision by the owner, written down, that a pipeline
 uses the labelled row and why.
 
-## Q-009 — Are the seven tutorial items part of what a model sees?
+## Q-010 — Are the seven tutorial items part of what a model sees?
 
 **Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
 
@@ -410,7 +414,7 @@ a number is reported.
 recorded in the preprocessing PRD — with the per-band count after the decision stated beside any
 result.
 
-## Q-010 — Does `DS-003` carry a baseline condition, and where?
+## Q-011 — Does `DS-003` carry a baseline condition, and where?
 
 **Status:** open · opened 2026-12-10 from the real copy · corrects a datasheet claim
 

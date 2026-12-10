@@ -45,7 +45,7 @@ Outside `docs/`, two directories the factory owns:
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
-is. Reading it against the readers opened `Q-008`, `Q-009` and `Q-010`, so **three open scientific
+is. Reading it against the readers opened `Q-009`, `Q-010` and `Q-011`, so **three open scientific
 questions now block the first pipeline** where none blocked ingestion.
 
 `Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
