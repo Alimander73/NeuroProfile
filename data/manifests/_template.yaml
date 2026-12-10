@@ -8,6 +8,7 @@ datasheet: docs/science/datasets/DS-NNN-slug.md
 source:
   provider: NEMAR | OpenNeuro | other
   url: https://...              # the dataset landing page
+  doi: ""                       # 10.<registrant>/<suffix>; "" if the provider mints none
   version: ""                   # the exact version or revision used
   retrieved: YYYY-MM-DD         # when these bytes were fetched
 

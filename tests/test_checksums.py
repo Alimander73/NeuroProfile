@@ -63,6 +63,7 @@ def manifest_for(files: dict[str, bytes]) -> Any:
         "source": {
             "provider": "OpenNeuro",
             "url": "https://openneuro.org/datasets/ds007262",
+            "doi": "10.0000/fixture.ds-003.v1",
             "version": "v1.1.0",
             "retrieved": dt.date(2026, 12, 10),
         },
@@ -113,6 +114,7 @@ def dataset(tmp_path: Path) -> tuple[Path, Any, Path]:
                 "source": {
                     "provider": manifest.source.provider,
                     "url": manifest.source.url,
+                    "doi": manifest.source.doi or "",
                     "version": manifest.source.version,
                     "retrieved": manifest.source.retrieved,
                 },

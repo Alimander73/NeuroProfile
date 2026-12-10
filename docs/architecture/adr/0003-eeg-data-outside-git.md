@@ -2,6 +2,16 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-07
+- **Amended 2026-12-10:** point 1 enumerates what a manifest records and names the source URL, not
+  a DOI. `PRD-001`'s requirement `RF-1` names a `DatasetDOI`, `data/manifests/_template.yaml` had
+  no field for it, and the loader refuses unknown keys — so the two documents would have
+  contradicted each other the moment anyone wrote a real manifest. The owner decided to add the
+  field. **`source.doi` is part of the shape**: the key is required, an empty value means the
+  provider mints none, and a value that is not a DOI is refused rather than stored. This also
+  answers, in part, something this ADR left open under *Bad or to watch* — it names "a provider
+  snapshot identifier" as an unsettled mitigation for a dataset that is withdrawn or re-released,
+  and a DOI is that identifier. It does not recover withdrawn bytes, so that risk is reduced and
+  not closed.
 
 ## Context
 

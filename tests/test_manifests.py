@@ -23,6 +23,7 @@ import yaml
 
 from neuroprofile.data.manifests import (
     ManifestError,
+    citation_problems,
     datasheet_problems,
     load_manifest,
     parse_manifest,
@@ -48,6 +49,7 @@ def document() -> dict[str, Any]:
         "source": {
             "provider": "OpenNeuro",
             "url": "https://openneuro.org/datasets/ds007262",
+            "doi": "10.0000/fixture.ds-003.v1",
             "version": "v1.1.0",
             "retrieved": dt.date(2026, 12, 10),
         },
@@ -376,3 +378,84 @@ def test_a_manifest_naming_a_datasheet_that_exists_reports_nothing(tmp_path: Pat
 def test_the_real_datasheet_is_where_the_manifest_for_ds003_will_name_it() -> None:
     """The path story #33 will write into the real manifest resolves today."""
     assert datasheet_problems(parse(document()), REPO) == []
+
+
+# --- source.doi, added 2026-12-10 when RF-1's DatasetDOI had no field to live in ------------
+
+
+def test_a_doi_is_read_and_stored_bare() -> None:
+    assert parse(document()).source.doi == "10.0000/fixture.ds-003.v1"
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "10.18112/openneuro.ds007262.v1.1.0",
+        "doi:10.18112/openneuro.ds007262.v1.1.0",
+        "https://doi.org/10.18112/openneuro.ds007262.v1.1.0",
+        "http://dx.doi.org/10.18112/openneuro.ds007262.v1.1.0",
+        "  10.18112/openneuro.ds007262.v1.1.0  ",
+    ],
+)
+def test_a_doi_is_accepted_as_a_provider_writes_it(written: str) -> None:
+    """Parsing a declared format, not coercing a value: the four forms all name one identifier.
+
+    This is not in tension with the repository's rule against coercion. Nothing is guessed and
+    nothing unparseable is repaired - an input that is not a DOI in any of these forms is refused
+    below, not rewritten into one.
+    """
+    doc = document()
+    doc["source"]["doi"] = written
+    assert parse(doc).source.doi == "10.18112/openneuro.ds007262.v1.1.0"
+
+
+def test_an_empty_doi_means_the_provider_mints_none() -> None:
+    doc = document()
+    doc["source"]["doi"] = ""
+    assert parse(doc).source.doi is None
+
+
+def test_a_missing_doi_key_is_refused() -> None:
+    """The key is required even when the value is empty, so that nobody forgets to look."""
+    doc = document()
+    del doc["source"]["doi"]
+    with pytest.raises(ManifestError, match="source.doi: required"):
+        parse(doc)
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["10.18112", "openneuro.ds007262", "11.1234/x", "10.12/x", "https://openneuro.org/ds007262"],
+)
+def test_something_that_is_not_a_doi_is_refused(written: str) -> None:
+    """An identifier that does not resolve is worse than none: it reads as a citable version."""
+    doc = document()
+    doc["source"]["doi"] = written
+    with pytest.raises(ManifestError, match="is not a DOI"):
+        parse(doc)
+
+
+def test_a_doi_that_is_not_a_string_is_refused() -> None:
+    doc = document()
+    doc["source"]["doi"] = 10.18112
+    with pytest.raises(ManifestError, match="expected a string"):
+        parse(doc)
+
+
+def test_a_manifest_with_a_doi_has_nothing_to_report_about_citation() -> None:
+    assert citation_problems(parse(document())) == []
+
+
+def test_a_manifest_without_a_doi_reports_what_can_be_cited_instead() -> None:
+    doc = document()
+    doc["source"]["doi"] = ""
+    (problem,) = citation_problems(parse(doc))
+    assert "DS-003 declares no DOI" in problem
+    assert "https://openneuro.org/datasets/ds007262" in problem
+    assert "'v1.1.0'" in problem
+
+
+def test_the_template_still_carries_the_doi_key() -> None:
+    """The template is the shape ADR-0003 point 1 fixes. A field the loader requires and the
+    template omits would make the two disagree the moment anyone copied it."""
+    assert "doi:" in TEMPLATE.read_text(encoding="utf-8")
