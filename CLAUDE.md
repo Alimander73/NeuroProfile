@@ -87,7 +87,12 @@ scope ends where `Q-007` begins — this layer **rejects nothing**, and that is 
 which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
 one.
 
-Next: `workflow.md` step 4 — the epic, then the stories sliced from it. Two owner decisions are
-still untaken: the `ADR-0003` approval to download `DS-003`, which `ready` does **not** grant, and
-with it which modalities are fetched. Then the first pipeline. The first agent arrives with one of
-those tasks, not before.
+Its epic is `#26`, sliced into seven stories `#27`–`#33` (steps 4 and 5, same day). **Start at
+`#27`**; `#27`–`#32` need no decision from anybody and are testable against synthetic BIDS
+fixtures. `#33` (acquisition) is blocked on the one owner decision still untaken: the `ADR-0003`
+approval to download `DS-003`, which `ready` does **not** grant, and with it which modalities are
+fetched.
+
+So the first real task has arrived, and `ADR-0004` point 12 applies: **whoever picks up `#27`
+creates the first agent as part of that work.** `docs/process/agents.md` still marks all seven
+roles `planned`.

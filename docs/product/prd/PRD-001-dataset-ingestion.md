@@ -3,7 +3,7 @@ id: PRD-001
 status: ready
 priority: high
 depends_on: []
-epic: null
+epic: 26
 ---
 
 # PRD-001 — Dataset ingestion: `DS-003` registered, verified and queryable
@@ -174,8 +174,9 @@ proxy. `RF-9` exists so that the proxy travels with that fact attached.
 
 **None of them blocks implementation.** Every scientific question this PRD depends on is closed, so
 the condition in [workflow](../../process/workflow.md) step 3 was met, and **the owner moved this
-PRD to `status: ready` on 2026-12-10.** What follows is step 4: an epic, and the stories sliced from
-it.
+PRD to `status: ready` on 2026-12-10.** Steps 4 and 5 followed the same day: epic `#26`, sliced
+into seven stories `#27`–`#33`. Six of them need no decision from anybody; `#33` is blocked on the
+approval below.
 
 Two choices remain, both small, both the owner's, and neither one a reason to wait — they are
 preconditions of the **first story**, not of this PRD:
@@ -200,3 +201,4 @@ what the dataset contains would make the first number this project produces a nu
 |---|---|---|
 | 2026-12-10 | Created, `draft` | Written from §8 of the specification after `Q-002` closed and the owner scoped this PRD to `DS-003` alone (2026-12-09). The owner chose `PRD-001` over `DS-004` on 2026-12-10 |
 | 2026-12-10 | `draft` → `ready` | The owner's decision, per `workflow.md` step 3. No blocking scientific question remains: `Q-001`, `Q-002` and `Q-003` are closed, and `Q-007` does not reach a layer that rejects nothing |
+| 2026-12-10 | Epic `#26` opened and linked; seven stories `#27`–`#33` | `workflow.md` steps 4 and 5. Each story cites the `RF` and the criteria it covers; `#33` carries `blocked` because criterion `CA-7` is the owner's |

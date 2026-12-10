@@ -47,9 +47,10 @@ Outside `docs/`, two directories the factory owns:
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.
 The owner moved `PRD-001` to `ready` on 2026-12-10, which is
-[`process/workflow.md`](process/workflow.md) step 3 and the owner's alone. Step 4 is next: the epic,
-and the stories sliced from it. **`ready` is not permission to download anything** — `ADR-0003`'s
-approval is a separate decision and has not been given.
+[`process/workflow.md`](process/workflow.md) step 3 and the owner's alone. Steps 4 and 5 followed:
+**epic `#26`, sliced into seven stories `#27`–`#33`**, six of which need no further decision.
+**`ready` is not permission to download anything** — `ADR-0003`'s approval is a separate decision,
+it has not been given, and it is what story `#33` waits on.
 
 What `Q-002` settled, in one line, because a PRD that ingests `DS-003` has to carry it: the
 **construct** this product models is cognitive load relative to the individual's own capacity, and
