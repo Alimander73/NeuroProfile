@@ -45,7 +45,11 @@ Outside `docs/`, two directories the factory owns:
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | draft | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
-397,328,122 bytes, every checksum verified. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
+397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
+choice and applied `PRD-001` §8's first recommendation, so **all modalities are on disk: 209 files,
+900,160,531 bytes**, `eeg/` + `ecg/` + `pupil/`, every checksum verified, and `sourcedata/` still
+deliberately left behind. Nothing reads ECG or pupillometry yet — the readers are unchanged and
+report exactly what they reported before. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
 is. Reading it against the readers opened `Q-009`, `Q-010` and `Q-011`, so **three open scientific
 questions now block the first pipeline** where none blocked ingestion.
 

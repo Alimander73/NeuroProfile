@@ -298,11 +298,52 @@ under the split `C-1` actually requires: **0.269 mean best-balanced accuracy, gr
 
 ---
 
+## On disk, 2026-12-11: all modalities
+
+The owner applied `PRD-001` §8's first recommendation on 2026-12-11, reversing his own choice of the
+day before. Measured, not estimated:
+
+| | Files | Bytes |
+| --- | --- | --- |
+| `sub-*/eeg/` | 108 | 397,315,573 |
+| `sub-*/pupil/` | 36 | 388,987,452 |
+| `sub-*/ecg/` | 36 | 113,844,279 |
+| `sub-*/*_scans.tsv`, root metadata, `.datalad/config` | 29 | 13,227 |
+| **On disk** | **209** | **900,160,531** |
+| `sourcedata/` — **deliberately not fetched** | 19 | 1,162,096,960 |
+| The whole release | 228 | 2,062,257,491 |
+
+Commands: `python -m neuroprofile.data.acquire draft --include '*' --exclude 'sourcedata/*' …` then
+`python -m neuroprofile.data.checksums data/manifests/DS-003-arithmetic-8-level.yaml` →
+*every file matches (209 file(s), 900160531 byte(s) read in 2.49s)*.
+
+**The 74 new files are 36 `ecg/`, 36 `pupil/`, `.datalad/config` and `.gitattributes`.** Nothing was
+removed, and **not one of the 135 files already on disk changed its `sha256`** — so every number
+measured on 2026-12-10, and criterion `CA-8` ticked on them, rests on byte-identical data.
+
+**Nothing here reads ECG or pupillometry.** `recordings.py` has `MODALITY = "eeg"` and only looks
+under `sub-*/eeg/`; session detection requires a `ses-` prefix, so the two new directories are
+invisible to it. Re-run after the download, every reader reports exactly what it reported before:
+18 recordings, 18 participants, no session level, 24 channels of which 19 are EEG, and the `CA-8`
+walk unchanged in every figure. The bytes are present and **unparsed**, which is the state §8 asked
+for: *"fetch all of it and parse only EEG."*
+
+What they are for, when something asks: pupil diameter is a candidate trivial baseline and a
+candidate confound for `Q-004`; ECG is the weakest single modality in the publication's own ordering
+(`Q-006`). Both are open questions, and nothing downstream of them is settled.
+
 ## Measured against the real copy, 2026-12-10
 
 The dataset was downloaded on 2026-12-10 under the owner's `ADR-0003` approval — **EEG only**, no
 `sourcedata/`, no `pupil/`, no `ecg/`: 135 files, 397,328,122 bytes, every `sha256` verified
 (`python -m neuroprofile.data.checksums data/manifests/DS-003-arithmetic-8-level.yaml`).
+
+> *Superseded 2026-12-11, and the sentence above is left as written because it is what was true
+> then.* The owner reversed his own narrower choice and applied `PRD-001` §8's first recommendation:
+> **all modalities are now on disk** — `eeg/`, `ecg/` and `pupil/` — **209 files, 900,160,531
+> bytes**, every `sha256` verified. `sourcedata/` is still **not** fetched (§8's second
+> recommendation, which stands): 19 files, 1,162,096,960 bytes of original `.xdf` streams, a second
+> copy of the same recordings in a format nothing here reads. See the section below.
 
 **Nothing above this line was edited.** What follows is what the files say, so that the two can be
 compared.

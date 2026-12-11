@@ -6,20 +6,25 @@ source:
   url: https://openneuro.org/datasets/ds007262
   doi: doi:10.18112/openneuro.ds007262.v1.1.0
   version: v1.1.0
-  retrieved: 2026-12-10
+  retrieved: 2026-12-11
 licence:
   spdx: CC0-1.0
   terms_url: https://openneuro.org/datasets/ds007262
-  terms_read: 2026-12-10
+  terms_read: 2026-12-11
   redistribution_permitted: true
   notes: ''
 selection:
-  reason: 'EEG only, by the owner''s ADR-0003 approval of 2026-12-10. The eeg/ directory of every participant,
-    the BIDS scans tables and the dataset-level metadata. Deliberately left behind: sourcedata/ (1.16
-    GB of original .xdf streams, a second copy of the same recordings in a format nothing here reads),
-    pupil/ (389 MB) and ecg/ (114 MB), which are a second approval if Q-004 later wants them.'
+  reason: 'All modalities, by the owner''s ADR-0003 approval of 2026-12-11, which overturns his own narrower
+    choice of 2026-12-10 and applies PRD-001 section 8''s first recommendation as written: fetch EEG,
+    ECG and pupillometry, and parse only EEG. The eeg/, ecg/ and pupil/ directories of every participant,
+    the BIDS scans tables and the dataset-level metadata. Still deliberately left behind: sourcedata/
+    (19 files, 1,162,096,960 bytes of original .xdf streams, a second copy of the same recordings in a
+    format nothing here reads) - section 8''s second recommendation, which stands. Added on 2026-12-11
+    to the 135 files approved on 2026-12-10: 74 files, 502,832,409 bytes, being ecg/ (36), pupil/ (36)
+    and the two task-level sidecars only those modalities use. Nothing here parses ECG or pupillometry:
+    Q-004 is open and PRD-002 is draft.'
   approved_by: owner
-  approved: 2026-12-10
+  approved: 2026-12-11
   participants:
   - sub-001
   - sub-003
@@ -44,6 +49,12 @@ files:
 - path: .bidsignore
   bytes: 26
   sha256: 39d45866eaa03a57fa139f81d956d22fd8ee5a489908c0b8d48b9c8dfe9a2798
+- path: .datalad/config
+  bytes: 63
+  sha256: c9de71b16162bf317eef6b95260251e2410f12d67919bcec00d5f9c75c665fbb
+- path: .gitattributes
+  bytes: 615
+  sha256: 7bc719ab2c019259bc151e1d551e81bc0abc15bf8b4482b5a9f7a44d019b09c6
 - path: CHANGES
   bytes: 952
   sha256: 6fadd7b4e97181a12fb09c64726fc4350097f410a760156a03303ca49d55d4d2
@@ -62,6 +73,12 @@ files:
 - path: participants.tsv
   bytes: 575
   sha256: 3e21fa2790f9eb0af811f0c1f043d855a3a220ea4d0a8074e83e5351ad2d5931
+- path: sub-001/ecg/sub-001_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-001/ecg/sub-001_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 4525942
+  sha256: 70198ab7203a4a0fe7ca94d7365b66590e42248be0c0ece51ec0d26120faa3ba
 - path: sub-001/eeg/sub-001_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -80,9 +97,21 @@ files:
 - path: sub-001/eeg/sub-001_task-arithmetic_events.tsv
   bytes: 31931
   sha256: 22231aac957d201fafc3cd9d6db35731f8f43a01dd210ca6c157c9718590ff5b
+- path: sub-001/pupil/sub-001_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 2dd26a4491aab4706c4a1f6106adf93d3fac65c180beef4a368269d2cbc6b65d
+- path: sub-001/pupil/sub-001_task-arithmetic_pupil.tsv
+  bytes: 16273198
+  sha256: 415f092b6fb11bb2657a62b241d7e6a2ff1194ca434acbd74a795038788c0af7
 - path: sub-001/sub-001_scans.tsv
   bytes: 62
   sha256: ac3e45f6d190ae56fd2f7772927242ddf2faca8968c10b610af28b4272f7c074
+- path: sub-003/ecg/sub-003_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-003/ecg/sub-003_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5077165
+  sha256: 3d7e2f53b41b3e02e1d70a80d3282805d102ea7ce10d5860cb0abcfea3e3e60f
 - path: sub-003/eeg/sub-003_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -101,9 +130,21 @@ files:
 - path: sub-003/eeg/sub-003_task-arithmetic_events.tsv
   bytes: 66789
   sha256: 95cb6ecc98a2ba29ce612e956cca2036e820b8d5045eb71ae29f2ef539c800fb
+- path: sub-003/pupil/sub-003_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: fb1179d202021fbac6d14eeed0f4e9c6d968653072c6c9660eedafbbf1cee98d
+- path: sub-003/pupil/sub-003_task-arithmetic_pupil.tsv
+  bytes: 17913558
+  sha256: 392405e28dee5cd7f5328697ac36436ce1a321e88def231f170924ec24595248
 - path: sub-003/sub-003_scans.tsv
   bytes: 62
   sha256: aad1360c85e3496d1b9735f42ab029ce175a7adad1464f58b002c447db304c4e
+- path: sub-004/ecg/sub-004_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-004/ecg/sub-004_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5380084
+  sha256: a85b7ecc49acb6210d945df81ac38d243c183a394604d7e8a543237e989f65fb
 - path: sub-004/eeg/sub-004_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -122,9 +163,21 @@ files:
 - path: sub-004/eeg/sub-004_task-arithmetic_events.tsv
   bytes: 82476
   sha256: a711abe645ccfc5e48d9869220ec37c0681bc1a189beafa3a786b4c69e03d8a9
+- path: sub-004/pupil/sub-004_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: 26c479f108fbc5fd6cf5554950df60616b0a60860015dd49db03bdf62671a2e5
+- path: sub-004/pupil/sub-004_task-arithmetic_pupil.tsv
+  bytes: 18381207
+  sha256: 2546ae0b9fc022e73d3063a06cd047e20787bb44ca68e6f421e216e42c9985db
 - path: sub-004/sub-004_scans.tsv
   bytes: 62
   sha256: c9fbfdc541e1479de2a4c2c64f6330427581b1f39968fd7c8980148fa1ec17c7
+- path: sub-005/ecg/sub-005_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-005/ecg/sub-005_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 6415972
+  sha256: 47199f7ccec3d62aa04faaf073b3e320d93e3eda3e5170bde7620b4a3b3c347d
 - path: sub-005/eeg/sub-005_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -143,9 +196,21 @@ files:
 - path: sub-005/eeg/sub-005_task-arithmetic_events.tsv
   bytes: 78455
   sha256: 7ec253ea22a23a05996213db6443a9b80a5a5cf4f55a171f52b85b7007a641ee
+- path: sub-005/pupil/sub-005_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 0c6862be1aa00a884c5a47a1ce6d85f340a22c8f773268c311729bf8b590fb4f
+- path: sub-005/pupil/sub-005_task-arithmetic_pupil.tsv
+  bytes: 21627751
+  sha256: 37f0891128e8266e53169a456c689c5c24911907cce412e7418599d48230387c
 - path: sub-005/sub-005_scans.tsv
   bytes: 62
   sha256: 9536e08d723043088676284491b1d17e827aed87510c7ea09f88624ddea548f1
+- path: sub-006/ecg/sub-006_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-006/ecg/sub-006_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5744140
+  sha256: e55243ceaf3cea4d1c8f3ad8986a8abdbc6670de7bebef39d55e3b6f91039824
 - path: sub-006/eeg/sub-006_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -164,9 +229,21 @@ files:
 - path: sub-006/eeg/sub-006_task-arithmetic_events.tsv
   bytes: 56469
   sha256: 4df814d83423bd335aa72b16d44e8e913c079bcefd8c7122a7327b43bc6b4971
+- path: sub-006/pupil/sub-006_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 250024501f5f818eba3b80f883f3d091eb8e9e5b00696994ea360422c563919f
+- path: sub-006/pupil/sub-006_task-arithmetic_pupil.tsv
+  bytes: 19437217
+  sha256: fd0f711fd6d572d29d6d89c20bbaa1398398009a354244c0cc1eba4ea1a11bd8
 - path: sub-006/sub-006_scans.tsv
   bytes: 62
   sha256: d291db2dabc8d1a606bf1bccc0bb428f4b3c44746a5d3c11810fef11fbb8e644
+- path: sub-007/ecg/sub-007_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-007/ecg/sub-007_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5731698
+  sha256: 28a5806d3eb189e6089eea15816c72f712aff6d6976bdc6a8740fc73b1d91615
 - path: sub-007/eeg/sub-007_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -185,9 +262,21 @@ files:
 - path: sub-007/eeg/sub-007_task-arithmetic_events.tsv
   bytes: 61222
   sha256: ad67daf684f7d9a29aac8800a5fafc25ca321d4198f44a1d1d151b7019e42116
+- path: sub-007/pupil/sub-007_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 2ef732ea0999e21d9cb57f9b32dc52008aa2e20d2222be9251663013b6a4247b
+- path: sub-007/pupil/sub-007_task-arithmetic_pupil.tsv
+  bytes: 20201758
+  sha256: e53cc9618b8d5d3adac378b4c04ed5867d01a42ed4e1c8d983a91f1ab9fb1423
 - path: sub-007/sub-007_scans.tsv
   bytes: 62
   sha256: 12d6fa9778603d4a829df5d2460d67b4b91af150b93f042444c6249204694974
+- path: sub-008/ecg/sub-008_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-008/ecg/sub-008_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 10865634
+  sha256: 6cfe51ffba3fe54d2ee67dd85e87e9e70713e1b23f3ad395f8db928ccc41b3b9
 - path: sub-008/eeg/sub-008_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -206,9 +295,21 @@ files:
 - path: sub-008/eeg/sub-008_task-arithmetic_events.tsv
   bytes: 132354
   sha256: 69834cace3749a4a9b797978c8137dc459e145a41cfbfa44146e0aa183543f60
+- path: sub-008/pupil/sub-008_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: 99afdb187761ee93264bea4ac1fa2483538fe211374594ea16a6fe39899fb898
+- path: sub-008/pupil/sub-008_task-arithmetic_pupil.tsv
+  bytes: 36287519
+  sha256: 2a9a1300dcf4ca0296cc591875c3846ce4695040ed2c5dde6ae258e4e34401be
 - path: sub-008/sub-008_scans.tsv
   bytes: 62
   sha256: 3388c79a5daa185eae93a0f0580ae2fa13b6752cf1b3c87f0587134c8d1d1be2
+- path: sub-009/ecg/sub-009_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-009/ecg/sub-009_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 6191782
+  sha256: 0c1b39e284b74dcdfc050f4993841212c527ae070c3d1328c9e58921fefb39db
 - path: sub-009/eeg/sub-009_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -227,9 +328,21 @@ files:
 - path: sub-009/eeg/sub-009_task-arithmetic_events.tsv
   bytes: 44879
   sha256: e518e7a784bf9b727d320578559d556d53870758c79c9ce682f4c2d972521e96
+- path: sub-009/pupil/sub-009_task-arithmetic_eyetrack.json
+  bytes: 1674
+  sha256: 1350486be60930b3469471c8b17da39a82938453d9c876d382c39659d1923123
+- path: sub-009/pupil/sub-009_task-arithmetic_pupil.tsv
+  bytes: 20184087
+  sha256: 33a54f15e363683b6e078c5a15de11e9d10a17528a1535bb8f6c4c55580b2008
 - path: sub-009/sub-009_scans.tsv
   bytes: 62
   sha256: 28904634c8d53ccb61d5fbcd2ab6742cc86a960ea34ba430ec8274327f189daa
+- path: sub-010/ecg/sub-010_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-010/ecg/sub-010_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 7076996
+  sha256: 6ca9ce2122ea7a77c747ebed5d266ca6c3e05dcd9e760662d7c3b3dba0cd8c1b
 - path: sub-010/eeg/sub-010_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -248,9 +361,21 @@ files:
 - path: sub-010/eeg/sub-010_task-arithmetic_events.tsv
   bytes: 52977
   sha256: cfeffc81c8564a3456aad5c5412362ebfcbfaa24b103dfc89a9dab0ff0e3891e
+- path: sub-010/pupil/sub-010_task-arithmetic_eyetrack.json
+  bytes: 1674
+  sha256: e43980dc33a21fbe128dc224073e5e0e01761a49736088c69732e7ad5026918b
+- path: sub-010/pupil/sub-010_task-arithmetic_pupil.tsv
+  bytes: 25182473
+  sha256: 6c1001f3dc428e5ba40d620cebb865467fd749dc0b80bee7733cf62f6801e385
 - path: sub-010/sub-010_scans.tsv
   bytes: 62
   sha256: 0568385d13b3b24eb8df98d8c1adb914a5f4965d232fad05d4465a4894044f2e
+- path: sub-011/ecg/sub-011_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-011/ecg/sub-011_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 8707560
+  sha256: bd59395e849977d2808ca4c20edb88a1eccbc711c5fc38c0a665e937f96a4ccc
 - path: sub-011/eeg/sub-011_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -269,9 +394,21 @@ files:
 - path: sub-011/eeg/sub-011_task-arithmetic_events.tsv
   bytes: 76272
   sha256: f9bc838cba6a37d4c098c9c3950d1aabd2ee2ee2a22bc0e3454120acd4c7a82b
+- path: sub-011/pupil/sub-011_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: 7094e401be0632e48e9cc9d7fbef3321cfe61025ca7f3d4e1144fe9c3c903c61
+- path: sub-011/pupil/sub-011_task-arithmetic_pupil.tsv
+  bytes: 28337916
+  sha256: 611ad08d43dd20c017efa7a746b4f5a79c3ffd66cf6bf4129bf9bbfccd647ec6
 - path: sub-011/sub-011_scans.tsv
   bytes: 62
   sha256: 95961e7421e3e3968b75ebc7fe1767e780b77143ee6a4cbaa4d8fccd0db8ab3a
+- path: sub-012/ecg/sub-012_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-012/ecg/sub-012_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5319412
+  sha256: a49c504cb48f454ec8fbfc4a00aac8b56b260a0af793a507d410c7d7feb32a59
 - path: sub-012/eeg/sub-012_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -290,9 +427,21 @@ files:
 - path: sub-012/eeg/sub-012_task-arithmetic_events.tsv
   bytes: 79745
   sha256: d83456ea5991bb61bf65b173bc11b79e81122ea9d16d5981b78b323b603b9d6a
+- path: sub-012/pupil/sub-012_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 9c09f9977d19b21529794b34ce4a9cb5b2be76ff276790ad2425c117be2a7109
+- path: sub-012/pupil/sub-012_task-arithmetic_pupil.tsv
+  bytes: 18844019
+  sha256: c73c3b14ab2bda07b6f5e83a9f6b048c8bcb544d7a46d30663f4516d0f85e5dd
 - path: sub-012/sub-012_scans.tsv
   bytes: 62
   sha256: 15b204dde42c15a1586d139b627a9f3d02b1fe6172984c03a3cb61648b00e2b1
+- path: sub-013/ecg/sub-013_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-013/ecg/sub-013_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5787058
+  sha256: 9c3c7e3d7bd19ee1504a45943c985576adc1bf5295075a625a162061621ef5a9
 - path: sub-013/eeg/sub-013_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -311,9 +460,21 @@ files:
 - path: sub-013/eeg/sub-013_task-arithmetic_events.tsv
   bytes: 90108
   sha256: 20502b362fd589ff447f6e0b58674d5b3dc7bcb0923caf446230153be54e9599
+- path: sub-013/pupil/sub-013_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: a08c59e079120fa606be15faa9943f26b0c2c284968672078e7b5fb6d481a46e
+- path: sub-013/pupil/sub-013_task-arithmetic_pupil.tsv
+  bytes: 18885288
+  sha256: 8f71d6ed0894f2587c0e7c0bde1811c93b1f2b2c8f7e2b5d9eb35332a6479100
 - path: sub-013/sub-013_scans.tsv
   bytes: 62
   sha256: eb392da3f754939ffe07250f4022f7cb57b56126c6b7f40c1dcc4ec1bdca6ca3
+- path: sub-014/ecg/sub-014_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-014/ecg/sub-014_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5996956
+  sha256: e328c06b18155f55642f444029ccfc98bad84ee3ef88c01aba06045d74a558fe
 - path: sub-014/eeg/sub-014_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -332,9 +493,21 @@ files:
 - path: sub-014/eeg/sub-014_task-arithmetic_events.tsv
   bytes: 53848
   sha256: 39cb7f26205eee7e3a1d88a48e9c9832e4d7c4ba2e54c3aa43238095058ee3b6
+- path: sub-014/pupil/sub-014_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: 0dc8673826557ca3a8393d4b870073fcf86d1c437b690bf55bac2bfe6e38ffd3
+- path: sub-014/pupil/sub-014_task-arithmetic_pupil.tsv
+  bytes: 21098119
+  sha256: 5ba8d9208c250cdf6d4dabee104b8cedc7ad4e4045c7a0fc65e3fbdd608f0550
 - path: sub-014/sub-014_scans.tsv
   bytes: 62
   sha256: eb32683b7d9beea724010786b474fb83499d3052ffd56f2a06805f9f08a2ff2a
+- path: sub-015/ecg/sub-015_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-015/ecg/sub-015_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5932870
+  sha256: 5ed29e374c83b5ddbba8e92ae8c433130e807741480794df12340d0a114fedcc
 - path: sub-015/eeg/sub-015_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -353,9 +526,21 @@ files:
 - path: sub-015/eeg/sub-015_task-arithmetic_events.tsv
   bytes: 67459
   sha256: 3fa26d9a6d87a3aba5b3fa766455740388afc0e6a0376cd4d5b4fb65b56fdce6
+- path: sub-015/pupil/sub-015_task-arithmetic_eyetrack.json
+  bytes: 1677
+  sha256: 7edf12e2d2a97bca5bdd1918a980447fc6c86f815f56a5de05a828baa0ec4de7
+- path: sub-015/pupil/sub-015_task-arithmetic_pupil.tsv
+  bytes: 19312742
+  sha256: cd2aef3634c5d2d9f1d6bf8a53106ead7ae290eed59cf7d5cbf61cfb2c70800e
 - path: sub-015/sub-015_scans.tsv
   bytes: 62
   sha256: 9159a1add3594ad9a9f3b8b282d85b6405703778c12f0fda517ba775afb755db
+- path: sub-016/ecg/sub-016_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-016/ecg/sub-016_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 7432206
+  sha256: 6c9ad5ea996a2d9947f25483a27332ac612770c3904d415b748725523daaef91
 - path: sub-016/eeg/sub-016_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -374,9 +559,21 @@ files:
 - path: sub-016/eeg/sub-016_task-arithmetic_events.tsv
   bytes: 80465
   sha256: e3bae279118b8e057c4b438f086ad648c013933e5724fcf6fa94e31678924d01
+- path: sub-016/pupil/sub-016_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: f2665c24357139b62096ba63d9aa088aa7ed07e9c80eea8de07f324cb20a19ad
+- path: sub-016/pupil/sub-016_task-arithmetic_pupil.tsv
+  bytes: 26755620
+  sha256: 299797163e039fa51bd060e6185c92b9c9c1d245afb3fe9ed36e3743017f6fe7
 - path: sub-016/sub-016_scans.tsv
   bytes: 62
   sha256: a103a8b38c5004400a0ef32291cac8a786083f07b90fd514e4c949c7b98976f7
+- path: sub-018/ecg/sub-018_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-018/ecg/sub-018_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 6349444
+  sha256: 4766a64825311280eb974a45533ebe436339d7a8696265cb37bd8e02d3d97aa0
 - path: sub-018/eeg/sub-018_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -395,9 +592,21 @@ files:
 - path: sub-018/eeg/sub-018_task-arithmetic_events.tsv
   bytes: 47542
   sha256: 646d37cb9defcb47909076652fe32cad5b88bc562b1c1164e873828291e81f78
+- path: sub-018/pupil/sub-018_task-arithmetic_eyetrack.json
+  bytes: 1676
+  sha256: 7d437f6960427cf9f3ab694a964928ade2aa3b4c1a0debdf4ebd30d7f3d55451
+- path: sub-018/pupil/sub-018_task-arithmetic_pupil.tsv
+  bytes: 21410311
+  sha256: aa6ce3ac4291d26db1bcbfbd4a56a46e27289aa5be8b7b99978c7916f028ad62
 - path: sub-018/sub-018_scans.tsv
   bytes: 62
   sha256: 2982b28c705d2a21938d8b00e915fec6d4534dd391a1a2dabc19d5bbe9bac286
+- path: sub-019/ecg/sub-019_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 8231851f47bbf8c30d97c92ac925bb1a11288d494309e342bb0b1aa263d090ea
+- path: sub-019/ecg/sub-019_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5558272
+  sha256: b1704d5d86bd9246ce2ad50a10c218cff0f1cfbf62c3ced52ace46e81b74726f
 - path: sub-019/eeg/sub-019_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 28cb373f00a697d907b696bb47bfd92c5c718826e72675c57dcdb38b8335c98a
@@ -416,9 +625,21 @@ files:
 - path: sub-019/eeg/sub-019_task-arithmetic_events.tsv
   bytes: 60682
   sha256: f5d20ad5b9567486941d7e3f4bc2f9dd34af4cf1bffce02c02273c8e78ff80aa
+- path: sub-019/pupil/sub-019_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: bc9f3c6ff8c4465e3f03a0e31f68b492d4f6934e3f04e672c5050dbdb03ae48e
+- path: sub-019/pupil/sub-019_task-arithmetic_pupil.tsv
+  bytes: 19645079
+  sha256: ca8b7f7ee2e46e943dca0491a45c0367d5418273000bd646cb4b650616f75343
 - path: sub-019/sub-019_scans.tsv
   bytes: 62
   sha256: 398f2fa6c8ccbc05f848073c0dec352e029ce44a5b1576bf49abcb617b1ebd07
+- path: sub-020/ecg/sub-020_task-arithmetic_recording-ecg_physio.json
+  bytes: 638
+  sha256: 10119d006809f5630875382e52a1516296577824250fbc018198ad8035fe3b3b
+- path: sub-020/ecg/sub-020_task-arithmetic_recording-ecg_physio.tsv
+  bytes: 5739604
+  sha256: 1fe3d8ab5e2fce9b440fd814ccddcf65200799c9de8a07207f39e992e82253e8
 - path: sub-020/eeg/sub-020_task-arithmetic_channels.tsv
   bytes: 1439
   sha256: 7c0d4ff05e279b4832c7bc6a5ab2b4099dd08a4d391c2baed02cba6a51d50dd9
@@ -437,6 +658,12 @@ files:
 - path: sub-020/eeg/sub-020_task-arithmetic_events.tsv
   bytes: 79413
   sha256: efaacd8c7e4df3fd2a240fdd591ac1f5123096560643421c0676375f9a214781
+- path: sub-020/pupil/sub-020_task-arithmetic_eyetrack.json
+  bytes: 1675
+  sha256: 8756322b750e11e0f5cb3350b4c96d92b4efdda7bd5b45355676a3b32af950b9
+- path: sub-020/pupil/sub-020_task-arithmetic_pupil.tsv
+  bytes: 19179434
+  sha256: c4f7728060f56fb71282153022bcce7acdde0c92beab570528aaf78399556778
 - path: sub-020/sub-020_scans.tsv
   bytes: 62
   sha256: b29c5c3e92f317c868854ccf0259ed031bac428115289d5beab7c05472af0baa
@@ -447,6 +674,6 @@ files:
   bytes: 2431
   sha256: acf982d319555d5cbb6d5c98a82d6d6a6048602ab2eb74fd601476867072476b
 integrity:
-  hashed: 2026-12-10
+  hashed: 2026-12-11
   tool: python -m neuroprofile.data.checksums
-  total_bytes: 397328122
+  total_bytes: 900160531

@@ -96,22 +96,19 @@ which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a lat
 one.
 
 Its epic is `#26`, **closed**: eight stories, `#27`–`#33` and `#50`. The owner approved the
-`ADR-0003` download on 2026-12-10 — **`DS-003` is on disk, EEG only**, 135 files, 397,328,122
-bytes, every checksum verified, and the manifest is versioned while the bytes are not.
+`ADR-0003` download on 2026-12-10, EEG only, and **widened it to every modality on 2026-12-11**:
+`DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum
+verified, `sourcedata/` left behind on purpose, **nothing reads ECG or pupillometry**, and the
+manifest is versioned while the bytes are not.
 
-Reading the real copy with the readers built against fixtures opened **`Q-009`, `Q-010` and
-`Q-011`**: the events table holds two rows per question so `difficulty_range` is `n/a` on half of
-them, seven of the 70 questions per participant are tutorial items, and **the `baseline` value the
-datasheet promised does not exist**. Three of its claims were confirmed exactly — 18 and not 20,
-250 Hz, and 19 EEG channels of 24 total.
-
-**All four closed on 2026-12-11**, plus `Q-012` which the upstream pipeline's own code opened:
-the **cue** is the underscored row and the calc window is `[cue − 6 s, cue)` (`Q-009`); tutorial
-items are **in**, 70 primary and 63 reported beside it (`Q-010`); the baseline is **not a class**
-but the 60 s window after `started_tutorial_artihmetic` (`Q-011`); and normalisation is against
-that window (`Q-012`). Story `#50` then made the reader accept the real table — it refused **18 of
-18** participants and now refuses **none**, and it got **stricter** doing it: every unlabelled row
-must be a cue of a band present in the same file or one of four declared block markers. `Q-013`
+Reading the real copy with the readers built against fixtures opened **`Q-009`–`Q-011`**, and the
+upstream pipeline's own code opened `Q-012`. **All four closed on 2026-12-11**: the **cue** is the
+underscored row and the calc window is `[cue − 6 s, cue)`; tutorial items are **in**, 70 primary
+and 63 beside it; the baseline is **not a class** but the 60 s window after
+`started_tutorial_artihmetic`; normalisation is against that window. Story `#50` then made the
+reader accept the real table — it refused **18 of 18** participants and now refuses **none**, and
+got **stricter** doing it: every unlabelled row must be a cue of a band present in the same file
+or one of four declared block markers. `Q-013`
 (filter band and method) was opened writing `PRD-002` and **blocks it**; `PRD-002` is `draft`.
 Nothing downstream of `Q-013` is settled.
 

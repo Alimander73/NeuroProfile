@@ -225,6 +225,18 @@ for fetching all modalities — and the owner's narrower choice cost nothing thi
 below as they were written, because a recommendation that was overruled is worth more on the record
 than off it.
 
+> *Corrected 2026-12-11, after this PRD was `done`.* The owner reversed his own choice and applied
+> the **first** recommendation as written: all modalities are on disk, **209 files, 900,160,531
+> bytes**, every `sha256` verified. So the sentence above is wrong about the outcome and right about
+> the history — it was not followed on 2026-12-10, and it was on 2026-12-11. The **second**
+> recommendation stands: `sourcedata/` is still not fetched.
+>
+> This changes no requirement and no criterion of this PRD, so it does **not** reopen it. `CA-8`
+> stands on byte-identical data: not one of the 135 files already on disk changed its `sha256`, and
+> every reader reports what it reported before — `recordings.py` has `MODALITY = "eeg"` and never
+> looks at the two new directories. What is on disk is wider than what is parsed, which is exactly
+> what the recommendation argued for: *"fetch all of it and parse only EEG."*
+
 Two choices remain, both small, both the owner's, and neither one a reason to wait — they are
 preconditions of the **first story**, not of this PRD:
 
@@ -258,6 +270,7 @@ what the dataset contains would make the first number this project produces a nu
 | 2026-12-10 | `RF-1`'s `DatasetDOI` given a field | The owner chose to add `source.doi` rather than read `RF-1` as satisfied by provider + url + version. `ADR-0003` amended, `_template.yaml` and the loader follow: required key, empty means none, anything that is not a DOI refused. `#33` is no longer blocked on this |
 | 2026-12-10 | Story `#33` implemented, criterion `CA-7` ticked | The owner approved the `ADR-0003` download: `DS-003`, EEG only, no `sourcedata/xdf/`. `src/neuroprofile/data/acquire.py`, requirements `RF-4` and `RNF-6`, completing `RF-1` with the real manifest. 135 files, 397,328,122 bytes, every `sha256` verified |
 | 2026-12-10 | Criterion `CA-8` walked, and it found things | The readers against the real copy confirmed the cohort of 18, 250 Hz and 19 EEG channels of 24, and opened `Q-009`, `Q-010` and `Q-011`. `CA-8` is the owner's to accept |
+| 2026-12-11 | §8's first recommendation applied, after closure | The owner reversed his narrower choice of 2026-12-10: all modalities on disk, **209 files, 900,160,531 bytes** (74 added — 36 `ecg/`, 36 `pupil/`, `.datalad/config`, `.gitattributes`), every `sha256` verified, `sourcedata/` still left behind. **No requirement or criterion changed and the PRD stays `done`**: nothing of the 135 files already on disk changed its digest, and every reader reports what it reported before. Recorded here because §8 is part of this PRD and it now says something true |
 | 2026-12-11 | `in-progress` → **`done`** | `workflow.md` step 8. Every story of epic `#26` is closed — `#27`–`#33` and `#50` — and the owner ticked `CA-7` (the download approval, 2026-12-10) and `CA-8` (the walk against the real copy, 2026-12-11). The epic is closed with it. What this PRD does **not** leave behind: no epoch, no feature, no number — `PRD-002` is `draft` and blocked on `Q-013` |
 | 2026-12-11 | Story `#50` implemented: the reader accepts the real table | `CA-4` as amended and `CA-9`. `require_difficulty_shape` refused **all 18** participants and now refuses **none**, without becoming lenient: every unlabelled row has to be a cue of a band in the same file or one of four declared block markers. `baseline_window` derives the rest block from `started_tutorial_artihmetic` + 60 s, and refuses a duplicate marker rather than choosing one. Walked against the real copy: **18 of 18, one band tuple of seven, 70/7/63 identical in all 18, window duration exactly 60.0 s, 9,032 dropout annotations kept**. Epic `#26` was reopened — it had been closed while this PRD was still `in-progress` |
 | 2026-12-11 | `CA-4` amended and `CA-9` added, on the owner's closure of `Q-011` | `CA-4` narrows to "seven task bands" and keeps its number; the baseline becomes `CA-9`, a window derived from `started_tutorial_artihmetic` + 60 s and from nothing else. Criteria are **never renumbered**, so nothing above moves. The reader still refuses the real events file: that is the next story, and `CA-8` is walked again after it |
