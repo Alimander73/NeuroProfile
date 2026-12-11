@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-014`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-015`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -890,7 +890,57 @@ about something else — the same shape of failure as `Q-009`'s anchoring, one l
 
 ## Q-013 — What filter does the signal pass through, and with what band?
 
-**Status:** open · opened 2026-12-11 while writing `PRD-002` · **blocks `PRD-002`**
+**Status:** **closed 2026-12-11** — the eighth question in this file to close · opened 2026-12-11
+while writing `PRD-002` · decided by the owner
+
+### The decision
+
+**Option A: adopt the referent exactly.** IIR Butterworth, **order 3**, band **2.0–40.0 Hz**, as
+`config/pipeline_unified_classic_nn_baseline_preproc.yaml` publishes it. `PRD-002`'s `RF-7` now
+carries these four values, and `CA-9` is ticked.
+
+The reason is the one `Q-010` closed on: the only candidate dataset that arrived with a comparable
+figure under `C-1` arrived **with its preprocessing published**, and spending that comparability on
+a parameter nobody here has a measured preference for is spending the reason this dataset was
+chosen.
+
+**What this decision costs, stated once and then repeated beside every result.** Two findings
+measured while recommending it — arithmetic on the published parameters, not a measurement of the
+reference's output. The Butterworth magnitude is exact for the analogue prototype,
+`|H(f)| = 1/sqrt(1 + (f_c/f)^(2n))` high-pass and `1/sqrt(1 + (f/f_c)^(2n))` low-pass; a zero-phase
+forward-backward application squares it, and **whether the reference applies it that way was not
+verified in their code**.
+
+1. **The referent's own feature bands straddle its own rolloff.** `stage4.py` declares
+   `delta: (1.0, 4.0)` and `highbeta: (30.0, 40.0)` while filtering at 2–40 Hz:
+
+   | Band, as the referent defines it | Power surviving at the edges, single pass |
+   | --- | --- |
+   | `delta` 1–4 Hz | **1.5%** … 98.5% |
+   | `theta` 4–8 Hz | 98.5% … 100.0% |
+   | `alpha` 8–13 Hz | 100.0% … 99.9% |
+   | `beta` 13–30 Hz | 99.9% … 84.9% |
+   | `highbeta` 30–40 Hz | 84.9% … **50.0%** |
+
+   At 1 Hz, **1.5%** of the power survives one pass and **0.02%** two. So a delta feature computed
+   on this signal is substantially **a measurement of the filter**, and `highbeta` ends exactly on
+   the −3 dB point. Three of the five bands are clean; two are not.
+
+2. **Mains interference is attenuated, not excluded** — see the correction below.
+
+**Therefore, and this goes in the datasheet and beside any band-power result:** on a 2–40 Hz
+signal, **`delta` and `highbeta` are in part a measure of the filter**, and a result on either is
+not evidence about the brain. Near the upper edge, residual 50 Hz is a live confound.
+
+**What this decision does not settle.** Which bands may legitimately be computed on a 2–40 Hz
+signal is **`Q-014`**, opened by this closure and belonging to the feature-extraction PRD, not to
+`PRD-002` — which extracts no features. Option **B** survives as a **sensitivity experiment**
+against A, reported beside a result and never as a variant of the rule, exactly as `Q-009`'s
+option B was handled.
+
+**What this decision is not.** It is not a finding about the reference's published 0.269. That
+figure was obtained under this filter *and* these bands, rolloff included, which is precisely why
+reproducing both is what comparability means here.
 
 `PRD-002`'s `RF-7` filters the signal and has no values to filter with. This is a question rather
 than a setting because **every number this project ever reports passes through it**, and because the
@@ -917,6 +967,15 @@ is 125 Hz and the low-pass is not a resampling constraint. Two consequences matt
 - A **40 Hz low-pass excludes mains interference** without a notch filter. The recordings come from
   the University of Hull, where mains is **50 Hz**, so the low-pass does that job on its own.
 
+  > *Corrected 2026-12-11, the same day it was written, before the decision was taken.* **It does
+  > not exclude it.** An order-3 Butterworth at 40 Hz gives **−6.83 dB at 50 Hz — 20.8% of the
+  > power survives** a single pass, and −13.65 dB with 4.3% if applied zero-phase. That is
+  > attenuation, not rejection, and the word "excludes" overstated it. The sentence is left
+  > standing because the rest of it is true: mains is 50 Hz and there is no notch filter. The
+  > consequence is recorded in the decision above as a live confound near the upper edge, not
+  > as a reason to choose differently — a wider band is worse on this count, with 33% of the power
+  > surviving at 45 Hz.
+
 | | Option | Trade-off |
 | --- | --- | --- |
 | **A** | Adopt the referent exactly: IIR Butterworth order 3, 2–40 Hz | Comparability with the only honest number this project has to beat, with published parameters. Costs delta, permanently and visibly |
@@ -931,3 +990,32 @@ candidate dataset that arrived with a comparable number under `C-1` arrived with
 published, and spending that comparability on a parameter nobody has a measured preference for is
 spending the reason this dataset was chosen. Its cost is explicit and goes in the datasheet and
 beside every result: **this project makes no claim about delta on `DS-003`.**
+
+## Q-014 — Which bands may be computed on a 2-40 Hz signal?
+
+**Status:** open · opened 2026-12-11 by `Q-013`'s closure · blocks **the feature-extraction PRD**,
+which does not exist yet · **does not block `PRD-002`**, which extracts no features
+
+`Q-013` adopted the referent's filter, 2-40 Hz. The referent then computes band power over
+`delta: (1.0, 4.0)` and `highbeta: (30.0, 40.0)`, both of which straddle that filter's own rolloff:
+at 1 Hz **1.5%** of the power survives a single pass, and `highbeta`'s upper edge sits exactly on
+the -3 dB point. The figures and the formula are in `Q-013`.
+
+So a question that does not arise until something here computes a feature, and must be answered
+before it does:
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | Compute the referent's five bands unchanged, `delta` and `highbeta` included | The only configuration comparable to the published 0.269, because that figure was obtained with these bands under this filter. Two of five features are partly the filter |
+| **B** | Compute only bands inside the passband, e.g. drop `delta` and cap at 35 Hz | Every feature then measures signal. Breaks comparability with 0.269 as surely as changing the filter would, and the break is **less visible** because the filter still matches |
+| **C** | Compute all five, and report `delta` and `highbeta` with their attenuation beside them | Keeps the comparison and states the defect. Costs a caveat on every table for as long as the project runs |
+
+**What is already decided and does not need re-deciding:** the filter is `Q-013`'s and is settled.
+This question is only about what is computed **on top of** it.
+
+**What would settle it:** the owner's decision, when a PRD first needs a feature. Not before - the
+alternatives are cheap to hold open and expensive to decide blind, and `Q-005` (which metric) is
+open too.
+
+**A collision of words to keep apart, again:** the `baseline` in this question is nothing. `Q-004`'s
+baseline is a trivial score to beat and `DS-003`'s is a rest condition; neither appears here.

@@ -84,8 +84,25 @@ Written so that nobody builds it by inference:
   participant, emitted beside the epochs and labelled as a reference, not as a condition.
 - **RF-6 — Dropped samples are counted inside every window emitted**, from the dataset's own
   annotations, and reported. Nothing is rejected.
-- **RF-7 — Filtering is applied with declared parameters**, which `Q-013` decides, and the
-  parameters travel with the output.
+- **RF-7 — Filtering is applied with declared parameters**, which `Q-013` decided on 2026-12-11,
+  and the parameters travel with the output:
+
+  | Parameter | Value |
+  | --- | --- |
+  | method | IIR Butterworth |
+  | order | **3** |
+  | high-pass | **2.0 Hz** |
+  | low-pass | **40.0 Hz** |
+
+  These are the referent's published values, adopted for comparability with the only `C-1` figure
+  this project has to beat. **The four values are not defaults and must not be changed without
+  reopening `Q-013`**, and a test asserts that what the output declares is what was applied —
+  parameters that travel but do not match are worse than none.
+
+  Two consequences `Q-013` measured, which this layer records and does not act on: on a 2-40 Hz
+  signal `delta` and `highbeta` are in part a measure of the filter, and residual 50 Hz mains is
+  attenuated by only 6.83 dB rather than excluded. **Which bands may be computed on this signal is
+  `Q-014`** and belongs to the feature-extraction PRD; this layer computes none.
 - **RF-8 — It refuses, with the reason, rather than guessing:** a missing block marker; a cue with
   no paired outcome; a window that would begin before the recording starts; and the **duplicate
   `started_arithmetic`** that `sub-006` and `sub-008` carry, which has to be handled explicitly
@@ -133,6 +150,11 @@ Each one points at a decision already written, and the last two are the owner's.
 - **CA-9 — *Owner only.* The owner closed `Q-013`**, so the filter parameters in `RF-7` are a
   decision and not a default.
 
+  ***Ticked 2026-12-11 by the owner***: option A, the referent exactly — IIR Butterworth, order 3,
+  2.0-40.0 Hz. `RF-7` carries the four values and `Q-013` carries the cost. The criterion asked that
+  they be a decision rather than a default, and the record shows the alternatives that were live
+  when it was taken, including the one rejected on sight.
+
 ## 7. Scientific dependencies
 
 **Datasets assumed:** `DS-003` (OpenNeuro `ds007262` v1.1.0) and no other.
@@ -147,7 +169,8 @@ Each one points at a decision already written, and the last two are the owner's.
 | `Q-003` — which split | closed 2026-12-08 | No. No split is built here, but `CA-5` exists because `C-1`'s rule reaches into this layer |
 | `Q-007` — what rejects a recording | **open** | **No, and only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed |
 | `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
-| **`Q-013`** — the filter band and method | **open** | **Yes.** `RF-7` has no values until it closes, which is why this PRD is `draft` |
+| **`Q-013`** — the filter band and method | **closed 2026-12-11** | **No longer.** `RF-7` carries its four values and `CA-9` is ticked |
+| `Q-014` — which bands may be computed on a 2-40 Hz signal | **open**, opened by `Q-013`'s closure | **No.** This PRD computes no features; it is the feature-extraction PRD's to answer |
 
 A collision of words this PRD inherits and must not blur: `Q-004`'s **baseline** is a trivial score
 a result must beat; `DS-003`'s **baseline** is a rest condition. This document means the second one
@@ -157,6 +180,12 @@ everywhere.
 
 **One blocks, and it is the reason this PRD is `draft`:** `Q-013` — the filter band and method.
 Everything else it depends on is closed.
+
+> *Closed 2026-12-11.* `Q-013` was decided the same day it was opened: option A, the referent
+> exactly, order 3, 2.0-40.0 Hz. **Nothing blocks this PRD now.** Its closure opened `Q-014` —
+> which bands may be computed on a 2-40 Hz signal — which does **not** block this PRD, because this
+> layer extracts no features. The sentence above is left standing as the record of why the PRD was
+> written `draft`.
 
 Moving this PRD to `ready` is [workflow](../../process/workflow.md) step 3 and **the owner's
 alone**, as it was for `PRD-001` on 2026-12-10.
@@ -178,4 +207,5 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-11 | `Q-013` closed, `RF-7` carries its values, `CA-9` ticked | The owner took option A, the referent exactly: IIR Butterworth, order 3, 2.0-40.0 Hz. **Nothing blocks this PRD now**, and it stays `draft` because moving it to `ready` is `workflow.md` step 3 and the owner's alone. The closure opened `Q-014` — which bands may be computed on a 2-40 Hz signal — which does not block this PRD, because this layer extracts no features |
 | 2026-12-11 | Created, `draft` | Written the same day `Q-010`, `Q-011` and `Q-012` closed, so that the decisions precede the code (`workflow.md`). `Q-013` opened while writing it: `RF-7` needs filter parameters, and defaulting them silently is what this repository's rules exist to prevent |

@@ -108,11 +108,11 @@ and 63 beside it; the baseline is **not a class** but the 60 s window after
 `started_tutorial_artihmetic`; normalisation is against that window. Story `#50` then made the
 reader accept the real table — it refused **18 of 18** participants and now refuses **none**, and
 got **stricter** doing it: every unlabelled row must be a cue of a band present in the same file
-or one of four declared block markers. `Q-013`
-(filter band and method) was opened writing `PRD-002` and **blocks it**; `PRD-002` is `draft`.
-Nothing downstream of `Q-013` is settled.
+or one of four declared block markers. `Q-013` (the filter) closed the same day: Butterworth
+order 3, **2-40 Hz**. Nothing blocks `PRD-002`; `ready` is the owner's. `Q-014` is open: which
+bands that signal allows.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **seven**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eight**
 stories were done in supervised sessions and **no agent was created**: `agents.md` requires a
 definition **the orchestrator can launch**, there is no orchestrator, and one written today would be
 inert. `docs/process/agents.md` still marks all seven roles `planned`.
