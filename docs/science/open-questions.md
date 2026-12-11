@@ -3,7 +3,8 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-012`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-014`.**
+*Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
 opinion.
@@ -586,7 +587,52 @@ needs no outside source any more; the decision is still a decision.
 
 ## Q-010 — Are the seven tutorial items part of what a model sees?
 
-**Status:** open · opened 2026-12-10 from the real copy · blocks the first pipeline
+**Status:** **closed 2026-12-11** — the fifth question in this file to close · opened 2026-12-10
+from the real copy
+
+**The decision, taken by the owner on 2026-12-11** on the agent's recommendation:
+
+> **The tutorial items are included. The primary figure is on 70 trials per participant, ten per
+> band. The 63-trial variant is reported beside it as a pre-registered sensitivity analysis, and
+> every result states which of the two it was obtained on.**
+
+**Why, in order of weight.**
+
+1. **Comparability.** The reference pipeline's checked-in default profile sets
+   `include_tutorial: true`, and four of its parameters coincide exactly with the protocol the
+   publication describes, as [`DS-003`'s datasheet](datasets/DS-003-arithmetic-8-level.md)
+   transcribed it:
+
+   | The publication, per the datasheet | The default profile |
+   | --- | --- |
+   | group-holdout, **leave-2-participants-out** | `group_holdout_counts: [2]` |
+   | **× 5** repeats | `group_holdout_repeats: 5` |
+   | **seed 42** | `random_seed: 42` |
+   | *"quantile clipping at the 1st and 99th percentiles"* | `clip_lower_quantile: 0.01`, `clip_upper_quantile: 0.99` |
+
+   Every canonical artefact of that profile is named `*_tutorial_baseline`. **Inference, labelled as
+   such:** the published **0.269** was very probably obtained on 70 trials. **Not verified** — the
+   publication was not re-read, and the analysis repository's `reports/` directory is empty, so
+   there is no published number to check a configuration against. A result on 63 would carry a
+   footnote **this project cannot quantify**.
+2. **There is no class-by-time confound to remove.** It is exactly **one tutorial item per band**,
+   so the start-of-session trials are **balanced across all seven classes**. Excluding them removes
+   10 % of the data without removing a bias.
+3. **The statistical cost of excluding is real.** Under leave-2-participants-out the test fold goes
+   from 140 trials to 126, in a seven-class problem whose reference score is 0.269. Eighteen
+   participants are not a surplus.
+4. **The contaminant is known and bounded, and the sensitivity analysis measures it.** `istutorial`
+   is a column of the events table, so the 63-trial variant costs a filter.
+
+**What was weighed and not chosen.** If the claim were about genuine arithmetic effort, 63 is the
+cleaner footing — the first seven trials of a session are confounded with task novelty. But this
+pipeline's label is **nominal item difficulty** (`Q-002`), not effort, so cleanliness of effort is
+not what this label claims.
+
+**The obligation this creates.** A number on 70 and a number on 63 are not interchangeable, and
+**neither may be reported without saying which it is**. If the two diverge materially, that
+divergence is itself a result and belongs in the logbook under `workflow.md`'s *Experiments are not
+stories*.
 
 Of the 70 labelled questions per participant, **seven carry `istutorial = true`** and 63 carry
 `false` — the same split in all 18, so it is the protocol and not an accident.
@@ -646,7 +692,42 @@ on. Both are defensible and only one can be reported without a footnote.
 
 ## Q-011 — Does `DS-003` carry a baseline condition, and where?
 
-**Status:** open · opened 2026-12-10 from the real copy · corrects a datasheet claim
+**Status:** **closed 2026-12-11** — the sixth question in this file to close · opened 2026-12-10
+from the real copy · it corrected a datasheet claim and it unblocks `PRD-001`
+
+**The decision, taken by the owner on 2026-12-11** on the agent's recommendation. The question held
+**two** questions, and they are answered differently:
+
+> **The baseline block is not a class. It is the normalisation reference, which is `Q-012`.** The
+> window is `[onset(started_tutorial_artihmetic), +60 s]`, and it is never derived from anything
+> else.
+
+**Why it is not an eighth class.** Rest against task is trivially separable from EEG, so an
+eight-class result would be **inflated by one easy class and not comparable with 0.269**, which is a
+seven-class figure. This is not an opinion added today: the module docstring of
+[`events.py`](../../src/neuroprofile/data/events.py) already names the trap — a pipeline that reads
+"8 levels" *"will quietly train on baseline-versus-task while reporting an eight-class difficulty
+result"*. And the reference pipeline does not create such a class either: **no file read on
+2026-12-10 produces a row labelled `baseline`**, and `baseline_from_tutorial_label` only reorders
+labels that already exist.
+
+**Why it is the normalisation reference.** Because `Q-002`'s construct is load relative to the
+individual's own capacity, and a 60 s per-participant rest window is the only segment in this
+dataset that can serve as that reference. `Q-012` decides it, and chose this window.
+
+**The consequence for `PRD-001`, which is what this closure unblocks.** `CA-4` says *"the reader
+reports seven task bands and one baseline"*, against a declared shape — and the baseline is **not a
+value of `difficulty_range`**, so `require_difficulty_shape` refuses the real events file. The
+criterion is not reworded into one; it becomes two, because they fail for different reasons:
+
+- **`CA-4`, amended:** a test fails if an **eighth band** in `difficulty_range` is accepted
+  silently. That is what the reader already does, correctly.
+- **`CA-9`, new:** a test fails if the baseline window is derived from **anything other than** the
+  `started_tutorial_artihmetic` marker and a 60 s duration.
+
+**The obligation this creates.** The reader has to stop refusing the real file, which is code and
+therefore a story, not this closure — `workflow.md`: *the decision commit precedes the
+implementation commit.* Once it lands, `CA-8` is walked again and **`PRD-001` can close**.
 
 `DS-003`'s datasheet states that `baseline` is the **eighth value of `difficulty_range`**, which is
 how the dataset's *8-level* name was reconciled with its seven Q-value bands.
@@ -712,7 +793,46 @@ per-participant feature is normalised against, and this block is one of its cand
 
 ## Q-012 — What is a per-participant feature normalised against?
 
-**Status:** open · opened 2026-12-10 from the reference pipeline's own code · downstream of `Q-002`
+**Status:** **closed 2026-12-11 for the first pipeline** — the seventh question in this file to
+close · opened 2026-12-10 from the reference pipeline's own code · downstream of `Q-002`
+
+**The decision, taken by the owner on 2026-12-11** on the agent's recommendation:
+
+> **Primary: the protocol's own 60 s fixation, per participant** —
+> `[onset(started_tutorial_artihmetic), +60 s)`, the window `Q-011` fixed. **Floor: no
+> per-participant normalisation at all**, reported beside it. **Deferred: a per-participant z-score
+> over that participant's own trials**, until this protocol carries a rule for it and a test.
+
+**Two options were ruled out by fact rather than by preference.**
+
+- **The reference pipeline's own window: out.** It is `[first started_arithmetic − 60 s, that
+  onset)`, which reaches **40.25 – 58.28 s into the tutorial block in 18 of 18 participants** and is
+  **disjoint from the protocol's fixation in all 18**. A feature normalised against it is a delta
+  against task, not against rest.
+- **A per-trial pre-cue interval: it does not exist.** Measured: between one trial's answer and the
+  next question there are **0.5 s**, and before that lies the answer window, which is typing. **This
+  dataset has no intra-trial rest.**
+
+**What decided it among the three that remained: what each one can leak.**
+
+| Option | What it uses from a held-out participant | Verdict |
+| --- | --- | --- |
+| The 60 s fixation | a segment that contains **no trial, no band, no condition** | **primary** — there is no label in it to leak |
+| A z-score over that participant's own trials | the **labelled trials themselves**, so it could encode the fold's class distribution | **deferred** — defensible and common, but it is transductive over labelled data and needs a written rule first |
+| No normalisation | nothing | **the floor**, reported beside the primary; it is also what the publication does inside each fold (robust scaling) |
+
+And the window of the primary option **is fixed by the protocol rather than chosen by us**, which is
+the lesson of 2026-12-10 applied one layer up.
+
+**What this closure does not decide.** It is the decision **for the first pipeline**, whose label is
+nominal item difficulty. The product-level answer — what "relative to the individual's own capacity"
+is computed against when a model is to be read as being *about* that construct — waits for a dataset
+that carries a label of the construct's kind, which is `Q-002`'s unresolved obligation and `Q-008`'s
+subject. **A result under this normalisation is still a result about nominal item difficulty.**
+
+**The obligation this creates.** [`validation-protocol.md`](validation-protocol.md) carries the rule
+as of 2026-12-11, and **owes the test that enforces it**: no test asserts today that a baseline
+window comes from the fixation, nor that the deferred option stays deferred.
 
 `Q-002` settled that the **construct** is cognitive load **relative to the individual's own
 capacity**. Nothing has yet said what "relative to" is computed against, and the reference pipeline
@@ -757,3 +877,47 @@ number obtained against a different reference.
 **Why it is not a detail:** it is the operator that turns an absolute measurement into the construct
 `Q-002` chose. Get it wrong and the pipeline still runs, still reports a number, and the number is
 about something else — the same shape of failure as `Q-009`'s anchoring, one layer up.
+
+## Q-013 — What filter does the signal pass through, and with what band?
+
+**Status:** open · opened 2026-12-11 while writing `PRD-002` · **blocks `PRD-002`**
+
+`PRD-002`'s `RF-7` filters the signal and has no values to filter with. This is a question rather
+than a setting because **every number this project ever reports passes through it**, and because the
+reference publishes its own choice, so defaulting ours silently would throw away the one comparison
+this dataset was chosen for.
+
+**The referent, read from the reference pipeline on 2026-12-10**
+(`config/pipeline_unified_classic_nn_baseline_preproc.yaml`, stage 2):
+
+| Parameter | Value |
+| --- | --- |
+| `eeg_filter_method` | `iir_butter` |
+| `eeg_butter_order` | `3` |
+| `eeg_l_freq` | **2.0 Hz** |
+| `eeg_h_freq` | **40.0 Hz** |
+
+**What is at stake, stated so the choice is not blind.** `DS-003` is sampled at 250 Hz, so Nyquist
+is 125 Hz and the low-pass is not a resampling constraint. Two consequences matter:
+
+- A **2 Hz high-pass discards delta** (≈0.5–4 Hz), which is a band the workload literature
+  implicates — and is also where electrode drift and sweat potentials live. This release carries
+  **no ICA, no interpolation and no artifact handling**, and `Q-007` is open, so nothing downstream
+  would catch drift if it were let in.
+- A **40 Hz low-pass excludes mains interference** without a notch filter. The recordings come from
+  the University of Hull, where mains is **50 Hz**, so the low-pass does that job on its own.
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | Adopt the referent exactly: IIR Butterworth order 3, 2–40 Hz | Comparability with the only honest number this project has to beat, with published parameters. Costs delta, permanently and visibly |
+| **B** | A wider band, for example 0.5–45 Hz | Keeps delta, and with it drift, with no artifact handling to remove it and `Q-007` open. Every comparison with 0.269 then carries a footnote |
+| **C** | Decide after looking at the data per participant | Rejected on sight: a filter chosen by looking at the data it will be judged on is a hyperparameter fitted on the test set |
+
+**What would settle it:** the owner's decision. If **B**, a stated reason and a sensitivity analysis
+against **A** reported beside any result.
+
+**The recommendation on the record is A**, for the same reason `Q-010` chose 70 trials: the only
+candidate dataset that arrived with a comparable number under `C-1` arrived with its preprocessing
+published, and spending that comparability on a parameter nobody has a measured preference for is
+spending the reason this dataset was chosen. Its cost is explicit and goes in the datasheet and
+beside every result: **this project makes no claim about delta on `DS-003`.**

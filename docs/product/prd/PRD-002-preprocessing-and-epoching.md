@@ -1,0 +1,181 @@
+---
+id: PRD-002
+status: draft
+priority: high
+depends_on: [PRD-001]
+epic: null
+---
+
+# PRD-002 — Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free
+
+## 1. Problem
+
+This repository can say what is inside `DS-003` and cannot produce **one segment of signal**.
+`PRD-001` reports participants, sessions, channels, the sampling rate, recordings and events, all
+from the dataset's own metadata. Nothing cuts an epoch, so step 2 of the
+[analysis cycle](../../architecture/overview.md) is `planned` and so is everything after it.
+
+**The problem was never "write an epocher".** It is that an epocher written before 2026-12-11 would
+have produced a plausible number about the wrong seconds, and this project has the receipt: for most
+of 2026-12-10 its own documents stated that the underscored row of `DS-003`'s events table was the
+question's onset. It is the **input box, six seconds later**, and the question's onset is marked by
+nothing. A six-second window from the row that carries the label covers the period **after the
+answer** — the label is present, the duration is 6 s, a number comes out, and the number is about
+the wrong seconds.
+
+Four questions had to close before this layer could exist, and all four now have: `Q-009` (what one
+trial is), `Q-010` (whether the tutorial items count), `Q-011` (where the baseline is) and `Q-012`
+(what a per-participant feature is normalised against). This PRD is the first one whose entire
+purpose is to **execute decisions that are already written**, which is also why every acceptance
+criterion below points at one.
+
+The reader served is the one decided on 2026-12-09, the researcher exploring datasets, one step
+further on: from *what is in this dataset* to *what can legitimately be cut out of it*.
+
+## 2. Outcome
+
+With `DS-003` on disk, from this repository, and **without inventing a single parameter**:
+
+1. **Cut the calc window of every trial** — `[cue − 6.0 s, cue)` — with its label taken from the
+   paired outcome row, exactly as `Q-009` fixed it.
+2. **Keep 70 and 63 both reachable** behind an explicit flag, so that the footing of any later
+   number is a choice somebody made and not a default nobody saw (`Q-010`).
+3. **Cut the baseline window** — `[onset(started_tutorial_artihmetic), +60 s)` — per participant,
+   and deliver it **beside** the epochs as a reference, never as a class (`Q-011`).
+4. **Make the admissible normalisation the only easy one**: the reference window reaches whatever
+   computes features, and a transform fitted on labelled trials is refused (`Q-012` and
+   `validation-protocol.md`).
+5. **Refuse loudly** anything derived from a different marker, a different duration or a different
+   row, because every one of those failures looks like success.
+
+The owner can tell whether it happened by running it against the real copy and reading four
+numbers: 18 participants, 70 trials each, of which 7 tutorial and 63 main, and one baseline window
+per participant.
+
+## 3. Out of scope
+
+Written so that nobody builds it by inference:
+
+- **No model, no metric, no result.** A number is a later PRD and an experiment under
+  [`workflow.md`](../../process/workflow.md)'s *Experiments are not stories*.
+- **No feature extraction.** PSD, band power and anything else belong to a later PRD. This layer
+  delivers **signal and the reference window**; computing a ratio against that window is the next
+  layer's job. The division is deliberate: this PRD guarantees that the **right window** arrives,
+  which is the part that was nearly got wrong.
+- **No rejection, of recordings or of epochs.** `Q-007` is open, and this layer **reports** dropped
+  samples per window and rejects nothing — the same stance that let `PRD-001` run with `Q-007`
+  open, and the condition under which this one may too.
+- **No artifact handling**: no ICA, no interpolation, no re-referencing. Each of those is a
+  decision nobody has taken, and `DS-003` documents its linked-ear reference in prose only.
+- **No second dataset.** `DS-003` alone, as `Q-001` left it. `DS-004` gates ingestion from COG-BCI
+  and belongs to its own PRD.
+
+## 4. Functional requirements
+
+- **RF-1 — Signal is read through the `PRD-001` layer.** No path is built here, and
+  `src/neuroprofile/signal/` receives data rather than finding it.
+- **RF-2 — The trial table is derived from the events table**, giving per trial: the cue onset, the
+  calc window, the answer window, the band, the outcome and `istutorial` — pairing cue to outcome
+  first-in-first-out per band, as `Q-009` recorded.
+- **RF-3 — The calc window is `[cue − 6.0 s, cue)`.** The 6.0 s is **not a parameter**: it is the
+  protocol's presentation duration, and a different length is a different experiment.
+- **RF-4 — The tutorial flag selects 70 or 63**, and neither is reachable without naming it.
+- **RF-5 — The baseline window is `[onset(started_tutorial_artihmetic), +60 s)`**, one per
+  participant, emitted beside the epochs and labelled as a reference, not as a condition.
+- **RF-6 — Dropped samples are counted inside every window emitted**, from the dataset's own
+  annotations, and reported. Nothing is rejected.
+- **RF-7 — Filtering is applied with declared parameters**, which `Q-013` decides, and the
+  parameters travel with the output.
+- **RF-8 — It refuses, with the reason, rather than guessing:** a missing block marker; a cue with
+  no paired outcome; a window that would begin before the recording starts; and the **duplicate
+  `started_arithmetic`** that `sub-006` and `sub-008` carry, which has to be handled explicitly
+  because taking the wrong one of the two moves a whole block.
+- **RF-9 — Every epoch carries its provenance**: participant, trial index, band, `istutorial`,
+  window bounds, filter parameters and the dataset version from the manifest. An epoch that cannot
+  say where it came from is not reportable under `CLAUDE.md`'s "nothing is invented".
+
+## 5. Non-functional requirements
+
+- **RNF-1 — The filesystem boundary of `PRD-001` holds.** Only `src/neuroprofile/data/` touches
+  files; `src/neuroprofile/signal/` takes arrays and returns arrays. `PRD-001`'s `CA-5` already
+  asserts this and must keep passing.
+- **RNF-2 — No network, from any module in this layer.**
+- **RNF-3 — No module asks which operating system it is on**, and a test asserts it (ADR-0002).
+- **RNF-4 — `mypy` strict, no per-file exceptions.**
+- **RNF-5 — The suite runs with `data/raw/` absent**, on fixtures that are built rather than
+  mocked.
+- **RNF-6 — Deterministic.** The same recording and the same parameters produce bit-identical
+  epochs, because an experiment record that cannot be reproduced is a diary.
+
+## 6. Acceptance criteria
+
+Each one points at a decision already written, and the last two are the owner's.
+
+- **CA-1 — An epoch anchored on the labelled row fails a test.** This is the obligation `Q-009`
+  created and left untracked except in prose; this criterion is where it becomes code.
+- **CA-2 — A cue with no paired outcome is refused**, named, and never silently dropped — because a
+  silently dropped trial changes the denominator of every later number.
+- **CA-3 — 70 and 63 are both reachable and neither is silent.** A test fails if the tutorial flag
+  is ignored, and a test asserts the counts are 70, 7 and 63 on a fixture.
+- **CA-4 — A baseline window derived from anything but `started_tutorial_artihmetic` + 60 s fails a
+  test**, including the plausible wrong answer: stretching it to the first trial, which is **66 s**
+  and wrong by exactly the six seconds the first question was on screen.
+- **CA-5 — A per-participant transform fitted on labelled trials fails a test.** `Q-012` deferred
+  that option and `validation-protocol.md` forbids it until it has a rule of its own; this is the
+  assertion both documents say they are owed.
+- **CA-6 — Dropped samples are reported per window, and nothing is rejected.** A test fails if any
+  epoch is dropped by this layer for any reason.
+- **CA-7 — The whole suite passes with no network and with `data/raw/` absent.**
+- **CA-8 — *Owner only.* The owner ran this layer against the real downloaded copy** and the counts
+  match: 18 participants, 70 trials each, 7 tutorial and 63 main, one baseline window per
+  participant. As in `PRD-001`, this is the criterion that separates a layer that works from one
+  that passes its own fixtures.
+- **CA-9 — *Owner only.* The owner closed `Q-013`**, so the filter parameters in `RF-7` are a
+  decision and not a default.
+
+## 7. Scientific dependencies
+
+**Datasets assumed:** `DS-003` (OpenNeuro `ds007262` v1.1.0) and no other.
+
+| Question | Status | Does it block this PRD? |
+|---|---|---|
+| [`Q-002`](../../science/open-questions.md) — what the label is | closed 2026-12-09 | No. It **is** the label: `difficulty_range`, nominal item difficulty, never experienced load |
+| `Q-009` — what one trial is | closed 2026-12-10 | No. It is `RF-3` and `CA-1` |
+| `Q-010` — do the tutorial items count | closed 2026-12-11 | No. It is `RF-4` and `CA-3`: 70 primary, 63 reported beside it |
+| `Q-011` — where the baseline is | closed 2026-12-11 | No. It is `RF-5` and `CA-4`, and it is **not** a class |
+| `Q-012` — the normalisation reference | closed 2026-12-11 for the first pipeline | No. It is `CA-5`, and the window is `Q-011`'s |
+| `Q-003` — which split | closed 2026-12-08 | No. No split is built here, but `CA-5` exists because `C-1`'s rule reaches into this layer |
+| `Q-007` — what rejects a recording | **open** | **No, and only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed |
+| `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
+| **`Q-013`** — the filter band and method | **open** | **Yes.** `RF-7` has no values until it closes, which is why this PRD is `draft` |
+
+A collision of words this PRD inherits and must not blur: `Q-004`'s **baseline** is a trivial score
+a result must beat; `DS-003`'s **baseline** is a rest condition. This document means the second one
+everywhere.
+
+## 8. Open questions
+
+**One blocks, and it is the reason this PRD is `draft`:** `Q-013` — the filter band and method.
+Everything else it depends on is closed.
+
+Moving this PRD to `ready` is [workflow](../../process/workflow.md) step 3 and **the owner's
+alone**, as it was for `PRD-001` on 2026-12-10.
+
+Recorded as *not* open, because each was asked and answered while writing this:
+
+1. **Whether the normalisation itself belongs here.** It does not. This layer delivers the
+   reference window and refuses the inadmissible fit; computing a ratio is the feature layer's.
+   Splitting it this way keeps the part that was nearly got wrong — *which* window — in the layer
+   whose tests are about windows.
+2. **Whether to inherit the reference pipeline's per-trial QC thresholds.** No. They are recorded in
+   `Q-007` as a referent and not adopted, and this layer rejects nothing.
+3. **Whether `sub-008` should be excluded**, being an outlier on two axes at once (1,331 s of task
+   against `sub-001`'s 538, and 2,897 dropped samples against 236). **No** — that is exactly the
+   inherited-QC mistake `PRD-001` refused to make, and `data_quality_overall` says `pass` for all
+   18. It is `Q-007`'s to decide, with the proportion rejected per condition reported.
+
+## 9. History
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-11 | Created, `draft` | Written the same day `Q-010`, `Q-011` and `Q-012` closed, so that the decisions precede the code (`workflow.md`). `Q-013` opened while writing it: `RF-7` needs filter parameters, and defaulting them silently is what this repository's rules exist to prevent |

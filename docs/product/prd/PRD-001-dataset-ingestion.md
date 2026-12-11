@@ -140,6 +140,18 @@ Stated so that nobody builds it by inference:
   test fails if either does.
 - **CA-4 — The reader reports seven task bands and one baseline**, and a test fails if a fixture
   presenting eight task bands is accepted silently.
+
+  *Amended 2026-12-11, by the owner, on the closure of `Q-011`.* **The clause "and one baseline" was
+  wrong about the mechanism, and the real copy proved it**: no events file of any participant carries
+  `baseline` in `difficulty_range`. The baseline exists — it is the 60 s of fixation that follow
+  `started_tutorial_artihmetic` — but it is **a window delimited by a marker, not a value of a
+  column**, so this criterion as written cannot be ticked and `require_difficulty_shape` is right to
+  refuse the real file.
+
+  **The criterion narrows to its first half and keeps its number:** the reader reports **seven task
+  bands** from `difficulty_range`, and a test fails if an eighth band is accepted silently. The
+  baseline becomes `CA-9` below, because the two fail for different reasons and a single criterion
+  covering both would be ticked on the strength of whichever half passed.
 - **CA-5 — No module outside `src/neuroprofile/data/` touches the filesystem**, and a test fails if
   one does.
 - **CA-6 — The whole suite passes with no network and with `data/raw/` absent.**
@@ -150,6 +162,17 @@ Stated so that nobody builds it by inference:
   participants, channels, sampling rate and difficulty bands it reports match the datasheet. This is
   the criterion no agent can satisfy, and it is the only thing that distinguishes a reader that
   works from a reader that passes its own fixtures.
+- **CA-9 — The baseline window comes from the marker and from nothing else.** Added 2026-12-11 with
+  `CA-4`'s amendment. The reader derives the baseline as
+  `[onset(started_tutorial_artihmetic), +60 s)` and a test fails if it is derived from any other
+  marker, from a `difficulty_range` value, or from a duration that is not the protocol's 60 s. The
+  interval to the first cue is **66 s**, not 60 — six of those seconds are the first question on
+  screen — so a window that stretches to the first trial is wrong by 6 s in every participant and
+  looks right.
+
+  *Why it is a criterion of this PRD and not of `PRD-002`.* Ingestion's job is to report what the
+  dataset contains, and the baseline block is something it contains. Cutting signal from that window
+  is `PRD-002`'s.
 
 ## 7. Scientific dependencies
 
@@ -211,4 +234,5 @@ what the dataset contains would make the first number this project produces a nu
 | 2026-12-10 | `RF-1`'s `DatasetDOI` given a field | The owner chose to add `source.doi` rather than read `RF-1` as satisfied by provider + url + version. `ADR-0003` amended, `_template.yaml` and the loader follow: required key, empty means none, anything that is not a DOI refused. `#33` is no longer blocked on this |
 | 2026-12-10 | Story `#33` implemented, criterion `CA-7` ticked | The owner approved the `ADR-0003` download: `DS-003`, EEG only, no `sourcedata/xdf/`. `src/neuroprofile/data/acquire.py`, requirements `RF-4` and `RNF-6`, completing `RF-1` with the real manifest. 135 files, 397,328,122 bytes, every `sha256` verified |
 | 2026-12-10 | Criterion `CA-8` walked, and it found things | The readers against the real copy confirmed the cohort of 18, 250 Hz and 19 EEG channels of 24, and opened `Q-009`, `Q-010` and `Q-011`. `CA-8` is the owner's to accept |
+| 2026-12-11 | `CA-4` amended and `CA-9` added, on the owner's closure of `Q-011` | `CA-4` narrows to "seven task bands" and keeps its number; the baseline becomes `CA-9`, a window derived from `started_tutorial_artihmetic` + 60 s and from nothing else. Criteria are **never renumbered**, so nothing above moves. The reader still refuses the real events file: that is the next story, and `CA-8` is walked again after it |
 | 2026-12-10 | Criterion `CA-4` is known to describe a shape the data does not have | The dataset's own source code says the baseline is a **60 s window delimited by the `started_tutorial_artihmetic` marker**, not an eighth value of `difficulty_range`. So `require_difficulty_shape` is right to refuse the real events file and `CA-4`'s wording cannot be ticked as written. **Not rewritten here**: how this project represents the baseline is the owner's, and `Q-011` and `Q-012` are where it is decided |
