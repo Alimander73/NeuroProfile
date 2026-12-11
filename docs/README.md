@@ -41,7 +41,7 @@ Outside `docs/`, two directories the factory owns:
 
 | ID | Title | Status | Scope |
 |---|---|---|---|
-| [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | in-progress | `DS-003` alone |
+| [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | draft | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
@@ -77,6 +77,18 @@ So **[`PRD-002`](product/prd/PRD-002-preprocessing-and-epoching.md) exists, in `
 only question blocking it is **`Q-013`**, opened while writing it: the filter band and method, which
 `RF-7` cannot default silently. Seven of thirteen questions are closed.
 
+*And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
+Story `#50` made the reader accept `DS-003`'s real events table (`require_difficulty_shape` refused
+**18 of 18** participants and now refuses **none**, without becoming lenient: every unlabelled row
+must be a cue of a band in the same file or one of four declared block markers), and the owner
+ticked **`CA-8`** on the walk through the public readers against the real copy — 18 of 18 read,
+one band tuple of seven, **70 / 7 / 63 identical in all 18**, baseline window exactly 60.0 s,
+9,032 dropout annotation rows kept. Epic `#26` is closed with it.
+
+What `PRD-001` does **not** leave behind: no epoch, no feature, no model, no number about a mental
+state. It leaves a reader that **refuses what it does not understand** and a dataset whose shape is
+written down where the next layer can read it.
+
 `Q-001` (which datasets), `Q-003` (which split), `Q-002` (which label) and `Q-009` (what one trial
 is) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
@@ -86,6 +98,10 @@ The owner moved `PRD-001` to `ready` on 2026-12-10, which is
 **epic `#26`, sliced into seven stories `#27`–`#33`**, six of which need no further decision.
 **`ready` is not permission to download anything** — `ADR-0003`'s approval is a separate decision,
 it has not been given, and it is what story `#33` waits on.
+
+> *Corrected 2026-12-11.* The approval **was** given, on 2026-12-10, and story `#33` is closed; see
+> the paragraph on `DS-003` being on disk, above. The sentence is left as it was written because it
+> states the rule correctly — `ready` is still not permission — and only its tense is stale.
 
 What `Q-002` settled, in one line, because a PRD that ingests `DS-003` has to carry it: the
 **construct** this product models is cognitive load relative to the individual's own capacity, and

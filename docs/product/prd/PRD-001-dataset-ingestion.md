@@ -1,6 +1,6 @@
 ---
 id: PRD-001
-status: in-progress
+status: done
 priority: high
 depends_on: []
 epic: 26
@@ -162,6 +162,23 @@ Stated so that nobody builds it by inference:
   participants, channels, sampling rate and difficulty bands it reports match the datasheet. This is
   the criterion no agent can satisfy, and it is the only thing that distinguishes a reader that
   works from a reader that passes its own fixtures.
+
+  ***Ticked 2026-12-11 by the owner***, on the walk of story `#50` through the public readers against
+  the real copy:
+
+  | Measured on the real `DS-003` | Result |
+  |---|---|
+  | Participants read with no refusal | **18 of 18** — it was **0 of 18** before that story |
+  | Distinct band tuples across the 18 | **1**: `0.6-1.5` … `6.0-6.9`, seven |
+  | Distinct (labelled, tutorial, main) | **1**: **70 / 7 / 63**, identical in all 18 |
+  | Baseline window duration, distinct values | **{60.0}** |
+  | Dropout annotation rows kept | 159 – 1,082 each, **9,032 total, none dropped** |
+
+  And the criterion's own wording is now satisfiable, which it was not on 2026-12-10: the
+  participants (18), channels (19 EEG of 24) and sampling rate (250 Hz) matched the datasheet then,
+  and the **difficulty bands** did not, because the datasheet claimed an eighth value that no file
+  carries. `Q-011` corrected the datasheet and `CA-9` replaced the claim, so all four now match
+  something true.
 - **CA-9 — The baseline window comes from the marker and from nothing else.** Added 2026-12-11 with
   `CA-4`'s amendment. The reader derives the baseline as
   `[onset(started_tutorial_artihmetic), +60 s)` and a test fails if it is derived from any other
@@ -201,6 +218,13 @@ PRD to `status: ready` on 2026-12-10.** Steps 4 and 5 followed the same day: epi
 into seven stories `#27`–`#33`. Six of them need no decision from anybody; `#33` is blocked on the
 approval below.
 
+*Closed 2026-12-11.* Both choices below were taken by the owner on 2026-12-10 when he approved the
+`ADR-0003` download, and both went the way the recommendations argued: **EEG only** was fetched, and
+**`sourcedata/xdf/` was not**. The first recommendation was therefore **not** followed — it argued
+for fetching all modalities — and the owner's narrower choice cost nothing this PRD needed. Left
+below as they were written, because a recommendation that was overruled is worth more on the record
+than off it.
+
 Two choices remain, both small, both the owner's, and neither one a reason to wait — they are
 preconditions of the **first story**, not of this PRD:
 
@@ -234,6 +258,7 @@ what the dataset contains would make the first number this project produces a nu
 | 2026-12-10 | `RF-1`'s `DatasetDOI` given a field | The owner chose to add `source.doi` rather than read `RF-1` as satisfied by provider + url + version. `ADR-0003` amended, `_template.yaml` and the loader follow: required key, empty means none, anything that is not a DOI refused. `#33` is no longer blocked on this |
 | 2026-12-10 | Story `#33` implemented, criterion `CA-7` ticked | The owner approved the `ADR-0003` download: `DS-003`, EEG only, no `sourcedata/xdf/`. `src/neuroprofile/data/acquire.py`, requirements `RF-4` and `RNF-6`, completing `RF-1` with the real manifest. 135 files, 397,328,122 bytes, every `sha256` verified |
 | 2026-12-10 | Criterion `CA-8` walked, and it found things | The readers against the real copy confirmed the cohort of 18, 250 Hz and 19 EEG channels of 24, and opened `Q-009`, `Q-010` and `Q-011`. `CA-8` is the owner's to accept |
+| 2026-12-11 | `in-progress` → **`done`** | `workflow.md` step 8. Every story of epic `#26` is closed — `#27`–`#33` and `#50` — and the owner ticked `CA-7` (the download approval, 2026-12-10) and `CA-8` (the walk against the real copy, 2026-12-11). The epic is closed with it. What this PRD does **not** leave behind: no epoch, no feature, no number — `PRD-002` is `draft` and blocked on `Q-013` |
 | 2026-12-11 | Story `#50` implemented: the reader accepts the real table | `CA-4` as amended and `CA-9`. `require_difficulty_shape` refused **all 18** participants and now refuses **none**, without becoming lenient: every unlabelled row has to be a cue of a band in the same file or one of four declared block markers. `baseline_window` derives the rest block from `started_tutorial_artihmetic` + 60 s, and refuses a duplicate marker rather than choosing one. Walked against the real copy: **18 of 18, one band tuple of seven, 70/7/63 identical in all 18, window duration exactly 60.0 s, 9,032 dropout annotations kept**. Epic `#26` was reopened — it had been closed while this PRD was still `in-progress` |
 | 2026-12-11 | `CA-4` amended and `CA-9` added, on the owner's closure of `Q-011` | `CA-4` narrows to "seven task bands" and keeps its number; the baseline becomes `CA-9`, a window derived from `started_tutorial_artihmetic` + 60 s and from nothing else. Criteria are **never renumbered**, so nothing above moves. The reader still refuses the real events file: that is the next story, and `CA-8` is walked again after it |
 | 2026-12-10 | Criterion `CA-4` is known to describe a shape the data does not have | The dataset's own source code says the baseline is a **60 s window delimited by the `started_tutorial_artihmetic` marker**, not an eighth value of `difficulty_range`. So `require_difficulty_shape` is right to refuse the real events file and `CA-4`'s wording cannot be ticked as written. **Not rewritten here**: how this project represents the baseline is the owner's, and `Q-011` and `Q-012` are where it is decided |

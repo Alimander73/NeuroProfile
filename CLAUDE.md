@@ -77,7 +77,9 @@ participant set that honours `analysis_included` (`#29`), and sessions, channels
 read from the BIDS layout (`#30`), and the events table with the label carrying what it may not
 claim (`#31`, seven bands and a baseline, never eight), and the registry derived from
 `data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
-command, the only one that may reach the network (`#33`). Still absent: models, web.
+command, the only one that may reach the network (`#33`), and the real table accepted without
+becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** Still absent:
+preprocessing (`PRD-002`, `draft`, blocked on `Q-013`), models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, its `DS-004` written 2026-12-10; `DS-001` third
@@ -87,13 +89,13 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-`PRD-001` (dataset ingestion) is **`in-progress`**, written and accepted 2026-12-10 from §8 of the
+`PRD-001` (dataset ingestion) is **`done`** since 2026-12-11, written and accepted 2026-12-10 from §8 of the
 specification: scope `DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. Its
 scope ends where `Q-007` begins — this layer **rejects nothing**, and that is the condition under
 which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
 one.
 
-Its epic is `#26`, seven stories `#27`–`#33`, **all seven done**. The owner approved the
+Its epic is `#26`, **closed**: eight stories, `#27`–`#33` and `#50`. The owner approved the
 `ADR-0003` download on 2026-12-10 — **`DS-003` is on disk, EEG only**, 135 files, 397,328,122
 bytes, every checksum verified, and the manifest is versioned while the bytes are not.
 
@@ -101,7 +103,17 @@ Reading the real copy with the readers built against fixtures opened **`Q-009`, 
 `Q-011`**: the events table holds two rows per question so `difficulty_range` is `n/a` on half of
 them, seven of the 70 questions per participant are tutorial items, and **the `baseline` value the
 datasheet promised does not exist**. Three of its claims were confirmed exactly — 18 and not 20,
-250 Hz, and 19 EEG channels of 24 total. Nothing downstream of `Q-009`–`Q-011` is settled.
+250 Hz, and 19 EEG channels of 24 total.
+
+**All four closed on 2026-12-11**, plus `Q-012` which the upstream pipeline's own code opened:
+the **cue** is the underscored row and the calc window is `[cue − 6 s, cue)` (`Q-009`); tutorial
+items are **in**, 70 primary and 63 reported beside it (`Q-010`); the baseline is **not a class**
+but the 60 s window after `started_tutorial_artihmetic` (`Q-011`); and normalisation is against
+that window (`Q-012`). Story `#50` then made the reader accept the real table — it refused **18 of
+18** participants and now refuses **none**, and it got **stricter** doing it: every unlabelled row
+must be a cue of a band present in the same file or one of four declared block markers. `Q-013`
+(filter band and method) was opened writing `PRD-002` and **blocks it**; `PRD-002` is `draft`.
+Nothing downstream of `Q-013` is settled.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those **seven**
 stories were done in supervised sessions and **no agent was created**: `agents.md` requires a
