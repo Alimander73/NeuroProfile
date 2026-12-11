@@ -42,6 +42,7 @@ Outside `docs/`, two directories the factory owns:
 | ID | Title | Status | Scope |
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | in-progress | `DS-003` alone |
+| [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | draft | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. The bytes are not in Git — `data/manifests/DS-003-arithmetic-8-level.yaml`
@@ -63,6 +64,18 @@ is the paired dotted row's `difficulty_range`. **An epoch is never anchored on t
 the label.** The three terms are in [`product/glossary.md`](product/glossary.md). Still open and
 still blocking the first pipeline: **`Q-010`** (do the tutorial items count), **`Q-011`** (is the
 baseline block used, and as what) and **`Q-012`** (the normalisation reference).
+
+*And on 2026-12-11, none of the three.* The owner closed **`Q-010`** (tutorial items **in**: 70
+primary, 63 reported beside it), **`Q-011`** (the baseline is **not a class**; it is the 60 s window
+after `started_tutorial_artihmetic`, which splits `PRD-001`'s `CA-4` and adds `CA-9`) and
+**`Q-012`** (normalise against that window; a transform fitted on labelled trials is forbidden until
+[`science/validation-protocol.md`](science/validation-protocol.md) carries a rule for it). He also
+decided the factory's order — **product first, and the first agent is the `QA & Validation
+Engineer`**, recorded in `ADR-0004`.
+
+So **[`PRD-002`](product/prd/PRD-002-preprocessing-and-epoching.md) exists, in `draft`**, and the
+only question blocking it is **`Q-013`**, opened while writing it: the filter band and method, which
+`RF-7` cannot default silently. Seven of thirteen questions are closed.
 
 `Q-001` (which datasets), `Q-003` (which split), `Q-002` (which label) and `Q-009` (what one trial
 is) of

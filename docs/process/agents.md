@@ -15,6 +15,14 @@ can launch* and there is no orchestrator. The owner postponed building one on 20
 carries that amendment, why a definition today would be inert, and the condition that ends the
 postponement. **So `planned` here no longer means "its task has not arrived".**
 
+*And on 2026-12-11, later the same day, the owner named which row goes first:* **the `QA &
+Validation Engineer`**, not the `EEG Data Engineer` whose task arrived first. The criterion is blast
+radius when a run goes wrong — this table gives QA **pull request comments** and nothing else, the
+smallest write path in it, while the data engineer's next task is the preprocessing code, which is
+where a wrong decision produces a plausible number about the wrong thing. `ADR-0004` carries the
+decision and the table behind it. **No row changes status here**: naming the first agent is not
+creating it, and all seven stay `planned`.
+
 | Role | Responsibility | May write in | Status |
 |---|---|---|---|
 | Scientific Researcher | Review publications, datasets, labels and licences; produce datasheets | `docs/science/` | planned |

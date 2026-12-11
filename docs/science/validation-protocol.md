@@ -56,6 +56,28 @@ They are not alternatives.
   [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
   [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).
 
+**Added 2026-12-11, on the owner's decision closing `Q-012`.** The rule above forbids a
+*training-side* fit that has seen the test participant. It says nothing about the opposite shape — a
+transform fitted **per participant on that participant's own data**, which every held-out
+participant also gets. That shape is not what the rule above forbids, and it is **not unconditionally
+allowed either**:
+
+> **A per-participant transform may be fitted on a held-out participant's own data only when the
+> segment it is fitted on carries no condition.** If that segment contains labelled trials, the
+> transform has seen the fold's class distribution, and it is forbidden until this protocol says
+> otherwise with its own rule.
+
+Applied to `DS-003`, which is the only dataset on disk:
+
+| Fitted on | Carries a condition? | Status |
+| --- | --- | --- |
+| The 60 s fixation, `[onset(started_tutorial_artihmetic), +60 s)` | **No** — no trial, no band, no label is inside it | **allowed**, and it is `Q-012`'s primary choice |
+| That participant's own labelled trials (a per-participant z-score) | **Yes** | **forbidden for now.** Deferred by `Q-012`, admissible only with a rule of its own here |
+| The reference pipeline's window, `[first started_arithmetic − 60 s, …)` | **Yes** — measured: 40.25 – 58.28 s of tutorial trials, in 18 of 18 | **never**, and not because of leakage: it is simply not rest |
+
+**This rule is prose and nothing asserts it.** See *The part that makes it real* below: it is listed
+there as owed, not as done.
+
 This is the floor. Nothing below it is reported at all.
 
 ### C-2 — Unseen session
@@ -121,6 +143,13 @@ allowed, because a checker that refuses everything is the one people switch off.
 
 Degenerate input raises rather than returning something plausible: one participant, one fold, more
 folds than units, an empty side. Each of those otherwise produces a figure that looks like a result.
+
+**Owed, as of 2026-12-11, and not written.** The per-participant normalisation rule added to `C-1`
+above has **no test**. Nothing in the suite fails if a baseline window is derived from somewhere
+other than the fixation marker, or if a per-participant transform is fitted on labelled trials. It
+cannot be written yet — there is no epocher and no feature extractor to fit anything — and it is
+recorded here rather than in a plan because this section is the one that distinguishes a rule from a
+sentence. `PRD-002` carries it as `CA-4` and `CA-5`.
 
 ## What this protocol does not cover yet
 

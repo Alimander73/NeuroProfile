@@ -115,6 +115,37 @@
   *What is explicitly not decided here.* Whether the orchestrator is built at all, in what order
   against the product, and whether the first agent is the `EEG Data Engineer`. This note records a
   **postponement and its trigger**, not a plan. Nothing else in this ADR changes.
+- **Amended 2026-12-11, later the same day, deciding what the note above left open:** the owner
+  decided the three questions that amendment deferred.
+
+  1. **The orchestrator is built.** Not abandoned, not conditional on anything beyond the trigger
+     already recorded above.
+  2. **The product goes first**, up to and including the first end-to-end result. The factory buys
+     **unattended throughput**, and there is nothing to put through it: one PRD exists, and the
+     bottleneck is decisions reserved to the owner that no agent may take. The counter-argument was
+     weighed and is on the record — in this project the methodology is part of what is being built,
+     not only the means — and it did not win, for a reason worth keeping: *building an orchestrator
+     before there is a repeatable task teaches how to build an orchestrator, not how to operate a
+     factory.* `ops/runs/` stays empty either way until there are tasks.
+  3. **The first agent is the `QA & Validation Engineer`, not the `EEG Data Engineer`.** This
+     reverses the expectation the rest of the repository carried, and the criterion is **blast
+     radius when it is wrong**:
+
+     | | `EEG Data Engineer` | `QA & Validation Engineer` |
+     | --- | --- | --- |
+     | Writes in | `data/manifests/`, `src/neuroprofile/data/`, `src/neuroprofile/signal/` | **pull request comments** — the smallest path in `agents.md`'s table |
+     | Its first available task | preprocessing: the most science-adjacent code in the project | checking the definition of done, which has four owner-only boxes and no systematic checker |
+     | Cost of a wrong run | a **plausible number about the wrong seconds** — the exact failure this project produced by hand on 2026-12-10 | a wrong comment on a pull request |
+
+     And a secondary effect that is the point rather than a bonus: a QA agent commenting on the pull
+     requests of supervised sessions **fills `ops/runs/` with cheap rows**, which is the only way the
+     ceilings in `budgets.yaml` get raised *with evidence from the ledger* rather than by decree —
+     which is what point 9 and that file both ask for, and what neither can have while the ledger is
+     empty.
+
+  *Still not decided, and not by this note either:* when the orchestrator is written, what it is
+  written in, and how it is scheduled on two platforms. The trigger in the amendment above is
+  unchanged, and so are its two unmet prerequisites. Nothing in the Decision changes.
 
 ## Context
 
