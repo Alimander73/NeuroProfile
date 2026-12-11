@@ -57,7 +57,15 @@ opened **`Q-012`**: what a per-participant feature is normalised against, which 
 `Q-002`'s construct and was not a question before. See
 [`logbook/2026-12/2026-12-10T2228-upstream-code-settles-the-timing.md`](logbook/2026-12/2026-12-10T2228-upstream-code-settles-the-timing.md).
 
-`Q-001` (which datasets), `Q-003` (which split) and now `Q-002` (which label) of
+*And then three.* **`Q-009` closed the same evening**, on the owner's rule: the **cue** is the
+underscored row, one trial's arithmetic is the **calc window** `[cue − 6.0 s, cue)`, and the label
+is the paired dotted row's `difficulty_range`. **An epoch is never anchored on the row that carries
+the label.** The three terms are in [`product/glossary.md`](product/glossary.md). Still open and
+still blocking the first pipeline: **`Q-010`** (do the tutorial items count), **`Q-011`** (is the
+baseline block used, and as what) and **`Q-012`** (the normalisation reference).
+
+`Q-001` (which datasets), `Q-003` (which split), `Q-002` (which label) and `Q-009` (what one trial
+is) of
 [`science/open-questions.md`](science/open-questions.md) are closed — the first two on 2026-12-08,
 `Q-002` on 2026-12-09 — so **no open scientific question blocks PRD-001 (dataset ingestion)**.
 The owner moved `PRD-001` to `ready` on 2026-12-10, which is

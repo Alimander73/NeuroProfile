@@ -36,6 +36,17 @@ nowhere is it redefined.
   errors.
 - **NASA-TLX** — a subjective questionnaire of perceived workload. A self-report, not a
   measurement of brain activity.
+- **Cue** — the event that marks the end of the period a participant was working on a stimulus.
+  Not the stimulus onset: in `DS-003` the question appears six seconds earlier and is marked by
+  nothing, so the cue is the only fixed point an epoch can be placed from.
+- **Calc window** — the segment of signal in which the participant was actually doing the task,
+  defined backwards from the cue. In `DS-003`, `[cue − 6.0 s, cue)`, closed by `Q-009` on
+  2026-12-10.
+- **Answer window** — the segment between the cue and the participant's confirmed response. In
+  `DS-003` its length is the events table's `response_time`, which is therefore **typing time and
+  not reaction time**.
+- **Labelled row** — the row of an events table that carries the condition. It is **not** always
+  the row an epoch is anchored to, and in `DS-003` it is not: see `Q-009`.
 
 ## Modelling
 
