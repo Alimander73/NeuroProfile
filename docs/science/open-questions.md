@@ -316,7 +316,17 @@ it real; the prose alone has never stopped a leak.
 
 ## Q-004 — What is the baseline each result must beat?
 
-**Status:** open · **advanced 2026-12-08** · blocks interpreting any metric
+**Status:** open · **advanced 2026-12-08** · **advanced 2026-12-11** · blocks interpreting any metric
+
+*Advanced 2026-12-11, in its first half only.* `DS-003`'s **pupillometry is now on disk** — the owner
+applied `PRD-001` §8's first recommendation, so `pupil/` (36 files, 388,987,452 bytes) and `ecg/`
+(36 files, 113,844,279 bytes) sit beside `eeg/`, all `sha256` verified. That removes a *practical*
+obstacle to the trivial-baseline half of this question: a pupil-diameter baseline no longer needs a
+second owner approval before it can be tried.
+
+It answers nothing. **No code here reads either modality**, which baseline is the right one is still
+open, and the published figures in the table below are unchanged. What is recorded is only that the
+bytes are available — not that a baseline was chosen, and not that pupil diameter is the one.
 
 An accuracy figure means nothing on its own. It needs a trivial baseline (majority class, a single
 band-power feature) and, where one exists, a published result on the same dataset and the same
