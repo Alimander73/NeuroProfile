@@ -109,8 +109,9 @@ and 63 beside it; the baseline is **not a class** but the 60 s window after
 reader accept the real table — it refused **18 of 18** participants and now refuses **none**, and
 got **stricter** doing it: every unlabelled row must be a cue of a band present in the same file
 or one of four declared block markers. `Q-013` (the filter) closed the same day: Butterworth
-order 3, **2-40 Hz**. Nothing blocks `PRD-002`; `ready` is the owner's. `Q-014` is open: which
-bands that signal allows.
+order 3, **2-40 Hz**, and `PRD-002` is **`ready`**. `Q-014` is open: which bands that signal
+allows. `PRD-002`'s stories are **not cut**: they decide no science, which is `ADR-0004`'s
+condition for the orchestrator, so cutting them first would settle that by omission.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eight**
 stories were done in supervised sessions and **no agent was created**: `agents.md` requires a

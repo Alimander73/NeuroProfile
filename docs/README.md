@@ -42,7 +42,7 @@ Outside `docs/`, two directories the factory owns:
 | ID | Title | Status | Scope |
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
-| [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | draft | `DS-003` alone |
+| [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **ready** | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -94,6 +94,20 @@ signal those two bands are in part a measure of the filter; and a 40 Hz low-pass
 by 6.83 dB rather than excluding it**, which corrects a sentence written in `Q-013` the same
 morning. Which bands may be computed on a 2–40 Hz signal is **`Q-014`**, opened by the closure, and
 it belongs to the feature-extraction PRD rather than to `PRD-002`, which extracts none.
+
+*And `PRD-002` is **`ready`** since 2026-12-11*, the owner's call under
+[`process/workflow.md`](process/workflow.md) step 3. He reviewed §3's five exclusions and kept them.
+The one that was genuinely still open — **artifact handling**, meaning no ICA, no interpolation and
+no re-referencing — was kept **on evidence**: the reference pipeline's `stage2` block declares four
+keys and all four are the filter, so the exclusion matches the referent. That evidence comes from
+the configuration which parameterises that stage, and `stage2.py` itself was never read.
+
+**But `epic` is still `null` and no story is cut, on purpose.** Steps 4 and 5 wait on a decision
+`PRD-002` does not contain: its stories are the first here that **decide no science**, which is the
+condition [`architecture/adr/0004-the-agent-factory.md`](architecture/adr/0004-the-agent-factory.md)
+recorded on 2026-12-11 for building the orchestrator and creating the first agent. Cutting them
+first would settle that by omission, which is the drift the amendment exists to prevent. So
+`ready` says something true about this PRD and nothing about where its work runs.
 
 *And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
 Story `#50` made the reader accept `DS-003`'s real events table (`require_difficulty_shape` refused
