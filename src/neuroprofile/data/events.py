@@ -8,10 +8,8 @@ hypotheticals.
 ## 1. Seven bands read as eight
 
 The dataset is called *8-level*. The project's own founding specification repeats it — *"tarea de
-cálculo mental con ocho niveles de dificultad"* — and it is wrong. `DS-003`'s README and the
-publication by one of its own authors agree: **seven Q-value bands plus a baseline.** Q1 `0.6-1.5`
-through Q7 `6.0-6.9`, ten questions each, seventy in total, and `baseline` as the eighth value of
-`difficulty_range`.
+cálculo mental con ocho niveles de dificultad"* — and it is wrong. There are **seven** Q-value
+bands, Q1 `0.6-1.5` through Q7 `6.0-6.9`, ten questions each, seventy in total.
 
 `DS-003`'s datasheet states the consequence:
 
@@ -21,6 +19,26 @@ through Q7 `6.0-6.9`, ten questions each, seventy in total, and `baseline` as th
 So `difficulty_problems` compares the file against a **declared** shape and the mismatch is loud.
 The seven is not a figure copied out of a datasheet to save reading one: it **is** the check, it
 sits in one named constant with its source beside it, and the file is what has the last word.
+
+*Corrected 2026-12-11, story `#50`, on the owner's closure of `Q-011`.* This section used to end
+with *"and `baseline` as the eighth value of `difficulty_range`"*. **No events file of any of the 18
+participants carries that value**, and this module refused all 18 because of it. The eighth level is
+real and it is **a window delimited by a marker**, not a value of a column: the 60 s of fixation
+that follow `started_tutorial_artihmetic`. `baseline_window` derives it, and `difficulty_problems`
+now fails if `baseline` turns up as a *value*, because that would be a release this reader has never
+seen.
+
+## 1b. Rows that are not trials, tolerated
+
+Half the rows of the real table carry `difficulty_range = n/a`, and this module used to report that
+as "an absent difficulty is not a band". They are not unlabelled trials: `Q-009` established that
+each question produces **two** rows — a **cue** when the input box appears, carrying no label, and
+an **outcome** when the answer is confirmed, carrying the label — plus four block markers.
+
+The fix is **not** to stop checking those rows. Every unlabelled row has to be either a cue — the
+underscored spelling of a band present **in the same file** — or one of the dataset's four declared
+block markers. Anything else is named and raises. A reader that accepts what it does not understand
+is how the two-row structure went unnoticed for a day.
 
 ## 2. Training on gaps
 
@@ -54,18 +72,26 @@ from neuroprofile.data.tsv import TableError, read_table
 
 __all__ = [
     "BASELINE",
+    "BASELINE_MARKER",
+    "BASELINE_SECONDS",
+    "BLOCK_MARKERS",
     "DIFFICULTY_FIELD",
     "DROPOUT_STREAM",
     "DS003_DIFFICULTY",
     "MAY_NOT_CLAIM",
     "STREAM_COLUMN",
     "TRIAL_TYPE_FIELD",
+    "TUTORIAL_FIELD",
+    "BaselineWindow",
     "DifficultyShape",
     "Event",
     "Events",
     "EventsError",
     "Label",
     "LabelKind",
+    "baseline_window",
+    "block_counts",
+    "cue_form",
     "difficulty_problems",
     "read_events",
     "require_difficulty_shape",
@@ -73,7 +99,45 @@ __all__ = [
 
 DIFFICULTY_FIELD = "difficulty_range"
 TRIAL_TYPE_FIELD = "trial_type"
+TUTORIAL_FIELD = "istutorial"
 BASELINE = "baseline"
+"""The word, kept because it is what the dataset's README calls the block.
+
+It is **not** a value of `DIFFICULTY_FIELD` in any of the 18 released participants. It is kept so
+that `difficulty_problems` can fail by name if a release ever carries it there.
+"""
+
+BASELINE_MARKER = "started_tutorial_artihmetic"
+"""The marker that opens `DS-003`'s baseline block.
+
+Spelled with **the dataset's own typo** — *artihmetic* — because that is the literal string in every
+`trial_type` column and in `task-arithmetic_events.json`'s level list. Correcting the spelling here
+would make the reader look for a row that does not exist.
+"""
+
+BASELINE_SECONDS = 60.0
+"""How long the fixation lasts, from the program that ran the experiment.
+
+`singleShot(60000, self.DoRoutine)` in `mainExperiment.py` of `LMBooth/QT-arithmetic_study`, which
+`DS-003`'s README links. Confirmed on all 18 participants to within 28 ms, and **not a parameter**:
+`Q-011` fixed it, and the plausible wrong answer — stretching the window to the first trial — is
+**66 s**, six of which are the first question on screen.
+"""
+
+BLOCK_MARKERS: frozenset[str] = frozenset(
+    {
+        BASELINE_MARKER,
+        "finished_tutorial_arithmetic",
+        "started_arithmetic",
+        "finished_arithmetic",
+    }
+)
+"""The four rows that mark a block rather than a question.
+
+Read from `task-arithmetic_events.json`, the dataset's own column dictionary, which lists nineteen
+`trial_type` levels: seven bands, seven cue spellings, `dropped_samples`, and these four. Only
+`started_tutorial_artihmetic` carries the typo.
+"""
 
 STREAM_COLUMN = "marker_stream"
 DROPOUT_STREAM = "UoHDataOffsetStream"
@@ -175,6 +239,42 @@ class Events:
             raise KeyError(f"{self.source} has no column {field!r}; it has {list(self.columns)}")
         return tuple(trial.fields[field] for trial in self.trials)
 
+    def labelled(self, field: str = DIFFICULTY_FIELD) -> tuple[Event, ...]:
+        """The rows that carry a value in `field`.
+
+        In `DS-003` these are the **outcome** rows, one per question — the moment the answer was
+        confirmed. `Q-009`: they are not the rows an epoch is anchored to.
+        """
+        if field not in self.columns:
+            raise KeyError(f"{self.source} has no column {field!r}; it has {list(self.columns)}")
+        return tuple(trial for trial in self.trials if trial.fields[field] is not None)
+
+    def unlabelled(self, field: str = DIFFICULTY_FIELD) -> tuple[Event, ...]:
+        """The rows that carry no value in `field`: cues and block markers, in `DS-003`.
+
+        Being unlabelled is not a defect here and it is not a licence either — every one of these
+        has to be accounted for by name, which is what `difficulty_problems` does.
+        """
+        if field not in self.columns:
+            raise KeyError(f"{self.source} has no column {field!r}; it has {list(self.columns)}")
+        return tuple(trial for trial in self.trials if trial.fields[field] is None)
+
+    def only_labelled(self, field: str = DIFFICULTY_FIELD) -> Events:
+        """The same table narrowed to the rows that carry `field`, annotations kept.
+
+        Added 2026-12-11, story `#50`, so that `labels` can stay **strict**. On `DS-003`'s real
+        table, asking for the label of every row is the wrong question — half of them are cues and
+        block markers — and the answer to the wrong question should not be a relaxed check. The
+        caller narrows the table and `labels` then refuses a labelled row whose label is absent,
+        which is a real defect rather than the structure.
+        """
+        return Events(
+            source=f"{self.source} (rows carrying {field})",
+            columns=self.columns,
+            trials=self.labelled(field),
+            annotations=self.annotations,
+        )
+
     def labels(self, field: str, *, kind: LabelKind) -> tuple[Label, ...]:
         """Labels for a column, which requires naming what kind of quantity it is.
 
@@ -198,25 +298,60 @@ class Events:
 
 @dataclass(frozen=True, slots=True)
 class DifficultyShape:
-    """The shape a difficulty column is declared to have, with where the declaration comes from."""
+    """The shape a difficulty column is declared to have, with where the declaration comes from.
+
+    *Changed 2026-12-11, story `#50`.* The `baseline` field is gone. It declared the baseline as a
+    **value** of `field`, which no events file carries; it is a window, and `baseline_marker` and
+    `baseline_seconds` declare it as one.
+    """
 
     field: str
-    baseline: str
     task_bands: int
     source: str
+    baseline_marker: str = BASELINE_MARKER
+    baseline_seconds: float = BASELINE_SECONDS
+    block_markers: frozenset[str] = BLOCK_MARKERS
 
 
 DS003_DIFFICULTY = DifficultyShape(
     field=DIFFICULTY_FIELD,
-    baseline=BASELINE,
     task_bands=7,
     source=(
-        "DS-003's README and Booth, Mehmood and Zeinali (2026), Bioengineering 13(7) 820: "
-        "seven Q-value bands, Q1 0.6-1.5 to Q7 6.0-6.9, plus a baseline. The dataset's name and "
-        "the project specification both say eight, and both are wrong"
+        "DS-003's README and Booth, Mehmood and Zeinali (2026), Bioengineering 13(7) 820: seven "
+        "Q-value bands, Q1 0.6-1.5 to Q7 6.0-6.9. The dataset's name and the project "
+        "specification both say eight, and the eighth is the baseline window, not a band"
     ),
 )
 """`DS-003`'s declared shape. The file has the last word: a disagreement raises."""
+
+
+@dataclass(frozen=True, slots=True)
+class BaselineWindow:
+    """The rest block of one recording, in seconds from the start of that recording."""
+
+    start_s: float
+    end_s: float
+    marker: str
+    source: str
+
+    @property
+    def duration_s(self) -> float:
+        return self.end_s - self.start_s
+
+    def __str__(self) -> str:
+        return f"[{self.start_s:.6f}, {self.end_s:.6f}) s from {self.marker!r}"
+
+
+def cue_form(band: str) -> str:
+    """How a cue row spells a band.
+
+    Derived from the band the file itself carries — `0.6-1.5` becomes `0_6_1_5` — and not matched
+    against a pattern this repository invented. That is the substitution the conversion package
+    applied (`LMBooth/QT-arithmetic_study`, `conversion_package`), and deriving it rather than
+    guessing it means a release that spells cues differently is **refused** instead of silently
+    mis-read.
+    """
+    return band.replace(".", "_").replace("-", "_")
 
 
 def read_events(path: Path) -> Events:
@@ -268,40 +403,82 @@ def read_events(path: Path) -> Events:
 
 
 def difficulty_problems(events: Events, shape: DifficultyShape = DS003_DIFFICULTY) -> list[str]:
-    """Where the file's difficulty column disagrees with the shape it was declared to have."""
+    """Where the file's difficulty column disagrees with the shape it was declared to have.
+
+    *Rewritten 2026-12-11, story `#50`.* It used to refuse the real table twice over: once for
+    expecting `baseline` among the values, and once for reading the cue rows as unlabelled trials.
+    It now checks the labelled rows against the declared band count, and **accounts for every
+    unlabelled row by name** rather than tolerating it.
+    """
     if not events.has(shape.field):
         return [
             f"there is no {shape.field!r} column, so no difficulty label can be read; "
             f"it has {list(events.columns)}"
         ]
 
-    values = events.values_of(shape.field)
-    absent = sum(1 for value in values if value is None)
-    if absent:
-        present = sorted({value for value in values if value is not None})
+    labelled = events.labelled(shape.field)
+    if not labelled:
         return [
-            f"{shape.field} is n/a on {absent} of {len(values)} trial(s). An absent difficulty is "
-            f"not a band, and it is not the baseline either. The {len(present)} value(s) that are "
-            f"present: {present}. If most rows are unlabelled, the table may not hold one row per "
-            "trial - see Q-009"
+            f"no row carries a {shape.field}, so there is no difficulty label in this table at "
+            f"all. {len(events.trials)} trial row(s) were read and every one is n/a"
         ]
 
-    distinct = {value for value in values if value is not None}
-    bands = sorted(distinct - {shape.baseline})
+    bands = sorted({value for row in labelled if (value := row.fields[shape.field]) is not None})
     problems: list[str] = []
-    if shape.baseline not in distinct:
+
+    if BASELINE in bands:
         problems.append(
-            f"{shape.baseline!r} is not among the {shape.field} values. Without it, a model "
-            f"trained here is discriminating task difficulty only, and the eighth level of the "
-            f"dataset's own name is the baseline. Found: {sorted(distinct)}"
+            f"{BASELINE!r} is a value of {shape.field} in this table. Q-011 established that "
+            f"DS-003's baseline is a window - {shape.baseline_seconds:g} s from "
+            f"{shape.baseline_marker!r} - and not a value of this column, so this file has a "
+            "shape no reader here has seen. Refusing rather than guessing which it is"
         )
-    if len(bands) != shape.task_bands:
+    task_bands = [band for band in bands if band != BASELINE]
+    if len(task_bands) != shape.task_bands:
         problems.append(
-            f"{shape.field} has {len(bands)} task band(s) beside {shape.baseline!r}, and "
-            f"{shape.task_bands} were declared. Found: {bands}. "
-            f"Declared by: {shape.source}"
+            f"{shape.field} has {len(task_bands)} task band(s) and {shape.task_bands} were "
+            f"declared. Found: {task_bands}. Declared by: {shape.source}"
         )
+
+    problems.extend(_unaccounted_rows(events, shape, task_bands))
     return problems
+
+
+def _unaccounted_rows(
+    events: Events, shape: DifficultyShape, task_bands: Sequence[str]
+) -> list[str]:
+    """Unlabelled rows that are neither a cue of a present band nor a declared block marker.
+
+    This is the check that replaces the old "an absent difficulty is not a band". Being unlabelled
+    is expected in `DS-003`; being unlabelled **and unexplained** is not.
+    """
+    if not events.has(TRIAL_TYPE_FIELD):
+        return [
+            f"there is no {TRIAL_TYPE_FIELD!r} column, so the rows with no {shape.field} cannot "
+            f"be accounted for; it has {list(events.columns)}"
+        ]
+    expected = {cue_form(band) for band in task_bands} | set(shape.block_markers)
+    unexplained: dict[str, int] = {}
+    for row in events.unlabelled(shape.field):
+        kind = row.fields[TRIAL_TYPE_FIELD]
+        name = "n/a" if kind is None else kind
+        if name not in expected:
+            unexplained[name] = unexplained.get(name, 0) + 1
+    if not unexplained:
+        return []
+    listing = ", ".join(f"{name!r} x{count}" for name, count in sorted(unexplained.items()))
+    problem = (
+        f"{sum(unexplained.values())} row(s) carry no {shape.field} and are neither a cue of a "
+        f"band in this file nor one of the declared block markers "
+        f"{sorted(shape.block_markers)}: {listing}"
+    )
+    if task_bands:
+        example = task_bands[0]
+        problem += (
+            f". A cue is a band with '.' and '-' written as '_', so {example!r} would be "
+            f"{cue_form(example)!r} - see Q-009"
+        )
+    return [problem]
 
 
 def require_difficulty_shape(
@@ -315,8 +492,91 @@ def require_difficulty_shape(
     problems = difficulty_problems(events, shape)
     if problems:
         raise EventsError(events.source, problems)
-    values = {value for value in events.values_of(shape.field) if value is not None}
-    return tuple(sorted(values - {shape.baseline}))
+    return tuple(
+        sorted(
+            {
+                value
+                for row in events.labelled(shape.field)
+                if (value := row.fields[shape.field]) is not None
+            }
+        )
+    )
+
+
+def baseline_window(events: Events, shape: DifficultyShape = DS003_DIFFICULTY) -> BaselineWindow:
+    """The rest block, derived from its marker and from nothing else. Criterion `CA-9`.
+
+    `[onset(started_tutorial_artihmetic), +60 s)`. The plausible wrong answer is to stretch the
+    window to the first trial, and it is wrong by exactly the six seconds the first question spent
+    on screen: the first cue lands **66 s** after the marker, not 60, in every one of the 18
+    participants. So this function never looks at a trial.
+    """
+    if not events.has(TRIAL_TYPE_FIELD):
+        raise EventsError(
+            events.source,
+            [
+                f"there is no {TRIAL_TYPE_FIELD!r} column, so the baseline marker "
+                f"{shape.baseline_marker!r} cannot be found; it has {list(events.columns)}"
+            ],
+        )
+    marks = [row for row in events.trials if row.fields[TRIAL_TYPE_FIELD] == shape.baseline_marker]
+    if not marks:
+        raise EventsError(
+            events.source,
+            [
+                f"no row has {TRIAL_TYPE_FIELD} == {shape.baseline_marker!r}, so this recording "
+                "has no baseline window. Q-011 derives it from that marker and from nothing "
+                "else, so there is nothing to fall back on"
+            ],
+        )
+    if len(marks) > 1:
+        lines = [row.number for row in marks]
+        raise EventsError(
+            events.source,
+            [
+                f"{len(marks)} rows have {TRIAL_TYPE_FIELD} == {shape.baseline_marker!r}, on "
+                f"line(s) {lines}. Taking either one would move the whole window, and DS-003 is "
+                "known to carry duplicate block markers - sub-006 and sub-008 each have a second "
+                "started_arithmetic. Refusing rather than choosing one"
+            ],
+        )
+    start = marks[0].onset_s
+    return BaselineWindow(
+        start_s=start,
+        end_s=start + shape.baseline_seconds,
+        marker=shape.baseline_marker,
+        source=(
+            f"singleShot({shape.baseline_seconds * 1000:.0f}, DoRoutine) in mainExperiment.py of "
+            "LMBooth/QT-arithmetic_study, linked by DS-003's README; confirmed on all 18 "
+            "participants to within 28 ms (Q-011, closed 2026-12-11)"
+        ),
+    )
+
+
+def block_counts(events: Events, shape: DifficultyShape = DS003_DIFFICULTY) -> dict[str, int]:
+    """How many labelled rows are tutorial and how many are the experiment. `Q-010`'s footing.
+
+    `Q-010` decided that the tutorial items are **in**, with 70 as the primary footing and 63
+    reported beside it. Neither number means anything unless it can be counted, so this reports
+    all three and asserts none of them: a count below the protocol's can mean a truncated file or
+    the dropouts `RF-10` exposes, and `trial_counts` says the same thing about bands.
+    """
+    if not events.has(TUTORIAL_FIELD):
+        raise EventsError(
+            events.source,
+            [
+                f"there is no {TUTORIAL_FIELD!r} column, so the tutorial items cannot be told "
+                f"from the experiment's and Q-010's footing cannot be reported; it has "
+                f"{list(events.columns)}"
+            ],
+        )
+    labelled = events.labelled(shape.field)
+    tutorial = sum(1 for row in labelled if row.fields[TUTORIAL_FIELD] == "true")
+    return {
+        "labelled": len(labelled),
+        "tutorial": tutorial,
+        "main": len(labelled) - tutorial,
+    }
 
 
 def trial_counts(events: Events, field: str = DIFFICULTY_FIELD) -> dict[str, int]:
