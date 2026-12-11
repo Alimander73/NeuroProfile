@@ -66,6 +66,55 @@
   the 14:50 entry of 2026-12-08 refused to merge `PR-4` citing this point, in an interactive session
   with no `FACTORY_AGENT` set. Without this note the next session either re-refuses work the owner
   wants done, or does it and makes point 6 false the way point 4 was false this morning.
+- **Amended 2026-12-11, on point 12:** point 12 says *"each agent is created when its first real
+  task arrives, not before"*. **Its condition was met on 2026-12-10 and no agent was created.**
+  Stories `#27`–`#33` of `PRD-001` are the *EEG Data Engineer*'s column in `agents.md`'s own table —
+  manifests, checksums, `src/neuroprofile/data/` — seven of seven closed, every one of them in a
+  supervised session.
+
+  **The decision, taken by the owner on 2026-12-11: the orchestrator and the first agent are
+  postponed, deliberately and on the record.** Not because point 12's condition is unmet — it is met
+  — but because of what a definition written today would be.
+
+  *Why a definition today would be inert.* Three facts, not one:
+
+  1. `agents.md` makes `active` depend on *"a definition file the orchestrator can launch"*. With no
+     launcher, the status cannot leave `planned` on the file's own terms.
+  2. `guard_paths.py` returns 0 **before parsing anything** when `FACTORY_AGENT` is absent, and the
+     only piece that sets that variable is the orchestrator. An agent launched by hand would run
+     with **none of points 5, 6 and 10 applying**: the declared `write_paths`, the refused commands
+     and the gates would all be prose. Point 4's amendment above records that the guard's behaviour
+     depends on a condition; this is the same dependency seen from the other side.
+  3. `budgets.yaml` is read by the orchestrator and by nothing else, so every ceiling in it —
+     `max_usd_per_period: 20`, `max_runs_per_day: 4`, `allowed_hours`, `stop_file` — has no reader.
+
+  Which is `agents.md`'s own sentence applied to the factory itself: *a rule that only exists in an
+  instruction file is a request.*
+
+  *What this amendment changes.* **Nothing in the Decision.** It removes **point 12 as the
+  explanation of why there is no orchestrator**, because that explanation has expired.
+  `factory/README.md`, `docs/process/agents.md` and `budgets.yaml`'s comment above `agents: {}` all
+  cited point 12 for a state it no longer accounts for; all three carry a dated correction as of
+  today.
+
+  *The trigger, written down so that the next session does not have to guess.* The orchestrator and
+  the first agent are built when **a PRD exists whose stories do not decide science** — the
+  preprocessing PRD that `Q-010`, `Q-011` and `Q-012` will bound is the expected one. The reason is
+  not scheduling: almost everything open today is the owner's to decide, and an agent cannot take
+  those decisions, so a first agent built now would have no task that is not science.
+
+  Two prerequisites, both already on this ADR's record and neither satisfied:
+
+  - the four files of the reference's orchestrator — `orchestrator.ts`, `run.ts`, `merge.ts`,
+    `trust.ts` — **have never been read**, and the *Options considered* section claims nothing about
+    them on purpose;
+  - *What to watch* requires **a separate ADR for the two-machine problem before the factory runs
+    unattended**, and the Windows-and-macOS requirement makes two machines the likely state rather
+    than a hypothesis.
+
+  *What is explicitly not decided here.* Whether the orchestrator is built at all, in what order
+  against the product, and whether the first agent is the `EEG Data Engineer`. This note records a
+  **postponement and its trigger**, not a plan. Nothing else in this ADR changes.
 
 ## Context
 

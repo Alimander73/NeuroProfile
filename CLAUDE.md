@@ -103,7 +103,15 @@ them, seven of the 70 questions per participant are tutorial items, and **the `b
 datasheet promised does not exist**. Three of its claims were confirmed exactly — 18 and not 20,
 250 Hz, and 19 EEG channels of 24 total. Nothing downstream of `Q-009`–`Q-011` is settled.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those six stories
-were done in a supervised session and **no agent was created**: `agents.md` requires a definition
-**the orchestrator can launch**, there is no orchestrator, and one written today would be inert.
-`docs/process/agents.md` still marks all seven roles `planned`.
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **seven**
+stories were done in supervised sessions and **no agent was created**: `agents.md` requires a
+definition **the orchestrator can launch**, there is no orchestrator, and one written today would be
+inert. `docs/process/agents.md` still marks all seven roles `planned`.
+
+Since **2026-12-11 that is a recorded decision and not a drift**: the owner postponed the
+orchestrator and the first agent, `ADR-0004` carries the amendment with the three reasons a
+definition today would be inert, and the condition that ends the postponement — **a PRD whose
+stories do not decide science**, expected to be the preprocessing one that `Q-010`, `Q-011` and
+`Q-012` will bound. Two prerequisites are on the record and unmet: the reference's four orchestrator
+files have never been read, and the two-machine problem needs its own ADR before the factory runs
+unattended. So `planned` no longer means "its task has not arrived".
