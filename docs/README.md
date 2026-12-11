@@ -81,6 +81,20 @@ So **[`PRD-002`](product/prd/PRD-002-preprocessing-and-epoching.md) exists, in `
 only question blocking it is **`Q-013`**, opened while writing it: the filter band and method, which
 `RF-7` cannot default silently. Seven of thirteen questions are closed.
 
+*And `Q-013` closed the same day it opened.* The owner took the referent exactly — IIR Butterworth,
+**order 3, 2.0–40.0 Hz** — so `RF-7` carries four values that are a decision and not a default, and
+`CA-9` is ticked. **Nothing blocks `PRD-002`**; it stays `draft` only because moving it to `ready`
+is [`process/workflow.md`](process/workflow.md) step 3 and the owner's alone. Eight of fourteen
+questions are closed.
+
+Recommending it turned up two things that are now on the record as the decision's **cost**, both
+arithmetic on the published parameters: the referent's own `delta` (1–4 Hz) and `highbeta`
+(30–40 Hz) straddle its own filter's rolloff — at 1 Hz **1.5 %** of the power survives — so on this
+signal those two bands are in part a measure of the filter; and a 40 Hz low-pass **attenuates mains
+by 6.83 dB rather than excluding it**, which corrects a sentence written in `Q-013` the same
+morning. Which bands may be computed on a 2–40 Hz signal is **`Q-014`**, opened by the closure, and
+it belongs to the feature-extraction PRD rather than to `PRD-002`, which extracts none.
+
 *And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
 Story `#50` made the reader accept `DS-003`'s real events table (`require_difficulty_shape` refused
 **18 of 18** participants and now refuses **none**, without becoming lenient: every unlabelled row
