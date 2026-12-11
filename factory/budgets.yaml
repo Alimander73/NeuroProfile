@@ -29,6 +29,12 @@ global:
 # Empty on purpose. ADR-0004, point 12: an agent is created when its first real task arrives, not
 # as a catalogue up front, because a role with no task is a role nobody has had to specify.
 #
+# Updated 2026-12-11: point 12's condition was met on 2026-12-10 (PRD-001's stories #27-#33 were the
+# EEG Data Engineer's work, all seven closed in supervised sessions) and no agent was created. This
+# map stays empty for a different reason, amended into ADR-0004 the same day: an entry here is read
+# by the orchestrator and by nothing else, so declaring an agent before there is an orchestrator
+# declares limits that nothing applies.
+#
 # Each entry, when it exists, declares: model, max_runs_per_day, max_usd_per_period,
 # max_usd_per_run, max_turns_per_run, write_paths, allowed_tools, network. Two rules that are easy
 # to get wrong:

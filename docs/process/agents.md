@@ -7,6 +7,14 @@ definition file the orchestrator can launch, declared write paths and a budget.
 Agents are created **one at a time, when their first real task arrives**, not as a catalogue up
 front. A role without a task is a role nobody has had to specify properly.
 
+*Noted 2026-12-11, and it is the whole state of this table.* **The first real task has arrived and
+no agent was created.** Stories `#27`–`#33` of `PRD-001` are this table's *EEG Data Engineer* row,
+seven of seven closed on 2026-12-10, every one in a supervised session. The row still says
+`planned`, truthfully, because this file's own criterion needs *a definition file the orchestrator
+can launch* and there is no orchestrator. The owner postponed building one on 2026-12-11; `ADR-0004`
+carries that amendment, why a definition today would be inert, and the condition that ends the
+postponement. **So `planned` here no longer means "its task has not arrived".**
+
 | Role | Responsibility | May write in | Status |
 |---|---|---|---|
 | Scientific Researcher | Review publications, datasets, labels and licences; produce datasheets | `docs/science/` | planned |

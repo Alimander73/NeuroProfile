@@ -8,6 +8,14 @@ the ledger are here. There is no orchestrator and there are no agents, because A
 says an agent is created when its first real task arrives, and an orchestrator with nothing to
 launch is the same guess in a different file.
 
+*Corrected 2026-12-11.* The clause after "because" has expired. **Point 12's condition was met on
+2026-12-10**: stories `#27`–`#33` of `PRD-001` were the *EEG Data Engineer*'s work and all seven
+closed, in supervised sessions, and no agent was created. What exists today is the same, and the
+reason is now a different one — a definition written before an orchestrator exists would be inert,
+because this guard is dormant without `FACTORY_AGENT` and `budgets.yaml` has no other reader. The
+owner postponed the orchestrator on 2026-12-11 and `ADR-0004` carries the postponement and the
+condition that ends it.
+
 | File | What it is |
 | --- | --- |
 | `budgets.yaml` | the single declaration of what each agent may do. Its `agents` map is empty on purpose |
