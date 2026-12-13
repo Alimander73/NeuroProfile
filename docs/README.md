@@ -34,8 +34,30 @@ Outside `docs/`, two directories the factory owns:
 
 | Path | Contents |
 |---|---|
-| [`../factory/`](../factory/README.md) | The budget declaration, the ledger writer, and what is deliberately not built yet |
+| [`../factory/`](../factory/README.md) | The budget declaration, the budget gates, the orchestrator, the ledger writer, and what is deliberately not built yet |
 | [`../ops/`](../ops/README.md) | What the factory did: `runs/YYYY-MM.jsonl`, append-only |
+
+**The factory has a launcher since 2026-12-13**, built as five pieces on `workflow.md`'s third
+track — no PRD and no `PRD-` number, one issue per piece citing the `ADR` point it implements.
+`#77` declared the launching machine (`ADR-0005` point 1) and put the host in every ledger row;
+`#78` gave `factory/budgets.yaml`'s ceilings their first reader, **nine gates** that each deny with
+a reason; `#80` put `.github/` on the guard's protected list, which `ADR-0004`'s 2026-12-13
+amendment had recorded and left for an issue; `#79` is the orchestrator — Python with uv, seven
+steps, a wrapper around the Claude Code CLI in headless mode — and **the only thing in this
+repository that sets `FACTORY_AGENT`**, which is what the guard wakes on, so until it existed every
+declared `write_paths`, every refused command and every gate of `ADR-0004` was prose; and `#81`
+created the **first agent**, the `QA & Validation Engineer`, which writes only in `docs/logbook/`,
+reports and never approves.
+
+Each piece was **seen to fail** before it was merged, which that track does not waive: three
+assertions for `#77`, twenty-six of thirty-six for `#78` against a `check()` that refused nothing,
+a write to `.github/workflows/ci.yml` allowed with exit code 0 for `#80`, and five deliberate
+breaks for `#79`.
+
+What has **not** happened: the Claude Code CLI is not installed on the declared machine, so the
+spelling of its flags is unverified and `ops/runs/` is still empty. The first real run is the
+owner's to authorise, and it is also the box of
+[`process/definition-of-done.md`](process/definition-of-done.md) that only he can tick.
 
 ## Index of PRDs
 

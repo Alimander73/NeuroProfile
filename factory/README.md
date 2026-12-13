@@ -5,8 +5,10 @@ governs it and was accepted on 2026-12-08.
 
 **What exists today.** The guard, the budget declaration, the budget check, the ledger and - since
 2026-12-13, issue `#79` - the orchestrator. It is the piece that sets `FACTORY_AGENT`, so it is what
-makes the guard anything other than a dormant script. There are no agents yet: `ADR-0004` point 12 says an agent is created when its first real task
-arrives, and the `QA & Validation Engineer` is issue `#81`.
+makes the guard anything other than a dormant script. **One agent exists**, since 2026-12-13 and issue `#81`: the `QA & Validation Engineer`, chosen over
+the `EEG Data Engineer` on blast radius (`ADR-0004`, amended 2026-12-11). Six roles of
+`../docs/process/agents.md` stay `planned`, because `ADR-0004` point 12 creates an agent when its
+first real task arrives and not as a catalogue.
 
 *Corrected 2026-12-11.* The clause after "because" has expired. **Point 12's condition was met on
 2026-12-10**: stories `#27`–`#33` of `PRD-001` were the *EEG Data Engineer*'s work and all seven
@@ -25,6 +27,7 @@ condition that ends it.
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
 | `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
 
 ## How the guard behaves, and why it is safe to have it wired now
