@@ -118,7 +118,8 @@ since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`
 
 **2026-12-13 settled the factory's shape**, the reference's four orchestrator files having finally
 been read: Python with uv, built **once `PRD-002`'s stories are cut** (a third `ADR-0004` amendment,
-revising the 2026-12-11 `when` and saying why), **seven steps in and five subsystems out**, the trust
+revising the 2026-12-11 `when` and saying why) - **and they were cut the same day, so that trigger
+is met and the orchestrator is the next factory work, not a pending condition**, **seven steps in and five subsystems out**, the trust
 ladder deferred to the fifth merged agent pull request, and **`ADR-0005`: one declared machine
 launches the factory**. Factory work needs **no PRD** — its own track in `workflow.md`, one issue per
 piece citing the ADR point it implements. Still **nothing has run**: `ops/runs/` is empty, and the

@@ -197,6 +197,13 @@
   protected list of `guard_paths.py` has eight prefixes to the reference's five, but **`.github/` is
   in neither**. Adding it is recommended as part of the orchestrator's work; it is a tightening of a
   security control and belongs in an issue, not in a note. Nothing in the Decision changes.
+- **Noted 2026-12-13, hours after the amendment above: its trigger is met.** `PRD-002`'s stories were
+  cut the same day — epic `#57`, stories `#58`–`#63` — so *"once `PRD-002`'s stories are cut"* is
+  **satisfied**, and the orchestrator is the next piece of factory work rather than a pending
+  condition. This note records a fact, not a decision, and changes nothing. The two prerequisites are
+  now **one**: the reference's orchestrator files were read on 2026-12-13, and the two-machine problem
+  has its ADR (`ADR-0005`) — so what remains before anything runs unattended is the orchestrator
+  itself. `ops/runs/` is still empty and the guard has still never refused anything in a real run.
 
 ## Context
 
