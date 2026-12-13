@@ -110,18 +110,17 @@ reader accept the real table — it refused **18 of 18** participants and now re
 got **stricter** doing it: every unlabelled row must be a cue of a band present in the same file
 or one of four declared block markers. `Q-013` (the filter) closed the same day: Butterworth
 order 3, **2-40 Hz**, and `PRD-002` is **`ready`**. `Q-014` is open: which bands that signal
-allows. `PRD-002`'s stories are **not cut**: they decide no science, which is `ADR-0004`'s
-condition for the orchestrator, so cutting them first would settle that by omission.
+allows. `PRD-002`'s stories are **not cut yet**: they decide no science, which was
+`ADR-0004`'s condition for the orchestrator. That is now decided, so cutting them is next.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eight**
-stories were done in supervised sessions and **no agent was created**: `agents.md` requires a
-definition **the orchestrator can launch**, there is no orchestrator, and one written today would be
-inert. `docs/process/agents.md` still marks all seven roles `planned`.
+stories were done in supervised sessions and **no agent was created** — a recorded postponement
+since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 
-Since **2026-12-11 that is a recorded decision and not a drift**: the owner postponed the
-orchestrator and the first agent, `ADR-0004` carries the amendment with the three reasons a
-definition today would be inert, and the condition that ends the postponement — **a PRD whose
-stories do not decide science**, expected to be the preprocessing one that `Q-010`, `Q-011` and
-`Q-012` will bound. Two prerequisites are on the record and unmet: the reference's four orchestrator
-files have never been read, and the two-machine problem needs its own ADR before the factory runs
-unattended. So `planned` no longer means "its task has not arrived".
+**2026-12-13 settled the factory's shape**, the reference's four orchestrator files having finally
+been read: Python with uv, built **once `PRD-002`'s stories are cut** (a third `ADR-0004` amendment,
+revising the 2026-12-11 `when` and saying why), **seven steps in and five subsystems out**, the trust
+ladder deferred to the fifth merged agent pull request, and **`ADR-0005`: one declared machine
+launches the factory**. Factory work needs **no PRD** — its own track in `workflow.md`, one issue per
+piece citing the ADR point it implements. Still **nothing has run**: `ops/runs/` is empty, and the
+guard, proven in tests, has never refused anything in a real run.

@@ -41,6 +41,29 @@ that is a result worth keeping:
    without the record behind it.
 4. A negative result is written up in the logbook with the same care as a positive one.
 
+## Factory work is not a product story
+
+The factory is not product. Nobody uses it, it answers no scientific question, and a PRD's shape —
+what becomes possible for a researcher, which `RF` and `CA` prove it, which open questions block it —
+has no filling for it. Its requirements are already written, as the numbered points of
+[ADR-0004](../architecture/adr/0004-the-agent-factory.md). So it follows its own path:
+
+1. The decision lives in its ADR, with its numbered points. **No PRD is written and no `PRD-`
+   number is spent.**
+2. One issue per piece, citing **the ADR point it implements** where a product story would cite its
+   `RF` and `CA`.
+3. Branch, pull request and definition of done exactly as everything else. The test that must be
+   **seen to fail** is not waived: for the factory it is the whole point, because *a guard with no
+   proof that it refuses is decoration* (`ADR-0004`, Consequences).
+
+Decided 2026-12-13, and it records what already happened: the guard, the budget declaration and the
+ledger were built in one commit, `f2ff720`, with no PRD, no epic and no issue. That was this path
+being taken without being written down — the same shape of drift as point 12 of `ADR-0004`. The
+alternative was weighed and rejected: a PRD for the factory would copy `ADR-0004`'s twelve points
+under another name and leave half its form answered "none" forever. The cost of this path is that
+two boxes of `definition-of-done.md` assumed a PRD; they now name the ADR point as well, which says
+what the box is ticked against and does not loosen it.
+
 ## How questions are asked
 
 One decision at a time, with labelled options, the trade-offs, and a recommendation. The owner
