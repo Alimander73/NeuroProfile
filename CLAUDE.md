@@ -110,8 +110,9 @@ reader accept the real table — it refused **18 of 18** participants and now re
 got **stricter** doing it: every unlabelled row must be a cue of a band present in the same file
 or one of four declared block markers. `Q-013` (the filter) closed the same day: Butterworth
 order 3, **2-40 Hz**, and `PRD-002` is **`ready`**. `Q-014` is open: which bands that signal
-allows. `PRD-002`'s stories are **not cut yet**: they decide no science, which was
-`ADR-0004`'s condition for the orchestrator. That is now decided, so cutting them is next.
+allows. `PRD-002`'s epic is **`#57`** with six stories, `#58`-`#63`, cut on
+2026-12-13 once the factory decision made that safe. `#58` (reading BrainVision samples) is
+**`blocked`**: MNE-Python or a minimal reader is structural and the owner's. `#59` can start today.
 
 `ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eight**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement

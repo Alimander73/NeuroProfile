@@ -3,7 +3,7 @@ id: PRD-002
 status: ready
 priority: high
 depends_on: [PRD-001]
-epic: null
+epic: 57
 ---
 
 # PRD-002 — Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free
@@ -203,7 +203,9 @@ alone**, as it was for `PRD-001` on 2026-12-10.
 > `Q-013`. *The limit of that evidence, stated:* it comes from the configuration that parameterises
 > `stage2`, and `stage2.py` itself was never read.
 >
-> **`epic` stays `null` and no story is cut yet, deliberately.** Steps 4 and 5 wait on a decision
+> **`epic` stays `null` and no story is cut yet, deliberately.** *(Resolved 2026-12-13: the factory
+> decision was taken, `epic` is now `#57` and six stories are cut — `#58` to `#63`. The paragraph
+> below stands as the record of why they were not cut on 2026-12-11.)* Steps 4 and 5 wait on a decision
 > this PRD does not contain: its stories are the first in this repository that **decide no science**,
 > which is the condition `ADR-0004` recorded on 2026-12-11 for building the orchestrator and
 > creating the first agent. Cutting them before that decision would settle it by omission — the
@@ -227,6 +229,7 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | **`epic: 57`**, six stories cut: `#58`–`#63` | `workflow.md` steps 4 and 5, which waited two days on a decision this PRD does not contain. The factory's shape was decided on 2026-12-13 — `ADR-0004`'s third amendment and `ADR-0005` — so cutting these stories no longer settles it by omission. Sliced as: read the samples (`#58`, **`blocked`** on a structural choice reserved to the owner), the trial table (`#59`, independent of `#58` and startable today), cut the windows (`#60`), the filter (`#61`), dropped samples (`#62`), refuse the leaky fit (`#63`). `CA-8` stays the owner's and `PRD-002` cannot reach `done` without it |
 | 2026-12-11 | `draft` → **`ready`** | `workflow.md` step 3, the owner's alone. He reviewed §3's five exclusions and kept them; the one genuinely open — artifact handling — was kept on the evidence that the referent's `stage2` declares only the four filter keys. **`epic` stays `null` and no story is cut**: steps 4 and 5 wait on the factory decision, because these are the first stories here that decide no science, which is `ADR-0004`'s condition for the orchestrator |
 | 2026-12-11 | `Q-013` closed, `RF-7` carries its values, `CA-9` ticked | The owner took option A, the referent exactly: IIR Butterworth, order 3, 2.0-40.0 Hz. **Nothing blocks this PRD now**, and it stays `draft` because moving it to `ready` is `workflow.md` step 3 and the owner's alone. The closure opened `Q-014` — which bands may be computed on a 2-40 Hz signal — which does not block this PRD, because this layer extracts no features |
 | 2026-12-11 | Created, `draft` | Written the same day `Q-010`, `Q-011` and `Q-012` closed, so that the decisions precede the code (`workflow.md`). `Q-013` opened while writing it: `RF-7` needs filter parameters, and defaulting them silently is what this repository's rules exist to prevent |
