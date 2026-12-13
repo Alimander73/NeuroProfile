@@ -1,6 +1,6 @@
 ---
 id: PRD-002
-status: in-progress
+status: done
 priority: high
 depends_on: [PRD-001]
 epic: 57
@@ -204,6 +204,12 @@ Each one points at a decision already written, and the last two are the owner's.
   match: 18 participants, 70 trials each, 7 tutorial and 63 main, one baseline window per
   participant. As in `PRD-001`, this is the criterion that separates a layer that works from one
   that passes its own fixtures.
+
+  ***Ticked 2026-12-13 by the owner***, who ran the walk over all 18 `*_events.tsv` of the
+  downloaded copy and read the three verdict lines: `participants: 18`, `all 70/7/63: True`,
+  `one 60.000 s baseline each: True`. The agent had run the same command, and that is **not** what
+  this criterion asks: it asks that the owner did. The command is in the logbook entry for this
+  tick, so the figures travel with what produced them.
 - **CA-9 — *Owner only.* The owner closed `Q-013`**, so the filter parameters in `RF-7` are a
   decision and not a default.
 
@@ -312,6 +318,7 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | **`CA-8` ticked by the owner and this PRD moved to `done`** | The owner ran the layer against the real downloaded copy and read 18 participants, 70 trials each, 7 tutorial and 63 main, and one 60.000 s baseline window per participant. With the six stories of epic `#57` closed and both owner-only criteria ticked — `CA-9` on 2026-12-11, `CA-8` today — every criterion of this PRD is met. The epic is closed with it |
 | 2026-12-13 | Story `#63` implemented: a transform fitted on labelled trials is refused | `CA-5`, and the part of `RF-5` that makes the admissible option reachable. Closes the last story of epic `#57`. Two halves: `signal/normalisation.py` refuses to hand labelled trials to a fit, naming `Q-012` and the protocol; `validation.normalisation_violations` judges a declaration without touching an array, so the rule holds with `data/raw/` absent. Both documents that said they were owed this assertion — `Q-012`'s *"owes the test that enforces it"* and the protocol's *"this rule is prose and nothing asserts it"* — are updated rather than left stale. Open and flagged: the rule is written under `C-1` only, and the checker's extension of it to `C-2` and `C-3` is the module's reading, awaiting the owner |
 | 2026-12-13 | Story `#62` implemented: dropped samples are counted and nothing is thrown away | `RF-6` and `CA-6`. `data/events.py` reads the annotations as **counts** (`Dropout`, `Dropouts`) and `signal/windows.py` counts the **intersection** with each window, epochs and reference alike. Found on the way: **rows are not samples** — 9,032 annotation rows cover 18,543 samples, and `Q-007`'s denominator had been the row count; corrected there, with the figures it changes. Every row's `duration` agrees with its `dropped_samples` count at 250 Hz in all 18. Nothing is rejected: a window that is **100 % dropped samples is still emitted**, a participant built to look unusable keeps every epoch, and a tripwire refuses to return fewer epochs than the table has trials, naming `Q-007` as the reason. The annotations must come from the same events table as the trials, so reporting zero by passing none is not available |
 | 2026-12-13 | Story `#61` implemented: the filter travels with what it filtered | `signal/filters.py` declares what a filter is and `signal/filtering.py` applies it, the second and last of `ADR-0006`'s call sites. 29 tests on synthetic sinusoids, so attenuation is computed from input and output rather than eyeballed. The parameters are not an argument any caller passes: filtered samples carry the filter that made them and `epoch_recording` reads it off the signal, so `RF-7`'s *declared equals applied* holds **by construction**. The response was measured rather than computed, which corrected two figures `Q-013` had recorded from the arithmetic of a lone third-order stage: at 50 Hz **14.25 %** of power survives one pass and **2.03 %** the zero-phase application, not 20.8 % and 4.3 %. The owner chose option A for channels: 19 EEG filtered, the other five named and left. Found while measuring: **the ECG channel is `D1` in seven participants and `D3` in eleven**, and `Samples` claimed `V` for five channels that declare no unit — a defect in `#58` fixed here, so a unit is now carried per channel |

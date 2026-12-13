@@ -42,7 +42,7 @@ Outside `docs/`, two directories the factory owns:
 | ID | Title | Status | Scope |
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
-| [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **in-progress** | `DS-003` alone |
+| [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -119,9 +119,12 @@ its own path in [`process/workflow.md`](process/workflow.md) — **no PRD and no
 issue per piece citing the ADR point it implements — which records what the guard, the budget
 declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wait on nothing now. *And on 2026-12-13 they were taken:* `PRD-002` carries
 **`epic: 57`** and six stories, `#58`–`#63`, named by what becomes possible and sliced so that each
-fits one pull request. `#58` — reading BrainVision samples — is **`blocked`**: whether this project
-adopts MNE-Python or writes a minimal reader is a structural choice and `CLAUDE.md` reserves it to
-the owner. `#59`, the trial table, depended on nothing and **is closed since 2026-12-13**: `[cue − 6.0 s, cue)` per trial, first-in-first-out pairing per band, 70 / 7 / 63 on all 18 read from the real copy, and `Q-009`'s anchoring obligation discharged in a test rather than in prose. `PRD-002` is therefore `in-progress`.
+fits one pull request. `#58` — reading BrainVision samples — was **`blocked`** until `ADR-0006`
+settled it: MNE is a tool at two call sites, never the architecture. `#59`, the trial table,
+depended on nothing and closed first: `[cue − 6.0 s, cue)` per trial, first-in-first-out pairing per
+band, 70 / 7 / 63 on all 18 read from the real copy, and `Q-009`'s anchoring obligation discharged
+in a test rather than in prose. **All six closed on 2026-12-13, and `PRD-002` is `done`** — see the
+end of this section.
 
 *And the `CA-8` walk was run the same day, on the owner's exceptional instruction, with the tick left
 where it belongs.* 18 of 18 read, 70 / 7 / 63 identical, seven bands, every calc window 6.0 s, one
@@ -142,6 +145,16 @@ raised by an implementation rather than by a reading: story `#63` had to apply `
 rule to three claims that the protocol writes for one, and the owner chose to give that reading a
 number rather than confirm it. Nothing can run under the claims it concerns, so it waits without
 costing anything.
+
+***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
+read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:
+True` — which, with `CA-9` ticked on 2026-12-11 and the six stories closed, meets every criterion.
+The agent had run the same command earlier in the day; that is not what the criterion asks. **Step 3
+of the analysis cycle is the first one this repository can actually perform**, and what it produces
+is 1,260 epochs of 1,500 samples that each say which samples they were, from which participant, at
+which difficulty band, under which filter, from which version of the dataset, and how many samples
+the recording had already lost inside them. None of them says anything about a mind, which is
+`PRD-003`'s problem and not a defect of this one.
 
 *And `#63` closed the last story of the epic by refusing something.*
 Five stories built; this one **prohibits**. A per-participant transform may be fitted on the 60 s
