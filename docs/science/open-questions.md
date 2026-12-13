@@ -455,6 +455,72 @@ one name**, and this question currently asks only the second. Nothing is rejecte
 today, and no threshold is proposed here: the figure is recorded so that whoever closes this knows
 there are two axes to close it on.
 
+**A third measurement, 2026-12-13, after `PRD-002` closed: the asymmetry this question asks about,
+measured on both axes.** This question's first sentence is that aggressive rejection *correlated
+with condition* manufactures a classifier that detects the rejection. Until today that was a stated
+risk with no number against it. The command is in the logbook entry
+`2026-12-13T2144-q-007-asymmetry-measured.md`; it reads all 18 recordings, filters at `RF-7`'s
+values and counts what each candidate threshold would discard, per difficulty band.
+
+`DS-003`'s design helps: **exactly 180 trials per band** and 18 tutorial items in each, so no
+imbalance of its own confuses the count.
+
+*Axis 1, dropped samples: no asymmetry at any threshold.*
+
+| Threshold | Lost | Per band, easiest to hardest | Easy vs hard |
+| --- | --- | --- | --- |
+| `> 35` *(the referent's)* | 11 — 0.87 % | 3, 2, 2, 1, 1, 2, 0 | 7 / 3 |
+| `> 20` | 54 — 4.29 % | 10, 6, 10, 8, 8, 6, 6 | 26 / 20 |
+| `> 10` | 194 — 15.40 % | 33, 26, 30, 23, 27, 32, 23 | 89 / 82 |
+| `> 5` | 564 — 44.76 % | 86, 75, 78, 86, 82, 81, 76 | **239 / 239** |
+
+The **easiest** band contributes three of the eleven and the **hardest contributes none**, which is
+the opposite of the feared direction, and the flatness holds as the threshold descends into the bulk
+of the data. What the eleven concentrate in is **participants, not bands**: four are `sub-013`'s and
+three are `sub-020`'s, ten of eleven are main items and one is a tutorial item.
+
+*Axis 2, amplitude: the two axes are now shown to be disjoint.* Epochs above 100 µV RMS across the
+19 EEG channels: **two of 1,260, both `sub-005`'s** — 1,390.9 µV at **position 1** of the recording
+(peak 14,887.6 µV, an electrode settling, not a brain) and 149.8 µV at position 50. **Neither is
+among the eleven**: their dropped counts are 7 and 14. A dropped-sample criterion does not see them,
+which is what *"two questions wearing one name"* meant, now measured rather than suspected.
+
+| Amplitude threshold | Lost | Per band, easiest to hardest | Easy vs hard |
+| --- | --- | --- | --- |
+| `> 100 µV` | 2 — 0.16 % | 0, 0, 0, 1, 1, 0, 0 | 0 / 1 |
+| `> 80 µV` | 9 — 0.71 % | 1, 3, 1, 1, 2, 1, 0 | 5 / 3 |
+| `> 60 µV` | 32 — 2.54 % | 5, 7, 3, 3, 5, 5, 4 | 15 / 14 |
+| `> 50 µV` | 96 — 7.62 % | 18, 15, 16, 12, 14, 11, 10 | 49 / 35 |
+| `> 45 µV` | 166 — 13.17 % | **39, 28, 24, 20, 23, 17, 15** | **91 / 55** |
+
+**A conservative amplitude threshold carries no asymmetry; an aggressive one does**, and the bin
+fills with **easy** items. That is this question's own risk, in the direction nobody wrote down.
+
+**The observation underneath it, labelled as an observation.** Median RMS per band falls
+monotonically with difficulty — with the four loud participants removed, **36.54, 34.57, 33.07,
+31.28, 30.63, 30.37, 30.72 µV**, a 16 % fall from the easiest band to the hardest.
+
+It is **not a time trend**, ruled out in two directions: the mean position of each band in the
+recording runs 32.97–37.86 of 70, so the bands are interleaved rather than ordered; and median RMS
+by block of ten positions is flat — 35.14, 33.60, 33.50, 33.56, 34.11, 33.25, 33.66 µV.
+
+**What it is remains an inference and is not made here.** Alpha desynchronisation with engagement is
+one hypothesis and there are others; separating them needs band-resolved power, which is `Q-014`'s
+subject and the feature PRD's work. What matters for *this* question is the consequence, and it is
+sharp: **if amplitude carries difficulty information, an aggressive amplitude criterion discards
+signal rather than noise**, and leaves a set in which *"survived the filter"* correlates with
+*"was easy"* — the classifier this question exists to prevent, arrived at from the other side.
+
+**The cheap configuration, measured:** `dropped > 35` **or** `RMS > 100 µV` costs **13 trials of
+1,260 — 1.03 %**, spread 3, 2, 2, 2, 2, 2, 0 across six participants.
+
+**What this licenses and what it does not.** It licenses saying that the referent's dropped-sample
+threshold introduces no difficulty asymmetry in `DS-003`: that is visible at `> 5`, where 564 events
+split **239 against 239**. It does **not** license a statistical test on the eleven — eleven events
+across seven bands support none, and reading 3-2-2-1-1-2-0 as evidence of symmetry would be
+inventing a conclusion. The flatness is carried by the low thresholds, not by the eleven. And it
+decides nothing: **no threshold is adopted, and nothing is rejected in any layer.**
+
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
 **Status:** open · **opened 2026-12-10** by [`DS-004`](datasets/DS-004-cog-bci.md) · blocks any
