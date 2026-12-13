@@ -47,6 +47,15 @@ nowhere is it redefined.
   not reaction time**.
 - **Labelled row** — the row of an events table that carries the condition. It is **not** always
   the row an epoch is anchored to, and in `DS-003` it is not: see `Q-009`.
+- **Trial table** — one record per question, derived from the events table and from no sample:
+  the cue onset, the calc window, the answer window, the band, the row it was paired with and
+  whether it is a tutorial item. Built by `src/neuroprofile/data/trials.py` (story `#59`), which
+  pairs cue to outcome **first-in-first-out per band**, as `Q-009` recorded.
+- **Block** — a stretch of the protocol delimited by two markers of the events table. `DS-003` has
+  two: the **tutorial** block, opened by `started_tutorial_artihmetic`, whose first 60 s are the
+  baseline window and whose questions carry `istutorial = true`; and the **experiment** block,
+  opened by `started_arithmetic`. A block may legitimately contain no trial at all — `sub-006` and
+  `sub-008` each carry a second `started_arithmetic` after the experiment has finished.
 
 ## Modelling
 

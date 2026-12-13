@@ -1,6 +1,6 @@
 ---
 id: PRD-002
-status: ready
+status: in-progress
 priority: high
 depends_on: [PRD-001]
 epic: 57
@@ -248,6 +248,8 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | `ready` → **`in-progress`** | `workflow.md`'s state once step 6 begins, as `PRD-001` moved when `#27` was implemented. The first code of this PRD is on disk |
+| 2026-12-13 | Story `#59` implemented: the trial table | `src/neuroprofile/data/trials.py` and 34 tests. Requirements `RF-2`, `RF-3`, `RF-4` and the part of `RF-8` that is about the table; criteria **`CA-1`**, **`CA-2`** and **`CA-3`**. The calc window is `[cue − 6.0 s, cue)` and `CA-1` discharges in code the obligation `Q-009` left in prose on 2026-12-10. Pairing is first-in-first-out **per band**, which measured on all 18 agrees exactly with adjacency and is implemented as decided regardless. Three refusals the issue asked for — an unpaired cue, a missing block marker, the duplicate `started_arithmetic` — and one more it did not: a calc window that would begin before second 0. Measured against the real copy: **18 of 18, 70 / 7 / 63 identical, seven bands, every window exactly 6.0 s**, and the duplicate marker of `sub-006` and `sub-008` recorded as an **empty block** rather than chosen between. `CA-8` stays the owner's |
 | 2026-12-13 | `ADR-0006`: **MNE as a tool, not as the architecture**; `#58` unblocked | The structural choice `#58` was opened `blocked` on. MNE may be called from **two places only** — reading in `#58`, filtering in `#61` — and no MNE object crosses into `src/neuroprofile/signal/`, which a test asserts, so `RNF-1` and `RNF-6` survive. What decided it was the filter and not the reader: the referent's `stage2_preprocess.py` applies `RF-7`'s values **zero-phase**, which squares the magnitude response, so the four values alone do not reproduce the filter `Q-013` adopted for comparability. `RF-7`'s output now declares the phase beside the four values |
 | 2026-12-13 | **`epic: 57`**, six stories cut: `#58`–`#63` | `workflow.md` steps 4 and 5, which waited two days on a decision this PRD does not contain. The factory's shape was decided on 2026-12-13 — `ADR-0004`'s third amendment and `ADR-0005` — so cutting these stories no longer settles it by omission. Sliced as: read the samples (`#58`, **`blocked`** on a structural choice reserved to the owner), the trial table (`#59`, independent of `#58` and startable today), cut the windows (`#60`), the filter (`#61`), dropped samples (`#62`), refuse the leaky fit (`#63`). `CA-8` stays the owner's and `PRD-002` cannot reach `done` without it |
 | 2026-12-11 | `draft` → **`ready`** | `workflow.md` step 3, the owner's alone. He reviewed §3's five exclusions and kept them; the one genuinely open — artifact handling — was kept on the evidence that the referent's `stage2` declares only the four filter keys. **`epic` stays `null` and no story is cut**: steps 4 and 5 wait on the factory decision, because these are the first stories here that decide no science, which is `ADR-0004`'s condition for the orchestrator |

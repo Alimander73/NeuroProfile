@@ -490,7 +490,15 @@ baseline block is used and how (`Q-011`), what a per-participant feature is norm
 reference is still wrong.
 
 **The obligation it creates, and nothing in this file tracks it but this line:** when an epocher
-exists, **a test must fail if an epoch is anchored on the labelled row.** Until then the rule is
+exists, **a test must fail if an epoch is anchored on the labelled row.**
+
+> ***Discharged 2026-12-13, story `#59`.*** The trial table exists
+> ([`trials.py`](../../src/neuroprofile/data/trials.py)) and
+> `tests/test_trials.py::test_no_window_is_anchored_on_the_row_that_carries_the_label` is the test
+> this line asked for — seen to fail before merge, with the window deliberately anchored on the
+> labelled row: `assert 62.0 != (68.0 - 6.0)`. The rule is no longer documentation only. What is
+> still prose until story `#60`: no *epoch* exists yet, so the assertion is over the **windows** the
+> table carries rather than over cut signal; `#60` inherits the same obligation one layer down. Until then the rule is
 documentation, and documentation is not enforcement. `require_difficulty_shape` in
 [`events.py`](../../src/neuroprofile/data/events.py) still refuses the real events file, correctly,
 for a reason that belongs to `Q-011`.
