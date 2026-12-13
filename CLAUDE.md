@@ -79,8 +79,9 @@ claim (`#31`, seven bands and a baseline, never eight), and the registry derived
 `data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
 command, the only one that may reach the network (`#33`), and the real table accepted without
 becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** `PRD-002` is
-`in-progress`: `#59` put the trial table in `data/trials.py` — `[cue - 6 s, cue)`, 70/7/63 on all
-18, and `Q-009`'s anchoring obligation now a test. Still absent: epochs, models, web.
+`in-progress`: the trial table (`#59`, `Q-009`'s anchoring now a test), the sample reader (`#58`)
+and the windows (`#60`), so **`signal/` exists** and the real copy gives 1,260 epochs of 1,500
+samples. Still absent: models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, its `DS-004` written 2026-12-10; `DS-001` third
@@ -107,20 +108,20 @@ manifest is versioned while the bytes are not.
 class** but the 60 s window after `started_tutorial_artihmetic`; normalisation is against it.
 `Q-013` closed the same day: Butterworth order 3, **2-40 Hz**. `Q-014` is open: which bands that
 signal allows. **`Q-015` closed**: a reference window and a labelled window **share no sample**, so
-that baseline is truncated in samples where they meet — `RF-10`, for `#60`. `PRD-002`'s epic is
-**`#57`** with six stories, `#58`-`#63`, cut on 2026-12-13. `#58` is **done**, unblocked by
-**`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering - never the architecture,
-and a test keeps its objects out of `signal/`. The filter decided it, not the reader: the referent
-applies `RF-7`'s values **zero-phase**, which squares the response.
+that baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic is
+**`#57`** with six stories, `#58`-`#63`, cut on 2026-12-13. `#58` and `#60` are **done**,
+unblocked by **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering - never
+the architecture, and a test keeps its objects out of `signal/`. The filter decided it, not the
+reader: the referent applies `RF-7`'s values **zero-phase**, which squares the response.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **ten**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eleven**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement
 since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 
 **2026-12-13 settled the factory's shape**, the reference's four orchestrator files having finally
-been read: Python with uv, built **once `PRD-002`'s stories are cut** (a third `ADR-0004` amendment,
-revising the 2026-12-11 `when` and saying why) - **and they were cut the same day, so that trigger
-is met and the orchestrator is the next factory work, not a pending condition**, **seven steps in and five subsystems out**, the trust
+been read: Python with uv, its trigger - `PRD-002`'s stories cut, a third `ADR-0004` amendment -
+**met the same day, so the orchestrator is the next factory work**, **seven steps in, five
+subsystems out**, the trust
 ladder deferred to the fifth merged agent pull request, and **`ADR-0005`: one declared machine
 launches the factory**. Factory work needs **no PRD** — its own track in `workflow.md`, one issue per
 piece citing the ADR point it implements. Still **nothing has run**: `ops/runs/` is empty, and the
