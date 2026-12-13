@@ -78,8 +78,9 @@ read from the BIDS layout (`#30`), and the events table with the label carrying 
 claim (`#31`, seven bands and a baseline, never eight), and the registry derived from
 `data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
 command, the only one that may reach the network (`#33`), and the real table accepted without
-becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** Still absent:
-preprocessing (`PRD-002`, `draft`, blocked on `Q-013`), models, web.
+becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** `PRD-002` is
+`in-progress`: `#59` put the trial table in `data/trials.py` — `[cue - 6 s, cue)`, 70/7/63 on all
+18, and `Q-009`'s anchoring obligation now a test. Still absent: epochs, models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, its `DS-004` written 2026-12-10; `DS-001` third
