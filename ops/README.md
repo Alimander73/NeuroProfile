@@ -24,6 +24,14 @@ undercounting silently, which is the failure that ADR describes.
 `outcome` is one of `finished`, `failed`, `cut_by_budget`, `cut_by_turns`, `rate_limited` or
 `stopped`.
 
+## `traces/`
+
+One file per run, `<run_id>.txt`, holding the command, the exit code and the child's stdout and
+stderr. **Gitignored on purpose.** What is versioned is the row, which is the claim; the trace is
+the console output behind it, it can be large, and it is what a person reads when a row says
+`failed`. It is written beside `runs/` rather than inside it so that the protected path stays
+exactly the ledger.
+
 ## What this is for
 
 Three questions, none of which can be answered from a conversation:

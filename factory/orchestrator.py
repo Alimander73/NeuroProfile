@@ -1,0 +1,501 @@
+"""The orchestrator: the seven steps of one factory run.
+
+`ADR-0004`'s 2026-12-13 amendment, point 4, says what this is and what it is not. It checks the
+gates of ``factory/budgets.yaml``, opens a worktree, launches the agent with its limits, keeps the
+trace, closes the worktree, opens the pull request if the run succeeded and ``auto_pr`` is on, and
+appends one ledger row. Left out, each for its own reason: auto-merge, the trust ladder, the queue,
+automated evals and telemetry.
+
+It is **a wrapper around the Claude Code CLI in headless mode**, reimplemented in Python because
+`ADR-0002` reserves Node for ``web/``. The reference's TypeScript was read, not ported.
+
+**Why this module has to exist at all.** ``.claude/hooks/guard_paths.py`` returns 0 before parsing
+anything when ``FACTORY_AGENT`` is absent from the environment, and nothing else in this repository
+sets that variable. Until this module ran, every declared ``write_paths``, every refused command and
+every gate of `ADR-0004` was prose. This is the piece that wakes the guard.
+
+Five details are copied from the reference verbatim, because each is operational scar tissue and
+none is inferable (same amendment, point 5):
+
+1. ``FACTORY_AGENT`` in the child's environment.
+2. **A shell that is not the person's**, because their shell's aliases broke runs upstream.
+   Here that is the allowlist ``PASSED_THROUGH``: the child's environment is built rather than
+   inherited, so ``SHELL``, ``ZDOTDIR``, ``BASH_ENV`` and ``ENV`` never reach it. Removing
+   variables rather than setting a shell path keeps it portable, which ``/bin/sh`` would not.
+3. One retry when authentication fails, because an interactive session rotates the token.
+4. The worktree cut from ``origin/main`` and **not** ``HEAD``.
+5. A merge commit, never a squash — which lives in the pull request this opens, not in the merge,
+   since nothing here merges (`ADR-0004` point 9: ``auto_merge: false``).
+
+**Nothing runs through a shell.** Every child process is an argument list, so there is no quoting to
+get wrong and no place for an interpolated task string to become a command.
+
+**What this module cannot verify on the machine that wrote it.** The Claude Code CLI is not
+installed here (``which claude`` finds nothing), so the **spelling of its flags** is taken from
+the reference's ``buildCommand`` as recorded in this repository's logbook of 2026-12-13, and has
+not been executed once. They are collected in ``FLAGS`` so that the first real run corrects one
+mapping and not seven call sites, and the run that corrects them is the run that first proves
+them.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import platform
+import subprocess
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from secrets import token_hex
+from typing import Any
+
+import yaml
+from factory import gates, ledger
+
+Completed = subprocess.CompletedProcess[str]
+Runner = Callable[..., Completed]
+
+# The CLI's flag names, in one place. See the module docstring: unverified on this machine.
+FLAGS: dict[str, str] = {
+    "agent": "--agent",
+    "model": "--model",
+    "max_turns": "--max-turns",
+    "max_usd": "--max-budget-usd",
+    "permission_mode": "--permission-mode",
+    "allowed_tools": "--allowed-tools",
+    "denied_tools": "--disallowed-tools",
+}
+
+# The only environment variables the child inherits. Everything else is dropped, which is how
+# "a shell that is not the person's" is implemented here. HOME and its Windows equivalents stay
+# because that is where the CLI's own credentials live; nothing in this list is a secret of this
+# repository's, and `.secrets/` is never read.
+PASSED_THROUGH: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "PROGRAMDATA",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+)
+
+# A run whose authentication failed is retried once, and only once (reference detail 3).
+AUTH_MARKERS: tuple[str, ...] = (
+    "authentication",
+    "unauthorized",
+    "not logged in",
+    "invalid api key",
+)
+
+
+class Refused(Exception):
+    """The run was not started. Carries the reasons, which are the point of refusing."""
+
+    def __init__(self, reasons: Sequence[str]) -> None:
+        super().__init__("; ".join(reasons))
+        self.reasons = tuple(reasons)
+
+
+@dataclass(frozen=True)
+class Plan:
+    """Everything a run would do, before any of it is done. `--dry-run` prints this and stops."""
+
+    agent: str
+    task: str
+    run_id: str
+    branch: str
+    worktree: Path
+    command: tuple[str, ...]
+    env: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Report:
+    """What a run did, and where to read the evidence."""
+
+    plan: Plan
+    outcome: str
+    row: dict[str, Any]
+    ledger_row: Path | None
+    pull_request: str
+    trace: Path | None
+
+
+def _runner(
+    argv: Sequence[str], *, cwd: Path | None = None, env: Mapping[str, str] | None = None
+) -> Completed:
+    """The default child-process runner. Never a shell: an argument list, always."""
+    return subprocess.run(  # noqa: S603 - every argv here is built from declared values
+        list(argv),
+        cwd=None if cwd is None else str(cwd),
+        env=None if env is None else dict(env),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def load_budgets(root: Path) -> dict[str, Any]:
+    """`factory/budgets.yaml`, parsed. `safe_load` only: a budget is data, not code."""
+    text = (root / "factory" / "budgets.yaml").read_text(encoding="utf-8")
+    parsed = yaml.safe_load(text)
+    if not isinstance(parsed, dict):
+        raise Refused(("factory/budgets.yaml does not parse as a mapping",))
+    return parsed
+
+
+def read_ledger(root: Path, *, when: datetime | None = None) -> list[dict[str, Any]]:
+    """This month's rows. A row that is not JSON refuses the run rather than being skipped: a row
+    the budget cannot read is a row the budget does not count, which is `ADR-0005`'s silent
+    undercount."""
+    path = ledger.ledger_path(root, when)
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise Refused((f"{path.name} line {number} is not JSON ({error})",)) from error
+        if not isinstance(parsed, dict):
+            raise Refused((f"{path.name} line {number} is not an object",))
+        rows.append(parsed)
+    return rows
+
+
+def runs_in_flight(root: Path, *, runner: Runner = _runner) -> int:
+    """How many agent worktrees are open, read from git rather than from a lock file.
+
+    A lock file goes stale when a run is killed; a worktree does not lie about being there. The
+    cost is the other direction: a crashed run leaves its worktree and the next run is refused
+    until a person removes it. That is the conservative direction for a brake, and `--status`
+    shows it.
+    """
+    listed = runner(["git", "worktree", "list", "--porcelain"], cwd=root)
+    if listed.returncode != 0:
+        raise Refused(
+            (f"git worktree list failed, so concurrency cannot be read: {listed.stderr.strip()}",)
+        )
+    return sum(
+        1 for line in listed.stdout.splitlines() if line.startswith("branch refs/heads/agent/")
+    )
+
+
+def new_run_id(*, now: datetime | None = None) -> str:
+    """Sortable, unique, and the suffix of the branch `ADR-0001` names: `agent/<agent>/<run_id>`."""
+    moment = now or datetime.now(UTC)
+    return f"{moment:%Y%m%dT%H%M%S}-{token_hex(2)}"
+
+
+def build_command(budgets: Mapping[str, Any], agent: str, task: str) -> tuple[str, ...]:
+    """`claude -p <task> --agent … --setting-sources project --strict-mcp-config`.
+
+    `--setting-sources project` and `--strict-mcp-config` are not decoration: they are what keeps a
+    run reading this repository's declared configuration and not whatever the launching user happens
+    to have in their own.
+    """
+    settings = budgets["global"]
+    entry = budgets["agents"][agent]
+    model = entry.get("model") or settings.get("default_model")
+    permission_mode = entry.get("permission_mode")
+    if not permission_mode:
+        raise Refused(
+            (
+                f"{agent} declares no permission_mode, and the CLI's default"
+                " is not this file's to assume",
+            )
+        )
+    argv: list[str] = ["claude", "-p", task, FLAGS["agent"], agent]
+    argv += [FLAGS["model"], str(model)]
+    argv += [FLAGS["max_turns"], str(entry["max_turns_per_run"])]
+    argv += [FLAGS["max_usd"], str(entry["max_usd_per_run"])]
+    argv += [FLAGS["permission_mode"], str(permission_mode)]
+    allowed = entry.get("allowed_tools") or []
+    if allowed:
+        argv += [FLAGS["allowed_tools"], ",".join(str(tool) for tool in allowed)]
+    denied = entry.get("denied_tools") or []
+    if denied:
+        argv += [FLAGS["denied_tools"], ",".join(str(tool) for tool in denied)]
+    argv += ["--setting-sources", "project", "--strict-mcp-config", "--output-format", "json"]
+    return tuple(argv)
+
+
+def child_env(
+    budgets: Mapping[str, Any],
+    agent: str,
+    worktree: Path,
+    *,
+    parent: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """The child's whole environment, built rather than inherited.
+
+    ``FACTORY_REPO`` is the **worktree** and not the main checkout, because the guard resolves every
+    path against it: an agent working in its worktree must have that worktree as its repository, or
+    every legitimate write would look like an escape.
+    """
+    source = os.environ if parent is None else parent
+    entry = budgets["agents"][agent]
+    env = {key: source[key] for key in PASSED_THROUGH if key in source}
+    env["FACTORY_AGENT"] = agent
+    env["FACTORY_REPO"] = str(worktree)
+    env["FACTORY_WRITE_PATHS"] = json.dumps(list(entry.get("write_paths") or []))
+    env["FACTORY_NETWORK"] = "true" if entry.get("network") is True else "false"
+    return env
+
+
+def plan_run(
+    root: Path,
+    budgets: Mapping[str, Any],
+    agent: str,
+    task: str,
+    *,
+    run_id: str,
+    parent_env: Mapping[str, str] | None = None,
+) -> Plan:
+    branch = f"agent/{agent}/{run_id}"
+    worktree = root / ".worktrees" / run_id
+    return Plan(
+        agent=agent,
+        task=task,
+        run_id=run_id,
+        branch=branch,
+        worktree=worktree,
+        command=build_command(budgets, agent, task),
+        env=child_env(budgets, agent, worktree, parent=parent_env),
+    )
+
+
+def open_workspace(root: Path, plan: Plan, *, runner: Runner = _runner) -> None:
+    """One run, one worktree, one branch (`ADR-0004` point 7), cut from `origin/main` and not
+    `HEAD` (reference detail 4): a run must not inherit whatever the launching checkout happens to
+    have half-finished."""
+    fetched = runner(["git", "fetch", "origin", "main"], cwd=root)
+    if fetched.returncode != 0:
+        raise Refused((f"git fetch origin main failed: {fetched.stderr.strip()}",))
+    added = runner(
+        ["git", "worktree", "add", "-b", plan.branch, str(plan.worktree), "origin/main"],
+        cwd=root,
+    )
+    if added.returncode != 0:
+        raise Refused((f"git worktree add failed: {added.stderr.strip()}",))
+
+
+def close_workspace(root: Path, plan: Plan, *, runner: Runner = _runner) -> None:
+    """Removes the worktree and leaves the branch. The branch is the work; the worktree was only
+    the place it happened."""
+    runner(["git", "worktree", "remove", "--force", str(plan.worktree)], cwd=root)
+
+
+def execute(plan: Plan, *, runner: Runner = _runner) -> Completed:
+    """Launch the agent, retrying once and only once when authentication failed."""
+    first = runner(plan.command, cwd=plan.worktree, env=plan.env)
+    if first.returncode != 0 and _looks_like_auth(first):
+        return runner(plan.command, cwd=plan.worktree, env=plan.env)
+    return first
+
+
+def _looks_like_auth(result: Completed) -> bool:
+    text = f"{result.stdout}\n{result.stderr}".casefold()
+    return any(marker in text for marker in AUTH_MARKERS)
+
+
+def metrics(result: Completed, budgets: Mapping[str, Any], agent: str) -> tuple[float, int, bool]:
+    """`(usd, turns, reported)` from the CLI's JSON.
+
+    When the CLI reports nothing usable, the cost recorded is the agent's ``max_usd_per_run`` — the
+    ceiling the CLI itself was given — and ``reported`` is False. **An upper bound is written rather
+    than a zero**, because a budget that undercounts is the failure `ADR-0005` is about and a budget
+    that overcounts only refuses too early. The flag travels into the row so that nobody later
+    quotes the bound as a measurement.
+    """
+    entry = budgets["agents"][agent]
+    try:
+        payload = json.loads(result.stdout)
+    except (json.JSONDecodeError, TypeError):
+        return float(entry["max_usd_per_run"]), 0, False
+    if not isinstance(payload, dict):
+        return float(entry["max_usd_per_run"]), 0, False
+    usd = payload.get("total_cost_usd")
+    turns = payload.get("num_turns")
+    if not isinstance(usd, int | float) or isinstance(usd, bool):
+        return float(entry["max_usd_per_run"]), 0, False
+    return float(usd), int(turns) if isinstance(turns, int) else 0, True
+
+
+def classify(result: Completed, *, reported: bool) -> str:
+    """One of `factory.ledger.OUTCOMES`. `cut_by_budget` and `cut_by_turns` are the CLI's to
+    report; until a real run shows how it reports them, a non-zero exit is `failed` and nothing
+    here guesses which ceiling it hit."""
+    if result.returncode == 0:
+        return "finished"
+    if not reported and _looks_like_auth(result):
+        return "failed"
+    return "failed"
+
+
+def open_pull_request(plan: Plan, *, root: Path, runner: Runner = _runner) -> str:
+    """`auto_pr: true` (ADR-0004 point 9): an agent may open a pull request, and nothing merges."""
+    pushed = runner(["git", "push", "-u", "origin", plan.branch], cwd=root)
+    if pushed.returncode != 0:
+        return ""
+    created = runner(
+        [
+            "gh",
+            "pr",
+            "create",
+            "--base",
+            "main",
+            "--head",
+            plan.branch,
+            "--title",
+            f"{plan.agent}: {plan.task}",
+            "--body",
+            f"Opened by a factory run. Agent `{plan.agent}`, run `{plan.run_id}`, "
+            f"task `{plan.task}`. Its ledger row is in `ops/runs/`.",
+        ],
+        cwd=root,
+    )
+    return created.stdout.strip() if created.returncode == 0 else ""
+
+
+def start(
+    *,
+    root: Path,
+    agent: str,
+    task: str,
+    now: datetime | None = None,
+    host: str | None = None,
+    runner: Runner = _runner,
+    parent_env: Mapping[str, str] | None = None,
+    dry_run: bool = False,
+) -> Report:
+    """The seven steps. Raises `Refused` before step 2 if any gate refuses.
+
+    A refused run writes **no ledger row**: the ledger records runs, and a run that never started
+    is not one. The refusal goes to the operator, with its reasons.
+    """
+    moment = now or datetime.now(UTC)
+    machine = host or platform.node()
+    budgets = load_budgets(root)
+
+    # Step 1: the gates.
+    verdict = gates.check(
+        budgets=budgets,
+        agent=agent,
+        now=moment,
+        host=machine,
+        rows=read_ledger(root, when=moment),
+        stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
+        runs_in_flight=runs_in_flight(root, runner=runner),
+    )
+    if not verdict.allowed:
+        raise Refused(verdict.reasons)
+
+    plan = plan_run(
+        root, budgets, agent, task, run_id=new_run_id(now=moment), parent_env=parent_env
+    )
+    if dry_run:
+        return Report(
+            plan=plan, outcome="stopped", row={}, ledger_row=None, pull_request="", trace=None
+        )
+
+    # Steps 2 to 5.
+    started = datetime.now(UTC)
+    open_workspace(root, plan, runner=runner)
+    try:
+        result = execute(plan, runner=runner)
+        trace = keep_trace(root, plan, result)
+    finally:
+        close_workspace(root, plan, runner=runner)
+    finished = datetime.now(UTC)
+
+    usd, turns, reported = metrics(result, budgets, agent)
+    outcome = classify(result, reported=reported)
+
+    # Step 6: the pull request, if the run succeeded and the budget allows it.
+    pull_request = ""
+    if outcome == "finished" and budgets["global"].get("auto_pr") is True:
+        pull_request = open_pull_request(plan, root=root, runner=runner)
+
+    # Step 7: exactly one ledger row, with the machine it ran on (ADR-0005 point 3).
+    row: dict[str, Any] = {
+        "run_id": plan.run_id,
+        "agent": agent,
+        "task": task,
+        "branch": plan.branch,
+        "started": f"{started:%Y-%m-%dT%H:%M:%SZ}",
+        "finished": f"{finished:%Y-%m-%dT%H:%M:%SZ}",
+        "outcome": outcome,
+        "turns": turns,
+        "usd": usd,
+        "host": machine,
+        "metrics_reported": reported,
+        "pull_request": pull_request,
+    }
+    return Report(
+        plan=plan,
+        outcome=outcome,
+        row=row,
+        ledger_row=ledger.append(row, root=root, when=moment),
+        pull_request=pull_request,
+        trace=trace,
+    )
+
+
+def keep_trace(root: Path, plan: Plan, result: Completed) -> Path:
+    """Step 4. The trace is what a person reads when a row says `failed`.
+
+    It is written under `ops/traces/`, beside the ledger and outside `ops/runs/`, so that the
+    protected path stays exactly the ledger.
+    """
+    path = root / "ops" / "traces" / f"{plan.run_id}.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = (
+        f"run_id: {plan.run_id}\nagent: {plan.agent}\ntask: {plan.task}\n"
+        f"branch: {plan.branch}\ncommand: {' '.join(plan.command)}\n"
+        f"exit: {result.returncode}\n\n--- stdout ---\n{result.stdout}\n"
+        f"--- stderr ---\n{result.stderr}\n"
+    )
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(body)
+    return path
+
+
+def status(
+    *,
+    root: Path,
+    agent: str,
+    now: datetime | None = None,
+    host: str | None = None,
+    runner: Runner = _runner,
+) -> tuple[gates.Verdict, list[dict[str, Any]]]:
+    """What the gates would say, and this month's rows. Launches nothing (`ADR-0005` point 4:
+    the gate is on launching, not on the command, so the other machine may always ask)."""
+    moment = now or datetime.now(UTC)
+    budgets = load_budgets(root)
+    rows = read_ledger(root, when=moment)
+    verdict = gates.check(
+        budgets=budgets,
+        agent=agent,
+        now=moment,
+        host=host or platform.node(),
+        rows=rows,
+        stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
+        runs_in_flight=runs_in_flight(root, runner=runner),
+    )
+    return verdict, rows
