@@ -104,16 +104,16 @@ manifest is versioned while the bytes are not.
 
 **`Q-009`–`Q-012` closed on 2026-12-11**: the **cue** is the underscored row and the calc window is
 `[cue − 6 s, cue)`; tutorial items are **in**, 70 primary and 63 beside it; the baseline is **not a
-class** but the 60 s window after `started_tutorial_artihmetic`; normalisation is against it. Story
-`#50` then made the reader accept the real table and got **stricter** doing it. `Q-013` closed the
-same day: Butterworth order 3, **2-40 Hz**, and `PRD-002` is **`ready`**. `Q-014` is open: which
-bands that signal allows. `PRD-002`'s epic is **`#57`** with six stories, `#58`-`#63`, cut on
-2026-12-13 once the factory decision made that safe. `#58` was unblocked the same day by
+class** but the 60 s window after `started_tutorial_artihmetic`; normalisation is against it.
+`Q-013` closed the same day: Butterworth order 3, **2-40 Hz**. `Q-014` is open: which bands that
+signal allows. **`Q-015` closed**: a reference window and a labelled window **share no sample**, so
+that baseline is truncated in samples where they meet — `RF-10`, for `#60`. `PRD-002`'s epic is
+**`#57`** with six stories, `#58`-`#63`, cut on 2026-12-13. `#58` was unblocked the same day by
 **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering - never the architecture,
 and a test keeps its objects out of `signal/`. The filter decided it, not the reader: the referent
 applies `RF-7`'s values **zero-phase**, which squares the response.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eight**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **nine**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement
 since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 

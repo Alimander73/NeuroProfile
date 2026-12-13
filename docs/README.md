@@ -121,7 +121,25 @@ declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wai
 **`epic: 57`** and six stories, `#58`–`#63`, named by what becomes possible and sliced so that each
 fits one pull request. `#58` — reading BrainVision samples — is **`blocked`**: whether this project
 adopts MNE-Python or writes a minimal reader is a structural choice and `CLAUDE.md` reserves it to
-the owner. `#59`, the trial table, depended on nothing and **is closed since 2026-12-13**: `[cue − 6.0 s, cue)` per trial, first-in-first-out pairing per band, 70 / 7 / 63 on all 18 read from the real copy, and `Q-009`'s anchoring obligation discharged in a test rather than in prose. `PRD-002` is therefore `in-progress`. **And cutting them met `ADR-0004`'s
+the owner. `#59`, the trial table, depended on nothing and **is closed since 2026-12-13**: `[cue − 6.0 s, cue)` per trial, first-in-first-out pairing per band, 70 / 7 / 63 on all 18 read from the real copy, and `Q-009`'s anchoring obligation discharged in a test rather than in prose. `PRD-002` is therefore `in-progress`.
+
+*And the `CA-8` walk was run the same day, on the owner's exceptional instruction, with the tick left
+where it belongs.* 18 of 18 read, 70 / 7 / 63 identical, seven bands, every calc window 6.0 s, one
+baseline window of 60.000 s each, and the answer window equal to `response_time` in **1,260 of
+1,260** — the one check a fixture cannot make, because it uses a column the trial table never reads.
+It found two things, neither of them a defect in `#59` and both belonging to layers that do not exist
+yet. **`Q-015`**, opened by it: `Q-011`'s baseline window and `Q-009`'s first calc window **overlap
+by 1.374 samples in `sub-003` and 0.084 in `sub-008`**, because the experiment's timer puts the first
+cue at 65.994504–66.028216 s rather than at 66.000 — two constants that are each correct, meeting in
+one or two samples of 15,000, which `Q-012` makes a question about the normalisation reference rather
+than a rounding error. **`Q-015` closed the same day it opened**, on the owner's option **E**: a reference window and a
+labelled window **share no sample**, the baseline is truncated in **samples** where they meet, and
+the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
+shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
+reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
+applies it. **Nine of fifteen questions are closed.** And `Q-007` now carries the price of
+the referent's threshold on this dataset: dropped samples fall inside **92.3%** of calc windows, but
+only **11 trials of 1,260** exceed `max_dropped_samples_eeg: 35.0`. **And cutting them met `ADR-0004`'s
 trigger**, noted there on 2026-12-13: the orchestrator is now the next piece of factory work and not a
 pending condition, with one prerequisite left — the orchestrator itself — since the reference's files
 are read and `ADR-0005` answers the two-machine problem.

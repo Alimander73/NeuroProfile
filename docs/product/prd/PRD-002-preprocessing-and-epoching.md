@@ -82,6 +82,9 @@ Written so that nobody builds it by inference:
 - **RF-4 — The tutorial flag selects 70 or 63**, and neither is reachable without naming it.
 - **RF-5 — The baseline window is `[onset(started_tutorial_artihmetic), +60 s)`**, one per
   participant, emitted beside the epochs and labelled as a reference, not as a condition.
+  *Amended 2026-12-13 by `Q-015`'s closure:* where that window would reach into a labelled trial's
+  calc window it is truncated in **samples**, which `RF-10` states. The 60 s is unchanged and still
+  `Q-011`'s; what changed is what happens in the one sample where two correct windows meet.
 - **RF-6 — Dropped samples are counted inside every window emitted**, from the dataset's own
   annotations, and reported. Nothing is rejected.
 - **RF-7 — Filtering is applied with declared parameters**, which `Q-013` decided on 2026-12-11,
@@ -110,6 +113,15 @@ Written so that nobody builds it by inference:
 - **RF-9 — Every epoch carries its provenance**: participant, trial index, band, `istutorial`,
   window bounds, filter parameters and the dataset version from the manifest. An epoch that cannot
   say where it came from is not reportable under `CLAUDE.md`'s "nothing is invented".
+- **RF-10 — A reference window and a labelled window share no sample.** Added 2026-12-13 by the
+  owner's closure of `Q-015`, option E. Where the baseline window of `RF-5` would reach into a calc
+  window of `RF-3`, it keeps every sample that is **not** inside a labelled window, and **declares
+  the truncation**: that it happened, how many samples it cost, and against which trial. Stated in
+  samples rather than seconds because that is where it is decidable — measured on the real copy, the
+  two windows overlap in **two** participants in seconds and in **one** in samples, by **one sample
+  of 15,000**, and a rule in seconds would shorten the other participant's reference to remove
+  nothing. A window that was shortened and does not say so is the silent difference this repository
+  exists to refuse.
 
 ## 5. Non-functional requirements
 
@@ -154,6 +166,12 @@ Each one points at a decision already written, and the last two are the owner's.
   2.0-40.0 Hz. `RF-7` carries the four values and `Q-013` carries the cost. The criterion asked that
   they be a decision rather than a default, and the record shows the alternatives that were live
   when it was taken, including the one rejected on sight.
+- **CA-10 — No sample index appears in both a reference window and a labelled window**, and a test
+  fails if one does. Added 2026-12-13 with `RF-10`, on `Q-015`'s closure. Asserted over the output
+  and not over the arithmetic that produced it, because the sampling convention is story `#60`'s to
+  fix and this criterion must hold under any of them. The test fails too if a truncated reference
+  window does not say that it was truncated: `Q-012` normalises against that window, and a reference
+  that quietly changed length is a divisor nobody can reconstruct.
 
 ## 7. Scientific dependencies
 
@@ -171,6 +189,7 @@ Each one points at a decision already written, and the last two are the owner's.
 | `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
 | **`Q-013`** — the filter band and method | **closed 2026-12-11** | **No longer.** `RF-7` carries its four values and `CA-9` is ticked |
 | `Q-014` — which bands may be computed on a 2-40 Hz signal | **open**, opened by `Q-013`'s closure | **No.** This PRD computes no features; it is the feature-extraction PRD's to answer |
+| **`Q-015`** — may the reference window share samples with a labelled trial | **closed 2026-12-13**, opened the same day by `#59`'s `CA-8` walk | No. It **is** `RF-10` and `CA-10`, and story `#60` applies them |
 
 A collision of words this PRD inherits and must not blur: `Q-004`'s **baseline** is a trivial score
 a result must beat; `DS-003`'s **baseline** is a rest condition. This document means the second one
@@ -248,6 +267,8 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | `Q-015` closed: **`RF-10`** and **`CA-10`** added, `RF-5` amended | The owner took option **E** the day the walk opened the question: a reference window and a labelled window **share no sample**, the baseline is truncated in **samples** where they meet, and the truncation is declared. Stated in samples because that is where it is decidable — two participants overlap in seconds, **one** in samples, by **one sample of 15,000**. Rejected: **A**, the same rule in seconds, which would shorten `sub-008`'s reference to remove nothing; **B**, dropping the first trial of the two participants, which would spend `CA-3`'s *70 / 7 / 63 identical in all 18* on five milliseconds of timer jitter; **D**, report and change nothing, which leaves the guarantee resting on whoever reads the report. **C** was dissolved by measurement rather than rejected. Requirements and criteria are never renumbered, so `RF-10` and `CA-10` are new numbers and nothing above moves |
+| 2026-12-13 | `CA-8` **walked** after `#59`, and it found two things | Run by the agent on the owner's explicit, exceptional instruction; **the tick stays the owner's** and is recommended at the closure of epic `#57`. What holds: 18 of 18, 70 / 7 / 63, seven bands, every window 6.0 s, one baseline of 60.000 s each, no window overlapping its neighbour or passing the end of the recording, and the answer window equal to `response_time` in **1,260 of 1,260** — a check against a column the trial table never reads. What it found: the baseline window and the first calc window **overlap by 1.374 samples in `sub-003` and 0.084 in `sub-008`** (timer jitter puts the first cue at 65.994504–66.028216 s rather than 66.000), written up as **`Q-015`** and not fixed; and dropped samples sit inside **92.3%** of calc windows while the referent's `max_dropped_samples_eeg: 35.0` would reject only **11 of 1,260**, recorded in `Q-007`. Both belong to `#60` and `#62`, not to `#59` |
 | 2026-12-13 | `ready` → **`in-progress`** | `workflow.md`'s state once step 6 begins, as `PRD-001` moved when `#27` was implemented. The first code of this PRD is on disk |
 | 2026-12-13 | Story `#59` implemented: the trial table | `src/neuroprofile/data/trials.py` and 34 tests. Requirements `RF-2`, `RF-3`, `RF-4` and the part of `RF-8` that is about the table; criteria **`CA-1`**, **`CA-2`** and **`CA-3`**. The calc window is `[cue − 6.0 s, cue)` and `CA-1` discharges in code the obligation `Q-009` left in prose on 2026-12-10. Pairing is first-in-first-out **per band**, which measured on all 18 agrees exactly with adjacency and is implemented as decided regardless. Three refusals the issue asked for — an unpaired cue, a missing block marker, the duplicate `started_arithmetic` — and one more it did not: a calc window that would begin before second 0. Measured against the real copy: **18 of 18, 70 / 7 / 63 identical, seven bands, every window exactly 6.0 s**, and the duplicate marker of `sub-006` and `sub-008` recorded as an **empty block** rather than chosen between. `CA-8` stays the owner's |
 | 2026-12-13 | `ADR-0006`: **MNE as a tool, not as the architecture**; `#58` unblocked | The structural choice `#58` was opened `blocked` on. MNE may be called from **two places only** — reading in `#58`, filtering in `#61` — and no MNE object crosses into `src/neuroprofile/signal/`, which a test asserts, so `RNF-1` and `RNF-6` survive. What decided it was the filter and not the reader: the referent's `stage2_preprocess.py` applies `RF-7`'s values **zero-phase**, which squares the magnitude response, so the four values alone do not reproduce the filter `Q-013` adopted for comparability. `RF-7`'s output now declares the phase beside the four values |

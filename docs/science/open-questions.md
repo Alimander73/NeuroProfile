@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-015`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-016`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -408,6 +408,25 @@ voltage criterion — so this referent covers acquisition loss and says nothing 
 **Recorded, not adopted**: what rejects a recording is the owner's, and it would have to be checked
 for the asymmetry this question asks about before it could be. `PRD-001` rejects nothing by design,
 so nothing shipped depends on it yet.
+
+**What that threshold would cost on `DS-003`, measured 2026-12-13** during story `#59`'s `CA-8` walk,
+now that the trial table makes the windows addressable. Counting the dataset's own
+`dropped_samples` annotations that fall inside each calc window, over all 18 participants and 1,260
+trials:
+
+| Measured | Result |
+| --- | --- |
+| Trials with at least one dropped sample in the calc window | **1,163 of 1,260 — 92.3%** |
+| Dropped samples inside calc windows, in total | **8,209** of the 9,032 annotated |
+| Worst single trial, per participant | between **12** and **125** samples; a window is **1,500** samples (6 s at 250 Hz) |
+| Trials over the referent's `max_dropped_samples_eeg: 35.0` | **11 of 1,260**, in five participants: `sub-008` 1, `sub-011` 1, `sub-012` 1, `sub-013` 5, `sub-020` 3 |
+
+So the choice this question faces is cheaper than the 92.3% suggests: **dropouts are nearly
+universal and nearly always trivial** — 35 samples is 2.3% of a window and 125 is 8.3% — and
+adopting the referent's per-trial threshold would reject **eleven trials**, not hundreds. The
+asymmetry this question asks about is still unmeasured: the eleven have not been broken down by
+difficulty band, and they should be before any threshold is adopted. `PRD-002` still rejects
+nothing by design (`RF-6`, `CA-6`), so nothing shipped depends on this either.
 
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
@@ -1027,3 +1046,117 @@ open too.
 
 **A collision of words to keep apart, again:** the `baseline` in this question is nothing. `Q-004`'s
 baseline is a trivial score to beat and `DS-003`'s is a rest condition; neither appears here.
+
+## Q-015 — May the baseline reference window share samples with a labelled trial?
+
+**Status:** **closed 2026-12-13** — the ninth question in this file to close · opened the same day by
+story `#59`'s `CA-8` walk against the real copy, and closed the same day by the owner · downstream of
+`Q-012`, which made that window the normalisation reference
+
+### The decision
+
+**Option E, taken by the owner on 2026-12-13** on the agent's recommendation, from five labelled
+options of which one had already been dissolved by measurement. The rule, in the unit the data is
+actually in:
+
+> **A reference window and a labelled window share no sample.** Where they would meet, the reference
+> window keeps every sample that is not inside a labelled window, and **says in its own provenance
+> that it was truncated, by how many samples, and against which trial.**
+
+Stated in **samples and not in seconds**, which is what the measurement below forced: in seconds the
+two windows overlap in two participants, and in samples in only one. A rule written in seconds would
+truncate `sub-008`'s reference by 0.338 ms to remove nothing.
+
+**What it costs, in full:** `sub-003`'s reference window loses **one sample of 15,000** — 0.0067 % —
+and every other participant's is untouched. No trial is dropped, the 70 / 7 / 63 footing of `Q-010`
+holds in all 18, `baseline_window`'s 60.0 s stays the protocol's constant everywhere it is not
+truncated, and `CA-3` keeps passing.
+
+**Why E and not the rest.** It is the only option that is **checkable over the output** — a test
+asserts that no sample index appears in both the reference window and any labelled window — rather
+than relying on somebody reading a report later, which is what **A** (truncate in seconds) and
+**D** (report and change nothing) both come to. It is **independent of the sampling convention**
+`#60` has yet to adopt: what the convention changes is which participant it bites, never what is
+required. And it is the cheapest of the options that actually resolve: **B** (drop the first trial of
+the two participants) would spend criterion `CA-3` — *70 / 7 / 63 identical in all 18* — on a
+five-millisecond disagreement of the experiment's timer, which is paying with the hardest invariant
+this dataset gave us.
+
+**What this closure does not license.** It says nothing about *how* a feature is normalised against
+the reference — that is the feature-extraction PRD's, and `Q-012` left the admissible transform to
+it. It says nothing about what rejects a window (`Q-007`, open) and it does not reopen the two
+constants: the 6.0 s of `Q-009` and the 60 s of `Q-011` are both correct, and this question was only
+ever about the one sample where two correct windows meet.
+
+**The obligation it creates:** `PRD-002` carries it as requirement **`RF-10`** and criterion
+**`CA-10`**, and story `#60` applies it with a test seen to fail. Until that story merges the rule is
+documentation, and documentation is not enforcement — the same sentence `Q-009` needed for three
+days.
+
+**What would reopen it:** a dataset whose clock makes the overlap larger than a sample or two. The
+rule is written over the relation between windows rather than over `DS-003`, so a wider overlap would
+be the same rule biting harder, not a new question — but a *systematic* overlap would mean the
+protocol, not the timer, and that is a different question.
+
+### The evidence it was closed on, kept as it was measured
+
+`DS-003`'s protocol intends 60 s of fixation and then a question on screen for 6 s, so the first cue
+should land **66.000 s** after `started_tutorial_artihmetic`. The timer does not keep that promise to
+the millisecond. Measured on all 18 participants, marker to first cue: **65.994504 – 66.028216 s**.
+
+Where the interval falls **below** 66.000, `Q-011`'s baseline window `[marker, marker + 60 s)` and
+`Q-009`'s first calc window `[cue − 6 s, cue)` **overlap**:
+
+| Participant | Overlap | At 250 Hz |
+| --- | --- | --- |
+| `sub-003` | **5.496 ms** | **1.374 samples** |
+| `sub-008` | 0.338 ms | 0.084 samples — less than one |
+| the other 16 | none | 0 |
+
+**Why this is a question and not a rounding error.** `Q-012` decided that a per-participant feature
+is normalised **against that window**, and
+[`validation-protocol.md`](validation-protocol.md) forbids a transform fitted on labelled trials
+until it carries a rule of its own. A reference window that contains a sample of the first labelled
+trial is that forbidden thing, in miniature: one or two samples out of 15,000. The rule is about
+**kind**, and this is the kind. The magnitude is what makes the options cheap, not what makes the
+question go away.
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | Truncate the baseline window where it meets the first calc window, and say so in the window's own provenance | Keeps all 1,260 trials and makes disjointness a property of the output. Costs: one participant's reference is **59.994504 s** rather than 60.000, so `BASELINE_SECONDS` stops being exactly the protocol's constant for everybody, and any per-participant normalisation divides by a very slightly different amount of data |
+| **B** | Drop the first trial of the two overlapping participants | Keeps the baseline exactly 60 s everywhere. Costs **2 trials of 1,260** and breaks the thing `Q-010`'s footing asserts — that every participant has the same 70 — for a reason unrelated to the task |
+| **C** | Declare that an overlap smaller than one sample is not an overlap | **Dissolved by measurement before the decision**, not rejected by preference: counted in samples, `sub-008` shares **none**, so the case this option exists to cover is not an overlap at all, and `sub-003` is left needing A, B or E anyway. It is half a rule |
+| **D** | Report the overlap per participant and change neither window | The stance `PRD-002` §3 takes everywhere else: report, reject nothing, let the next layer decide. Costs: the contamination stays possible and is now *documented* as known, which is worse than unknown if nobody acts on it |
+| **E** | **Chosen.** Truncate in **samples**: the reference window keeps every sample that is not inside a labelled window, and declares the truncation | Keeps all 1,260 trials, touches **only `sub-003`** and **only one sample**, is checkable by a test over the output, and is stated in the unit the recordings are in |
+
+**The recommendation on the record was A until the overlap was counted in samples, and then E**,
+which is A in the unit that decides it. Both keep every trial and both make the window declare the
+truncation — `BaselineWindow` already carries a `source`, and a window that was shortened and does
+not say so is the kind of silent difference this repository exists to refuse. What separated them is
+that A, in seconds, would also shorten `sub-008`'s reference to remove **no** sample.
+
+**Measured for the decision, and labelled as what it is.** The onsets are measurements of the file.
+Which sample index falls inside the overlap is an **inference under a declared convention** — samples
+at `t = i / 250` from the start of the recording, windows half-open — because the convention `#60`
+will use is not decided yet:
+
+| | Overlap | Samples actually shared | What that first trial is |
+| --- | --- | --- | --- |
+| `sub-003` | 5.496 ms | **1** — index 18713 | a **tutorial** item, band `2.4-3.3` |
+| `sub-008` | 0.338 ms | **0** | a **tutorial** item, band `5.1-6.0` |
+
+Both affected trials are tutorial items, so under `Q-010`'s 63-footing neither is in the table at
+all: as the data stands, the contamination is **one sample, in one participant, on the 70-footing
+only**. That is what makes every option cheap; it is not what makes the question go away, because the
+rule it tests is about kind rather than size.
+
+**What would settle it:** the owner's decision, before `#60` cuts a window. Nothing is implemented in
+the meantime, and `baseline_window` keeps returning exactly 60.0 s, as `Q-011` fixed it.
+
+> ***Settled 2026-12-13, the same day, with option E.*** See the decision at the top of this
+> question. `baseline_window` still returns exactly 60.0 s and will keep doing so until `#60`
+> implements the truncation, because this layer has no samples to count yet.
+
+**What this question is not about:** the 6.0 s of the calc window, which is `Q-009`'s and settled, and
+the 60 s of the baseline, which is `Q-011`'s and settled. Both constants are right. What is not
+decided is what happens in the **one or two samples** where the two windows, each correct, meet.
