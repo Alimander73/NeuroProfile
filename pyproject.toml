@@ -9,6 +9,17 @@ requires-python = ">=3.13"
 # A dependency is declared by the task that first needs it, with the reason in its pull request
 # (ADR-0002, point 6).
 dependencies = [
+    # Story #58: src/neuroprofile/data/brainvision.py reads DS-003's BrainVision samples, and
+    # story #61 will apply RF-7's filter. ADR-0006 decides this one: MNE may be called from those
+    # two places and nowhere else, and the samples leave it immediately as a numpy array, which a
+    # test in tests/test_layer_boundaries.py asserts. The filter decided it, not the reader - the
+    # referent applies RF-7's values zero-phase, and four values that do not say how they were
+    # applied do not identify a filter. BSD-3-Clause, verified against this repository's
+    # Apache-2.0 from the installed LICENSE.txt in #58's pull request.
+    "mne>=1.13",
+    # Story #58: the array that leaves MNE is a numpy one, and brainvision.py names numpy itself,
+    # so it is declared here rather than inherited from mne's own requirements (ADR-0002 point 6).
+    "numpy>=2.1",
     # Story #27: src/neuroprofile/data/manifests.py parses the dataset manifests ADR-0003 puts in
     # Git. It was already a dev dependency, used by tests/test_docs_contract.py to read YAML
     # frontmatter; it becomes a runtime one because runtime code now reads YAML. safe_load only:

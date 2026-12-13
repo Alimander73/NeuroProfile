@@ -24,6 +24,16 @@
   steps executed after fifteen minutes in the queue. A required check that is not produced by a
   pull request would block every merge.
 
+  > ***Amended 2026-12-13, story `#58`.*** Half of that sentence is now false and the conclusion is
+  > unchanged. `ADR-0006` brought `mne` and `numpy` into the dependencies, which is exactly the
+  > trigger `ADR-0002`'s second amendment names, so **`macos-latest` is back on the pull-request
+  > matrix** and the conditional in `ci.yml` is gone. It is still **not a required check and must
+  > not become one**: the fifteen-minute queue and the zero-step cancellation were measured and
+  > nothing about them has changed, so a macOS job that never gets a runner must not be able to
+  > block a merge. What changed is that the three required checks — `checks`, `tests
+  > (ubuntu-latest)`, `tests (windows-latest)` — are now a **subset** of what a pull request runs
+  > rather than all of it, and that is deliberate.
+
   **Up-to-date branches are not required** (`strict: false`), so a check is green on the branch as
   it was, not on the merge result. That gap is real and it is the one the 15:00 entry of
   2026-12-08 measured — four branches passing separately at 43 and 92 tests, never run against

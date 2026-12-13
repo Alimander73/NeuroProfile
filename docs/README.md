@@ -137,7 +137,21 @@ labelled window **share no sample**, the baseline is truncated in **samples** wh
 the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
 shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
-applies it. **Nine of fifteen questions are closed.** And `Q-007` now carries the price of
+applies it. **Nine of fifteen questions are closed.**
+
+*And `#58` landed the same day, so this repository can read a sample.*
+`src/neuroprofile/data/brainvision.py` turns a `Recording` into a `numpy` array of
+`(channels, samples)` **in volts**, with the names, the rate and the unit beside it, and `ADR-0006`'s
+two-call-site boundary is now **a test** rather than a sentence: only the modules in `MNE_ALLOWED`
+may import MNE, seen to fail against a real `signal/` module that imported `mne` and took a `Path`.
+The header's claims are checked and not believed — the declared variant, the channel count against
+the binary's **exact size**, the rate against the sidecar, the names against `channels.tsv`, and a
+`DataFile` that may not point anywhere but beside the header. The size check earns its place on a
+measurement: **MNE reads a header declaring four channels over a binary holding three without
+complaining**, and every sample lands in the wrong channel. MNE is **BSD-3-Clause**, verified from
+the installed licence file; the environment grows from 10 to 39 packages, `pooch` and `mne.datasets`
+are banned from every module of ours, and **`macos-latest` is back on the pull-request matrix** with
+`ADR-0001` amended rather than left stale. And `Q-007` now carries the price of
 the referent's threshold on this dataset: dropped samples fall inside **92.3%** of calc windows, but
 only **11 trials of 1,260** exceed `max_dropped_samples_eeg: 35.0`. **And cutting them met `ADR-0004`'s
 trigger**, noted there on 2026-12-13: the orchestrator is now the next piece of factory work and not a

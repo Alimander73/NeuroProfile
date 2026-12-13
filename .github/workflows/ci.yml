@@ -81,11 +81,20 @@ jobs:
   # The weak point of a weekly job, recorded rather than implied: nothing makes anybody look at it.
   # ADR-0002's third amendment carries the counter-trigger — two consecutive unnoticed red weeks
   # mean the coverage is fiction, and macOS either returns to the gate or leaves the repository.
+  #
+  # **Overtaken on 2026-12-13 by story #58, and the conditional is gone.** ADR-0002's second
+  # amendment names numpy, scipy, torch and mne one by one as the trigger that puts macOS back on
+  # the pull-request matrix, because platform-specific wheels, BLAS backends and numerical
+  # differences are what a single-platform run cannot see — and it ends "this list is the reason
+  # they will know to". ADR-0006 brought mne and numpy in, so the trigger fired and the matrix is
+  # the same three platforms on every event. What the conditional was protecting against is
+  # unchanged and is now carried by ADR-0001 instead: macOS is **not** a required check and must
+  # not become one, so a queued or cancelled macOS job cannot block a merge.
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

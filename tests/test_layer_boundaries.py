@@ -85,8 +85,19 @@ FILESYSTEM_METHODS = frozenset(
         "symlink_to",
     }
 )
+# ADR-0006: MNE may be called from exactly two places. Story #58 adds the reader, story #61 adds
+# the filter, and nothing else ever should - the point of the ADR is that MNE is a tool at two call
+# sites and not this project's architecture. The samples leave it as a numpy array.
+MNE_ALLOWED: frozenset[str] = frozenset({"neuroprofile/data/brainvision.py"})
+MNE_MODULES = frozenset({"mne"})
+
 NETWORK_MODULES = frozenset(
     {
+        # Story #58: MNE brings pooch, and pooch brings requests and urllib3, into the environment.
+        # RNF-2 is about our code and stays true of it; this is what keeps it true. mne.datasets is
+        # the downloader's front door and no module of ours has any business there.
+        "pooch",
+        "mne.datasets",
         "socket",
         "ssl",
         "urllib",
@@ -156,6 +167,11 @@ def network_reaches(source: str) -> list[str]:
     return sorted(_import_hits(ast.parse(source), NETWORK_MODULES))
 
 
+def mne_calls(source: str) -> list[str]:
+    """Where this source imports MNE. Empty means the array boundary of `ADR-0006` holds here."""
+    return sorted(_import_hits(ast.parse(source), MNE_MODULES))
+
+
 def os_probes(source: str) -> list[str]:
     """Where this source asks which operating system it is running on."""
     tree = ast.parse(source)
@@ -214,6 +230,20 @@ def test_the_network_checker_accepts_a_module_that_does_not() -> None:
 
 @pytest.mark.parametrize(
     "source",
+    ["import mne\n", "from mne.io import read_raw_brainvision\n", "import mne.filter\n"],
+    ids=["import-mne", "from-mne.io", "import-mne.filter"],
+)
+def test_the_mne_checker_flags_a_module_that_imports_it(source: str) -> None:
+    assert mne_calls(source), "the checker failed to flag an MNE import"
+
+
+def test_the_mne_checker_accepts_a_module_that_does_not() -> None:
+    """A numpy array is not an MNE object, and importing numpy is not importing MNE."""
+    assert mne_calls("import numpy as np\n") == []
+
+
+@pytest.mark.parametrize(
+    "source",
     [
         "import platform\n",
         "import sys\nif sys.platform == 'win32':\n    pass\n",
@@ -267,6 +297,28 @@ def test_no_module_asks_which_operating_system_it_is_on(module: Path) -> None:
         f"{relative(module)} branches on the platform:\n  " + "\n  ".join(hits) + "\n"
         "A platform branch is two code paths, one of which never runs where it was written "
         "(ADR-0002)."
+    )
+
+
+@pytest.mark.parametrize("module", modules(PACKAGE), ids=relative)
+def test_only_the_two_permitted_modules_import_mne(module: Path) -> None:
+    """`ADR-0006` point 3, asserted over the code rather than described in a document.
+
+    Reading (`#58`) and filtering (`#61`) may call MNE; nothing else may, and no MNE object crosses
+    into `src/neuroprofile/signal/`. The ADR's own words: *a boundary that is written only in prose
+    is not a boundary.* This is that boundary.
+
+    What this check cannot see, written down so nobody mistakes it for proof: an MNE object handed
+    in from elsewhere and used through a method this checker does not know. It is a tripwire on the
+    obvious way to break the rule - an import - and the array in `Samples.data` is what makes the
+    rule cheap to keep.
+    """
+    if relative(module).removeprefix("src/") in MNE_ALLOWED:
+        pytest.skip("permitted by MNE_ALLOWED")
+    hits = mne_calls(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} imports MNE:\n  " + "\n  ".join(hits) + "\n"
+        "ADR-0006 permits it in two places only: the reader of story #58 and the filter of #61."
     )
 
 
