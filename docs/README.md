@@ -139,6 +139,13 @@ shares **one** sample and `sub-008` shares **none**, so a rule in seconds would 
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
 applies it. **Nine of fifteen questions are closed.**
 
+*And `#63` closed the last story of the epic by refusing something.*
+Five stories built; this one **prohibits**. A per-participant transform may be fitted on the 60 s
+fixation — where there is no trial, no band and no label to leak — and asking to fit it on the
+labelled trials is refused with its reason, naming `Q-012`, which **deferred** that option rather
+than rejecting it. Two documents had said in writing that they were owed this assertion; both are
+updated. The limit is stated too: what is enforced is the **named** path, not a sandbox.
+
 *And `#62` counted what the dataset lost, without throwing anything away.*
 Every window — epoch and reference alike — now says how many samples `DS-003` itself marked as
 dropped inside it, counted as the **intersection** of each annotation with the window. The finding

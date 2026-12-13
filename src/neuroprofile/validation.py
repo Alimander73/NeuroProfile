@@ -15,6 +15,13 @@ Two functions do the work and they are deliberately independent:
 Degenerate input raises instead of returning something plausible. A fold count of one, a single
 group, an empty dataset: each of those silently produces a number that looks like a result, which is
 the failure this module exists to prevent.
+
+**Added 2026-12-13 by story `#63`**: a split is not the only thing that can leak. A per-participant
+transform fitted on that participant's **labelled trials** has seen the fold's class distribution
+without a single epoch crossing over, which is the shape `C-1`'s 2026-12-11 amendment forbids until
+the protocol carries a rule of its own. `normalisation_violations` judges a **declaration** of what
+a transform was fitted on - no array, no EEG, so `CA-7` still holds - and `signal/normalisation.py`
+is the other half, the one that holds the samples and refuses to hand over the wrong ones.
 """
 
 from __future__ import annotations
@@ -25,15 +32,22 @@ from dataclasses import dataclass
 
 __all__ = [
     "CLAIMS",
+    "FIXATION_MARKER",
     "Epoch",
     "Fold",
     "LeakageError",
+    "Normalisation",
     "assert_clean",
+    "assert_admissible",
     "grouped_k_fold",
     "groups_of",
     "leave_one_group_out",
+    "normalisation_violations",
     "violations",
 ]
+
+FIXATION_MARKER = "started_tutorial_artihmetic"
+"""The marker `Q-011` fixed the baseline on, misspelled as `DS-003` misspells it."""
 
 
 class LeakageError(AssertionError):
@@ -122,6 +136,63 @@ def violations(train: Iterable[Epoch], test: Iterable[Epoch], *, claim: str) -> 
 def assert_clean(train: Iterable[Epoch], test: Iterable[Epoch], *, claim: str) -> None:
     """Raise `LeakageError` unless the split licenses the claim. The gate, for pipelines."""
     problems = violations(train, test, claim=claim)
+    if problems:
+        raise LeakageError("; ".join(problems))
+
+
+@dataclass(frozen=True, slots=True)
+class Normalisation:
+    """What a per-participant transform was fitted on, declared so that it can be judged.
+
+    Nothing here is an array either. A declaration is what a report has to carry anyway - *this is
+    what my scaler saw* - and judging the declaration is what lets the rule be asserted with no
+    recording on disk, which is the same reason `Epoch` above carries no signal.
+
+    `labelled_trials` is the count of labelled trials inside the segment the transform was fitted
+    on. Zero is the admissible answer; anything above zero is the deferred option, whatever it is
+    called.
+    """
+
+    marker: str
+    labelled_trials: int
+    per_participant: bool = True
+
+
+def normalisation_violations(normalisation: Normalisation, *, claim: str) -> list[str]:
+    """What is wrong with this footing for this claim. Empty means the protocol allows it.
+
+    The rule, from `validation-protocol.md` under claim `C-1`, amended 2026-12-11 on the owner's
+    decision closing `Q-012`: a per-participant transform may be fitted on a held-out participant's
+    own data **only when the segment it is fitted on carries no condition**.
+
+    *A conservative reading, declared rather than hidden*: the protocol writes this rule under
+    `C-1`. It does not say what it means for `C-2` or `C-3`, where the participant may legitimately
+    appear on both sides. The leak has the same shape under all three - a transform that has seen
+    labelled trials has seen their labels - so the same rule is applied to each, which is the strict
+    direction. **That extension is this module's reading and not the owner's decision**, and it is
+    recorded in `PRD-002` as such.
+    """
+    _key(claim)
+    problems: list[str] = []
+    if normalisation.labelled_trials > 0:
+        problems.append(
+            f"the transform was fitted on a segment containing "
+            f"{normalisation.labelled_trials} labelled trial(s), so it has seen the fold's class "
+            f"distribution and does not license {claim!r}. validation-protocol.md, claim C-1: "
+            "admissible only when the segment carries no condition. Q-012 deferred this option on "
+            "2026-12-11 and it becomes available when this protocol carries a rule for it"
+        )
+    if normalisation.per_participant and normalisation.marker != FIXATION_MARKER:
+        problems.append(
+            f"the transform was fitted on a segment from {normalisation.marker!r} and not from "
+            f"{FIXATION_MARKER!r}, the only segment Q-012 established carries no condition"
+        )
+    return problems
+
+
+def assert_admissible(normalisation: Normalisation, *, claim: str) -> None:
+    """Raise `LeakageError` unless the protocol allows this footing. The gate, for pipelines."""
+    problems = normalisation_violations(normalisation, claim=claim)
     if problems:
         raise LeakageError("; ".join(problems))
 

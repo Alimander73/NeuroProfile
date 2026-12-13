@@ -894,9 +894,15 @@ is computed against when a model is to be read as being *about* that construct �
 that carries a label of the construct's kind, which is `Q-002`'s unresolved obligation and `Q-008`'s
 subject. **A result under this normalisation is still a result about nominal item difficulty.**
 
-**The obligation this creates.** [`validation-protocol.md`](validation-protocol.md) carries the rule
-as of 2026-12-11, and **owes the test that enforces it**: no test asserts today that a baseline
-window comes from the fixation, nor that the deferred option stays deferred.
+**The obligation this creates — *discharged 2026-12-13 by story `#63`*.**
+[`validation-protocol.md`](validation-protocol.md) carries the rule as of 2026-12-11 and owed the
+test that enforces it. Both halves now exist: `signal/normalisation.py` hands over a footing only
+from the fixation window and **refuses labelled trials with its reason**, naming this question; and
+`validation.normalisation_violations` judges a declaration of what a transform was fitted on without
+touching an array, so the rule is asserted with no recording on disk. The deferred option stays
+deferred **and a test fails if it stops being refused**. What is enforced is the **named** path —
+nobody is prevented from concatenating arrays by hand, and `PRD-002` states that limit rather than
+implying a sandbox.
 
 `Q-002` settled that the **construct** is cognitive load **relative to the individual's own
 capacity**. Nothing has yet said what "relative to" is computed against, and the reference pipeline
