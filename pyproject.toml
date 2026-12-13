@@ -20,6 +20,14 @@ dependencies = [
     # Story #58: the array that leaves MNE is a numpy one, and brainvision.py names numpy itself,
     # so it is declared here rather than inherited from mne's own requirements (ADR-0002 point 6).
     "numpy>=2.1",
+    # Issue #78: factory/gates.py reads global.allowed_hours in global.timezone, so it resolves
+    # Europe/Madrid through zoneinfo. Windows ships no system time-zone database, so there
+    # zoneinfo resolves only through this package; measured here, `zoneinfo.TZPATH` is four
+    # /usr/... paths on macOS, which is why the gap is invisible on the development machine.
+    # It was already installed - `uv tree` shows mne -> matplotlib -> python-dateutil -> tzdata -
+    # so the factory's portability was resting on a package nobody had declared, which is the
+    # shape ADR-0002 point 6 exists to prevent. Declared by the piece that first needs it.
+    "tzdata>=2026.6",
     # Story #27: src/neuroprofile/data/manifests.py parses the dataset manifests ADR-0003 puts in
     # Git. It was already a dev dependency, used by tests/test_docs_contract.py to read YAML
     # frontmatter; it becomes a runtime one because runtime code now reads YAML. safe_load only:

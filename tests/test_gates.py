@@ -1,0 +1,359 @@
+"""Every gate is exercised in both directions, because a gate nobody saw refuse is decoration.
+
+`ADR-0004`'s *Consequences* puts it in those words, and `docs/process/workflow.md`'s factory track
+repeats it rather than waiving it. So each gate below gets a state that violates **only** it, and
+the file ends with a negative control: a clean state is allowed. Without that control a function
+that refused everything would pass every test above it.
+
+`ADR-0005` point 2 asks for one thing more than a refusal: *a denial without a reason is just a
+retry.* So every test here asserts the reason as well as the verdict.
+"""
+
+from __future__ import annotations
+
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from factory import gates  # noqa: E402 - the factory is not an installed package
+
+# 03:00 Europe/Madrid on a winter day: inside the bootstrap window of 01:00-07:00.
+NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
+HOST = "the-declared-machine.local"
+
+CONFIG: dict[str, Any] = {
+    "global": {
+        "launch_host": HOST,
+        "max_concurrent_runs": 1,
+        "max_runs_per_day": 4,
+        "allowed_hours": "01:00-07:00",
+        "timezone": "Europe/Madrid",
+        "period": "monthly",
+        "max_usd_per_period": 20,
+        "stop_file": "factory/STOP",
+        "auto_pr": True,
+        "auto_merge": False,
+    },
+    "agents": {
+        "qa": {
+            "max_runs_per_day": 2,
+            "max_usd_per_period": 5,
+            "max_usd_per_run": 0.5,
+            "max_turns_per_run": 20,
+            "write_paths": ["docs/logbook/"],
+            "allowed_tools": ["Read"],
+            "network": False,
+        }
+    },
+}
+
+
+def row(**overrides: Any) -> dict[str, Any]:
+    """A ledger row of the same shape `factory/ledger.py` writes."""
+    return {
+        "run_id": "r-0001",
+        "agent": "qa",
+        "task": "#81",
+        "branch": "agent/qa/r-0001",
+        "started": "2026-12-14T02:00:00Z",
+        "finished": "2026-12-14T02:04:00Z",
+        "outcome": "finished",
+        "turns": 7,
+        "usd": 0.11,
+        "host": HOST,
+        **overrides,
+    }
+
+
+def verdict(**overrides: Any) -> gates.Verdict:
+    """The check with everything clean except what a test changes."""
+    call: dict[str, Any] = {
+        "budgets": CONFIG,
+        "agent": "qa",
+        "now": NOW,
+        "host": HOST,
+        "rows": [],
+        "stopped": False,
+        "runs_in_flight": 0,
+    }
+    call.update(overrides)
+    return gates.check(**call)
+
+
+# --- the negative control, first, because every test below it depends on it being true ------
+
+
+def test_a_clean_state_is_allowed() -> None:
+    """A function that refused everything would pass all nine gate tests and be worthless."""
+    answer = verdict()
+    assert answer.allowed, answer.reasons
+    assert answer.reasons == ()
+
+
+# --- gate 1: the stop switch ---------------------------------------------------------------
+
+
+def test_the_stop_file_stops_the_factory() -> None:
+    answer = verdict(stopped=True)
+    assert not answer.allowed
+    assert any("factory/STOP" in reason for reason in answer.reasons)
+
+
+# --- gate 2: an undeclared agent has no limits ---------------------------------------------
+
+
+def test_an_undeclared_agent_gets_no_run() -> None:
+    """Not a formality: with no entry there is no ceiling to check, so allowing it would run an
+    agent under no limit at all."""
+    answer = verdict(agent="nobody")
+    assert not answer.allowed
+    assert any("not declared" in reason for reason in answer.reasons)
+
+
+def test_an_undeclared_agent_is_refused_before_its_ceilings_are_read() -> None:
+    """Its reasons name the declaration and not a ceiling, because there is no ceiling to name."""
+    answer = verdict(agent="nobody")
+    assert not any("USD" in reason for reason in answer.reasons)
+
+
+# --- gate 3: one machine launches the factory (ADR-0005) -----------------------------------
+
+
+def test_another_machine_cannot_launch_the_factory() -> None:
+    answer = verdict(host="someone-elses-laptop.local")
+    assert not answer.allowed
+    assert any("someone-elses-laptop.local" in reason for reason in answer.reasons)
+    assert any(HOST in reason for reason in answer.reasons), "the refusal must say which machine"
+
+
+def test_the_comparison_ignores_case_because_host_names_do() -> None:
+    assert verdict(host=HOST.upper()).allowed
+
+
+def test_a_near_match_is_not_a_match() -> None:
+    """`platform.node()` returns the full name; a bare short name is a different string and the
+    refusal says so rather than guessing that they meant the same machine."""
+    answer = verdict(host="the-declared-machine")
+    assert not answer.allowed
+    assert any("the-declared-machine" in reason for reason in answer.reasons)
+
+
+def test_an_undeclared_launch_host_refuses_rather_than_waving_through() -> None:
+    """Fails closed: with nothing to compare against, every machine would pass."""
+    config = {**CONFIG, "global": {**CONFIG["global"], "launch_host": ""}}
+    answer = verdict(budgets=config)
+    assert not answer.allowed
+    assert any("launch_host" in reason for reason in answer.reasons)
+
+
+# --- gate 4: the hours ---------------------------------------------------------------------
+
+
+def test_a_run_outside_the_window_is_refused() -> None:
+    answer = verdict(now=datetime(2026, 12, 14, 12, 0, tzinfo=UTC))
+    assert not answer.allowed
+    assert any("01:00-07:00" in reason for reason in answer.reasons)
+
+
+def test_the_window_is_read_in_the_declared_timezone_not_in_utc() -> None:
+    """02:00 UTC is 03:00 in Madrid in winter, so a UTC reading of the same instant would also be
+    inside the window and prove nothing. 00:30 UTC is 01:30 in Madrid: inside the window, outside
+    it in UTC. The gate must allow it."""
+    assert verdict(now=datetime(2026, 12, 14, 0, 30, tzinfo=UTC)).allowed
+
+
+def test_the_end_of_the_window_is_the_end() -> None:
+    """07:00 Madrid is 06:00 UTC in winter. ADR-0004's budget file says a run in flight at 07:00
+    finishes and no new one starts, so the boundary excludes."""
+    assert not verdict(now=datetime(2026, 12, 14, 6, 0, tzinfo=UTC)).allowed
+
+
+def test_a_window_that_crosses_midnight_is_understood() -> None:
+    config = {**CONFIG, "global": {**CONFIG["global"], "allowed_hours": "22:00-06:00"}}
+    assert verdict(budgets=config, now=datetime(2026, 12, 14, 22, 30, tzinfo=UTC)).allowed
+    assert not verdict(budgets=config, now=datetime(2026, 12, 14, 12, 0, tzinfo=UTC)).allowed
+
+
+def test_an_unreadable_window_refuses_rather_than_running_all_night() -> None:
+    config = {**CONFIG, "global": {**CONFIG["global"], "allowed_hours": "whenever"}}
+    answer = verdict(budgets=config)
+    assert not answer.allowed
+    assert any("allowed_hours" in reason for reason in answer.reasons)
+
+
+def test_an_unknown_timezone_refuses() -> None:
+    config = {**CONFIG, "global": {**CONFIG["global"], "timezone": "Mars/Olympus_Mons"}}
+    answer = verdict(budgets=config)
+    assert not answer.allowed
+    assert any("timezone" in reason for reason in answer.reasons)
+
+
+# --- gates 5 and 6: runs per day -----------------------------------------------------------
+
+
+def test_the_global_daily_ceiling_counts_every_agent() -> None:
+    rows = [row(run_id=f"r-{n}", agent="someone-else") for n in range(4)]
+    answer = verdict(rows=rows)
+    assert not answer.allowed
+    assert any("max_runs_per_day" in reason for reason in answer.reasons)
+
+
+def test_the_agent_s_own_daily_ceiling_counts_only_its_own_runs() -> None:
+    answer = verdict(rows=[row(run_id="r-1"), row(run_id="r-2")])
+    assert not answer.allowed
+    assert any("qa" in reason and "2" in reason for reason in answer.reasons)
+
+
+def test_yesterday_s_runs_do_not_count_against_today() -> None:
+    """A ledger that never forgets would stop the factory permanently after four runs."""
+    rows = [
+        row(run_id=f"r-{n}", started="2026-12-13T02:00:00Z", finished="2026-12-13T02:04:00Z")
+        for n in range(4)
+    ]
+    assert verdict(rows=rows).allowed
+
+
+def test_the_day_is_the_day_in_the_declared_timezone() -> None:
+    """23:30 UTC on the 13th is 00:30 Madrid on the 14th, so it belongs to today's count. Counting
+    in UTC would place it yesterday and let a fifth run through."""
+    rows = [
+        row(run_id=f"r-{n}", started="2026-12-13T23:30:00Z", finished="2026-12-13T23:34:00Z")
+        for n in range(4)
+    ]
+    assert not verdict(rows=rows).allowed
+
+
+# --- gates 7 and 8: the money --------------------------------------------------------------
+
+
+def test_the_global_period_ceiling_counts_every_agent() -> None:
+    rows = [row(run_id=f"r-{n}", agent="someone-else", usd=7.0) for n in range(3)]
+    answer = verdict(rows=rows)
+    assert not answer.allowed
+    assert any("20" in reason and "USD" in reason for reason in answer.reasons)
+
+
+def test_the_agent_s_own_period_ceiling_counts_only_its_own_runs() -> None:
+    answer = verdict(rows=[row(run_id="r-1", usd=5.0)])
+    assert not answer.allowed
+    assert any("qa" in reason and "USD" in reason for reason in answer.reasons)
+
+
+def test_a_ceiling_exactly_reached_is_reached() -> None:
+    """A ceiling that allows the run which lands exactly on it is not a ceiling."""
+    rows = [row(run_id=f"r-{n}", agent="someone-else", usd=10.0) for n in range(2)]
+    assert not verdict(rows=rows).allowed
+
+
+def test_last_month_s_spend_does_not_count_against_this_month() -> None:
+    rows = [
+        row(run_id=f"r-{n}", agent="x", usd=7.0, started="2026-11-20T02:00:00Z") for n in range(3)
+    ]
+    assert verdict(rows=rows).allowed
+
+
+def test_a_period_this_gate_does_not_understand_refuses() -> None:
+    config = {**CONFIG, "global": {**CONFIG["global"], "period": "quarterly"}}
+    answer = verdict(budgets=config)
+    assert not answer.allowed
+    assert any("period" in reason for reason in answer.reasons)
+
+
+# --- gate 9: concurrency -------------------------------------------------------------------
+
+
+def test_a_second_concurrent_run_is_refused() -> None:
+    answer = verdict(runs_in_flight=1)
+    assert not answer.allowed
+    assert any("max_concurrent_runs" in reason for reason in answer.reasons)
+
+
+# --- failing closed on the ledger itself ---------------------------------------------------
+
+
+def test_a_row_that_cannot_be_placed_in_time_refuses_the_run() -> None:
+    """The silent undercount ADR-0005 describes: a row the budget cannot read is a row the budget
+    does not count, and the budget is the only safety mechanism this factory has. So it stops."""
+    answer = verdict(rows=[row(started="last Tuesday")])
+    assert not answer.allowed
+    assert any("r-0001" in reason for reason in answer.reasons)
+
+
+def test_a_row_with_no_timezone_refuses_rather_than_assuming_utc() -> None:
+    answer = verdict(rows=[row(started="2026-12-14T02:00:00")])
+    assert not answer.allowed
+    assert any("r-0001" in reason for reason in answer.reasons)
+
+
+def test_a_row_whose_cost_is_not_a_number_refuses() -> None:
+    answer = verdict(rows=[row(usd="about a dollar")])
+    assert not answer.allowed
+    assert any("r-0001" in reason for reason in answer.reasons)
+
+
+def test_a_missing_global_block_refuses() -> None:
+    answer = verdict(budgets={"agents": CONFIG["agents"]})
+    assert not answer.allowed
+    assert any("global" in reason for reason in answer.reasons)
+
+
+def test_a_ceiling_that_is_not_a_number_refuses() -> None:
+    config = {**CONFIG, "global": {**CONFIG["global"], "max_runs_per_day": "four"}}
+    answer = verdict(budgets=config)
+    assert not answer.allowed
+    assert any("max_runs_per_day" in reason for reason in answer.reasons)
+
+
+# --- more than one gate at a time ----------------------------------------------------------
+
+
+def test_every_gate_that_refuses_says_so() -> None:
+    """The operator reading `--status` wants all of them, not the first one found. A refusal that
+    hides the other four turns one reading into five."""
+    answer = verdict(stopped=True, host="elsewhere.local", runs_in_flight=1)
+    assert len(answer.reasons) >= 3
+
+
+def test_the_verdict_reads_as_one_message() -> None:
+    answer = verdict(stopped=True)
+    assert "factory/STOP" in str(answer)
+
+
+# --- the declaration this repository actually ships ----------------------------------------
+
+
+def test_the_real_budget_file_is_readable_by_this_gate() -> None:
+    """`factory/budgets.yaml` is the file the orchestrator will pass in. A gate that only works on
+    the fixture above would be a gate for a configuration nobody has.
+
+    The only expected refusal is the agent's: the `agents` map is empty until issue #81.
+    """
+    import yaml
+
+    real = yaml.safe_load((REPO / "factory" / "budgets.yaml").read_text(encoding="utf-8"))
+    answer = gates.check(
+        budgets=real,
+        agent="qa",
+        now=NOW,
+        host=str(real["global"]["launch_host"]),
+        rows=[],
+        stopped=False,
+        runs_in_flight=0,
+    )
+    assert answer.reasons == (
+        "qa is not declared in factory/budgets.yaml, and an undeclared agent has no ceilings",
+    ), answer.reasons
+
+
+@pytest.mark.parametrize("key", ["launch_host", "allowed_hours", "timezone", "period"])
+def test_the_real_budget_file_declares_what_the_gates_read(key: str) -> None:
+    import yaml
+
+    real = yaml.safe_load((REPO / "factory" / "budgets.yaml").read_text(encoding="utf-8"))
+    assert key in real["global"]
