@@ -180,6 +180,22 @@ Each one points at a decision already written, and the last two are the owner's.
 - **CA-5 — A per-participant transform fitted on labelled trials fails a test.** `Q-012` deferred
   that option and `validation-protocol.md` forbids it until it has a rule of its own; this is the
   assertion both documents say they are owed.
+
+  ***Implemented 2026-12-13 by story `#63`, in two halves.*** `signal/normalisation.py` holds the
+  samples: a footing comes from the reference window only, and asking for one over labelled trials
+  — a trial, a list of them, the whole `Epochs` container, or a bare array — is **refused with its
+  reason**, naming `Q-012`, the protocol's `C-1` rule, what the leak is, and the admissible path.
+  `validation.normalisation_violations` holds the rule: it judges a **declaration** of what a
+  transform was fitted on and never touches an array, so `CA-7` still holds. The two cross in a
+  test, as `violations` and the splitters do. **The limit, stated rather than implied:** nothing
+  prevents concatenating `epoch.data` by hand; what is enforced is the named path, the refusal and
+  the assertion, and claiming a sandbox would be an overclaim.
+
+  **Awaiting the owner, and not decided here.** The protocol writes this rule under claim `C-1` and
+  says nothing about `C-2` or `C-3`, where the participant may legitimately appear on both sides.
+  The leak has the same shape under all three, so the checker applies the same rule to each — the
+  strict direction. **That extension is the module's reading, not a decision**, and it is flagged in
+  `validation-protocol.md` as awaiting one.
 - **CA-6 — Dropped samples are reported per window, and nothing is rejected.** A test fails if any
   epoch is dropped by this layer for any reason.
 - **CA-7 — The whole suite passes with no network and with `data/raw/` absent.**
@@ -295,6 +311,7 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Story `#63` implemented: a transform fitted on labelled trials is refused | `CA-5`, and the part of `RF-5` that makes the admissible option reachable. Closes the last story of epic `#57`. Two halves: `signal/normalisation.py` refuses to hand labelled trials to a fit, naming `Q-012` and the protocol; `validation.normalisation_violations` judges a declaration without touching an array, so the rule holds with `data/raw/` absent. Both documents that said they were owed this assertion — `Q-012`'s *"owes the test that enforces it"* and the protocol's *"this rule is prose and nothing asserts it"* — are updated rather than left stale. Open and flagged: the rule is written under `C-1` only, and the checker's extension of it to `C-2` and `C-3` is the module's reading, awaiting the owner |
 | 2026-12-13 | Story `#62` implemented: dropped samples are counted and nothing is thrown away | `RF-6` and `CA-6`. `data/events.py` reads the annotations as **counts** (`Dropout`, `Dropouts`) and `signal/windows.py` counts the **intersection** with each window, epochs and reference alike. Found on the way: **rows are not samples** — 9,032 annotation rows cover 18,543 samples, and `Q-007`'s denominator had been the row count; corrected there, with the figures it changes. Every row's `duration` agrees with its `dropped_samples` count at 250 Hz in all 18. Nothing is rejected: a window that is **100 % dropped samples is still emitted**, a participant built to look unusable keeps every epoch, and a tripwire refuses to return fewer epochs than the table has trials, naming `Q-007` as the reason. The annotations must come from the same events table as the trials, so reporting zero by passing none is not available |
 | 2026-12-13 | Story `#61` implemented: the filter travels with what it filtered | `signal/filters.py` declares what a filter is and `signal/filtering.py` applies it, the second and last of `ADR-0006`'s call sites. 29 tests on synthetic sinusoids, so attenuation is computed from input and output rather than eyeballed. The parameters are not an argument any caller passes: filtered samples carry the filter that made them and `epoch_recording` reads it off the signal, so `RF-7`'s *declared equals applied* holds **by construction**. The response was measured rather than computed, which corrected two figures `Q-013` had recorded from the arithmetic of a lone third-order stage: at 50 Hz **14.25 %** of power survives one pass and **2.03 %** the zero-phase application, not 20.8 % and 4.3 %. The owner chose option A for channels: 19 EEG filtered, the other five named and left. Found while measuring: **the ECG channel is `D1` in seven participants and `D3` in eleven**, and `Samples` claimed `V` for five channels that declare no unit — a defect in `#58` fixed here, so a unit is now carried per channel |
 | 2026-12-13 | Story `#60` implemented: windows are cut, and say which samples they were | `src/neuroprofile/signal/` exists. Requirements `RF-5`, `RF-8` in its remaining part, `RF-9`, `RF-10` and `RNF-6`, with criteria `CA-4` and `CA-10`. 26 tests on a recording whose every sample carries its own index, so a window off by one comes out as the wrong number. **The convention is the exact half-open rule** — `ceil(a·rate)` to `ceil(b·rate)` — chosen because it is the one under which `RF-10` is decidable and the one `Q-015` was measured in, not because it changes the count: six seconds is a whole number of sample periods, so **all 1,260 real windows are 1,500 samples** either way. `Reference` carries **no band, no label and no class field at all**, which keeps `Q-011`'s decision by making the alternative unrepresentable. On the real copy: 1,260 epochs of 1,500 samples, references of 15,000 except `sub-003`'s 14,999, truncation declared, and no sample shared with any labelled window. One refusal added that `RF-10` implied and nobody had written: a labelled window strictly **inside** a reference is refused rather than patched, because a window with a hole in the middle is not a window |

@@ -75,8 +75,11 @@ Applied to `DS-003`, which is the only dataset on disk:
 | That participant's own labelled trials (a per-participant z-score) | **Yes** | **forbidden for now.** Deferred by `Q-012`, admissible only with a rule of its own here |
 | The reference pipeline's window, `[first started_arithmetic − 60 s, …)` | **Yes** — measured: 40.25 – 58.28 s of tutorial trials, in 18 of 18 | **never**, and not because of leakage: it is simply not rest |
 
-**This rule is prose and nothing asserts it.** See *The part that makes it real* below: it is listed
-there as owed, not as done.
+***Asserted since 2026-12-13 by story `#63`.*** It was prose when it was written, and that is what
+*The part that makes it real* below recorded. `normalisation_violations` in
+`../../src/neuroprofile/validation.py` now judges a declaration of what a per-participant transform
+was fitted on, and `../../src/neuroprofile/signal/normalisation.py` refuses to hand over the samples
+of a labelled trial to a fit.
 
 This is the floor. Nothing below it is reported at all.
 
@@ -144,12 +147,28 @@ allowed, because a checker that refuses everything is the one people switch off.
 Degenerate input raises rather than returning something plausible: one participant, one fold, more
 folds than units, an empty side. Each of those otherwise produces a figure that looks like a result.
 
-**Owed, as of 2026-12-11, and not written.** The per-participant normalisation rule added to `C-1`
-above has **no test**. Nothing in the suite fails if a baseline window is derived from somewhere
-other than the fixation marker, or if a per-participant transform is fitted on labelled trials. It
-cannot be written yet — there is no epocher and no feature extractor to fit anything — and it is
-recorded here rather than in a plan because this section is the one that distinguishes a rule from a
-sentence. `PRD-002` carries it as `CA-4` and `CA-5`.
+**Written 2026-12-13, by stories `#60` and `#63`.** The per-participant normalisation rule added to
+`C-1` above had no test, and it was recorded here as owed because this section is the one that
+distinguishes a rule from a sentence. Both halves of it now fail:
+
+- A baseline window derived from somewhere other than the fixation marker — `PRD-002`'s `CA-4`,
+  asserted by story `#60`, including the plausible wrong answer of stretching it to the first trial.
+- A per-participant transform fitted on labelled trials — `CA-5`, asserted by story `#63`.
+  `normalisation_violations` here judges a **declaration** of what a transform was fitted on and
+  never sees an array, which is what lets the rule hold with `data/raw/` absent; and
+  `signal/normalisation.py` holds the samples and refuses to hand the wrong ones to a fit, naming
+  `Q-012` so that whoever meets the refusal reads that the option is **deferred** rather than
+  disliked. The two halves cross in a test, like `violations` and the splitters.
+
+**What it does not do**, stated so that nobody reads more into it: nothing prevents somebody
+concatenating epoch arrays by hand and fitting on those. The defence is the declaration, the refusal
+on the named path and the assertion — not a sandbox.
+
+**A reading this module took, and the owner has not ruled on.** The rule is written under `C-1`.
+Nothing here says what it means for `C-2` or `C-3`, where the participant may legitimately appear on
+both sides. The leak has the same shape under all three, so the checker applies the same rule to
+each, which is the strict direction. That extension is the module's reading and is recorded in
+`PRD-002` as awaiting the owner.
 
 ## What this protocol does not cover yet
 

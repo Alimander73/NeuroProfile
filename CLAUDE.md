@@ -91,13 +91,11 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another. Nothing has been downloaded —
 that is a separate approval (ADR-0003).
 
-`PRD-001` (dataset ingestion) is **`done`** since 2026-12-11, written and accepted 2026-12-10 from §8 of the
-specification: scope `DS-003` alone, 11 `RF`, 6 `RNF`, 8 `CA` of which two are the owner's. Its
-scope ends where `Q-007` begins — this layer **rejects nothing**, and that is the condition under
-which it may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this
-one.
+`PRD-001` (dataset ingestion) is **`done`** since 2026-12-11, scope `DS-003` alone. Its scope ends
+where `Q-007` begins — **neither layer rejects anything**, and that is the condition under which
+both may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this one.
 
-Its epic is `#26`, **closed**: eight stories, `#27`–`#33` and `#50`. The owner approved the
+Its epic `#26` is **closed**. The owner approved the
 `ADR-0003` download on 2026-12-10, EEG only, and **widened it to every modality on 2026-12-11**:
 `DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum
 verified, `sourcedata/` left behind on purpose, **nothing reads ECG or pupillometry**, and the
@@ -105,17 +103,19 @@ manifest is versioned while the bytes are not.
 
 **`Q-009`–`Q-012` closed on 2026-12-11**: the **cue** is the underscored row and the calc window is
 `[cue − 6 s, cue)`; tutorial items are **in**, 70 primary and 63 beside it; the baseline is **not a
-class** but the 60 s window after `started_tutorial_artihmetic`; normalisation is against it.
+class** but the 60 s window after `started_tutorial_artihmetic`.
 `Q-013` closed the same day: Butterworth order 3, **2-40 Hz**. `Q-014` is open: which bands that
 signal allows. **`Q-015` closed**: a reference window and a labelled window **share no sample**, so
 that baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic is
-**`#57`** with six stories, `#58`-`#63`, cut on 2026-12-13. `#58` and `#60` are **done**,
-unblocked by **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering - never
-the architecture, and a test keeps its objects out of `signal/`. The filter decided it, not the
-reader: the referent applies `RF-7`'s values **zero-phase**, which squares the response.
-`#61` applies it to the **19 EEG channels** only.
+**`#57`**, and its six stories `#58`-`#63` are **all done**, so only the owner's `CA-8` stands
+between it and `done`. **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering -
+never the architecture, and a test keeps its objects out of `signal/`. The referent applies `RF-7`'s
+values **zero-phase**, which squares the response; `#61` filters the **19 EEG channels** only.
+`#63` discharged what `Q-012` and the protocol both said they owed: fitting a per-participant
+transform on labelled trials is **refused with its reason**; the footing is the fixation window;
+the **named** path is enforced, not a sandbox.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **thirteen**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **fourteen**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement
 since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 
