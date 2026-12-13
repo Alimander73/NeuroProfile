@@ -132,7 +132,12 @@ yet. **`Q-015`**, opened by it: `Q-011`'s baseline window and `Q-009`'s first ca
 by 1.374 samples in `sub-003` and 0.084 in `sub-008`**, because the experiment's timer puts the first
 cue at 65.994504–66.028216 s rather than at 66.000 — two constants that are each correct, meeting in
 one or two samples of 15,000, which `Q-012` makes a question about the normalisation reference rather
-than a rounding error. **Eight of fifteen questions are closed.** And `Q-007` now carries the price of
+than a rounding error. **`Q-015` closed the same day it opened**, on the owner's option **E**: a reference window and a
+labelled window **share no sample**, the baseline is truncated in **samples** where they meet, and
+the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
+shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
+reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
+applies it. **Nine of fifteen questions are closed.** And `Q-007` now carries the price of
 the referent's threshold on this dataset: dropped samples fall inside **92.3%** of calc windows, but
 only **11 trials of 1,260** exceed `max_dropped_samples_eeg: 35.0`. **And cutting them met `ADR-0004`'s
 trigger**, noted there on 2026-12-13: the orchestrator is now the next piece of factory work and not a
