@@ -1,0 +1,460 @@
+"""Cutting a window out of a recording, and saying exactly which samples it was.
+
+Story `#60` of `PRD-002`: requirements `RF-5`, `RF-8` in its remaining part, `RF-9`, `RF-10` and
+`RNF-6`, with criteria `CA-4` and `CA-7`. The first segment of signal this repository produces.
+
+Two things are cut here and they are **not the same kind of thing**. The epochs are the labelled
+windows, `[cue - 6 s, cue)`, one per trial, carrying the band that `Q-002` made the first pipeline's
+label. The reference is the baseline, `[marker, +60 s)`, one per participant — and `Q-011` settled
+that it is **not a class**. `Reference` therefore has no band, no label and no class **as a matter
+of its type**: the field does not exist, so the baseline cannot be appended to a list of labelled
+epochs even by accident. `PRD-001`'s `CA-4` refuses `baseline` as a *value* of the label; this is
+the same refusal one layer up, enforced by the shape of the data rather than by a check someone
+must remember to run.
+
+## The convention, decided here and stated once
+
+A window given in seconds becomes a half-open range of sample indices: sample `i` sits at
+`i / rate` seconds, and the window `[a, b)` holds exactly the samples whose instant falls in it, so
+`start = ceil(a * rate)` and `stop = ceil(b * rate)`. `#59`'s windows are all 6.0 s and `DS-003`
+samples at 250 Hz, so **all 1,260 calc windows come to exactly 1,500 samples** — measured, not
+assumed; six seconds is a whole number of sample periods, so no rounding rule changes the count.
+
+The exact rule is the one chosen because it is the rule under which `Q-015` was decided: it is what
+makes *"a reference window and a labelled window share no sample"* decidable at all, since two
+adjacent half-open windows under this rule can never share an index. A rule that rounded to the
+nearest sample would minimise each edge's error and give away that guarantee.
+
+What the referent's own code does is **not** known here. Its configuration declares
+`window_mode: calc_fixed` and `fixed_window_s: 6.0`; its slicing was not read. This module therefore
+claims agreement with `DS-003`'s published seconds, not with anybody's implementation.
+
+Every span carries both the seconds it was **asked** for and the samples it **became**, because the
+difference — up to one sample period, 4 ms here — is exactly the sort of silent drift this
+repository exists to make visible.
+
+## What it refuses
+
+A window that would begin before the recording does, or end after it ends, with its reason
+(`RF-8`). A reference that a labelled window would cut **in two**, which no participant of `DS-003`
+does: shortening it at one end is `RF-10`'s instruction, and quietly dropping a hole out of the
+middle is not. And nothing else: no rejection on quality, which is `Q-007`'s and `#62`'s, no
+resampling, no filtering. The rate is reported, never changed.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+
+import numpy as np
+from numpy.typing import NDArray
+
+from neuroprofile.data.brainvision import Samples
+from neuroprofile.data.events import BaselineWindow
+from neuroprofile.data.trials import Trial, TrialTable
+
+__all__ = [
+    "TIMESTAMP_DECIMALS",
+    "Epoch",
+    "Epochs",
+    "Provenance",
+    "Reference",
+    "SampleSpan",
+    "Truncation",
+    "WindowError",
+    "cut",
+    "epoch_recording",
+    "first_index_at_or_after",
+    "span_of",
+]
+
+# A BIDS events table writes its onsets with six decimals, so a product of an onset and a rate
+# cannot carry more precision than that. Rounding there removes binary noise - 66.0 * 250 coming
+# out as 16499.999999999996 - without moving any boundary a dataset could really declare.
+TIMESTAMP_DECIMALS = 6
+
+
+class WindowError(ValueError):
+    """A window cannot be cut from this recording, and the reason is every reason at once."""
+
+    def __init__(self, source: str, problems: Sequence[str]) -> None:
+        self.source = source
+        self.problems: tuple[str, ...] = tuple(problems)
+        listing = "\n".join(f"  - {problem}" for problem in self.problems)
+        super().__init__(f"{source}:\n{listing}")
+
+
+def first_index_at_or_after(second: float, rate_hz: float) -> int:
+    """The index of the first sample at or after `second`. The convention, in one function."""
+    return math.ceil(round(second * rate_hz, TIMESTAMP_DECIMALS))
+
+
+@dataclass(frozen=True, slots=True)
+class SampleSpan:
+    """A half-open range of sample indices, beside the seconds it was asked for.
+
+    `requested_*` is what the events table said; `start` and `stop` are what that became, and
+    `realised_*` is where those samples actually sit. Keeping all three is the point: a window
+    reported in seconds it does not occupy is a measurement nobody can check.
+    """
+
+    start: int
+    stop: int
+    sampling_frequency_hz: float
+    requested_start_s: float
+    requested_end_s: float
+
+    @property
+    def n_samples(self) -> int:
+        return self.stop - self.start
+
+    @property
+    def realised_start_s(self) -> float:
+        return self.start / self.sampling_frequency_hz
+
+    @property
+    def realised_end_s(self) -> float:
+        return self.stop / self.sampling_frequency_hz
+
+    @property
+    def duration_s(self) -> float:
+        return self.n_samples / self.sampling_frequency_hz
+
+    @property
+    def drift_s(self) -> float:
+        """How far the first kept sample sits from the second that was asked for."""
+        return self.realised_start_s - self.requested_start_s
+
+    def indices(self) -> range:
+        return range(self.start, self.stop)
+
+    def shares(self, other: SampleSpan) -> bool:
+        """Whether any one sample index belongs to both. `RF-10` is stated in exactly this."""
+        return self.start < other.stop and other.start < self.stop
+
+    def __str__(self) -> str:
+        return (
+            f"samples [{self.start}, {self.stop}) = "
+            f"[{self.realised_start_s:.6f}, {self.realised_end_s:.6f}) s "
+            f"for [{self.requested_start_s:.6f}, {self.requested_end_s:.6f}) s"
+        )
+
+
+def span_of(
+    start_s: float,
+    end_s: float,
+    *,
+    rate_hz: float,
+    n_samples: int,
+    source: str,
+    what: str,
+) -> SampleSpan:
+    """Turn a window in seconds into the samples it is. `RF-8`'s remaining refusals live here."""
+    problems: list[str] = []
+    if end_s <= start_s:
+        problems.append(
+            f"the {what} window is [{start_s:.6f}, {end_s:.6f}) s, which ends at or before it "
+            "starts, so there is no window to cut"
+        )
+    start = first_index_at_or_after(start_s, rate_hz)
+    stop = first_index_at_or_after(end_s, rate_hz)
+    if start < 0:
+        problems.append(
+            f"the {what} window starts at {start_s:.6f} s, which is sample {start} - before the "
+            "recording does. RF-8: a window that begins before the recording is refused with its "
+            "reason rather than silently shortened, because a shortened window is a different "
+            "measurement wearing the same label"
+        )
+    if stop > n_samples:
+        problems.append(
+            f"the {what} window ends at {end_s:.6f} s, which is sample {stop}, and this recording "
+            f"holds {n_samples} samples ({n_samples / rate_hz:.6f} s). The window reaches past the "
+            "end of the recording"
+        )
+    if problems:
+        raise WindowError(source, problems)
+    return SampleSpan(
+        start=start,
+        stop=stop,
+        sampling_frequency_hz=rate_hz,
+        requested_start_s=start_s,
+        requested_end_s=end_s,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Provenance:
+    """Where an epoch came from. `RF-9`, and `CLAUDE.md`'s "nothing is invented" made structural.
+
+    `dataset_version` arrives as **data**, from the manifest that `PRD-001` reads. This layer opens
+    no file, so it cannot look the version up; an epoch without it is not reportable, and that is
+    why the field has no default.
+
+    `filter_parameters` is `None` here and `None` means **unfiltered** - not "unknown". Story `#61`
+    applies `RF-7`'s declared parameters and fills it in; until then an epoch that says `None` is
+    making a true statement about itself.
+    """
+
+    participant: str
+    recording: str
+    dataset: str
+    dataset_version: str
+    trials_source: str
+    sampling_frequency_hz: float
+    channel_names: tuple[str, ...]
+    units: str
+    filter_parameters: Mapping[str, str] | None = None
+
+    @property
+    def is_filtered(self) -> bool:
+        return self.filter_parameters is not None
+
+    def __str__(self) -> str:
+        filtering = "unfiltered" if self.filter_parameters is None else "filtered"
+        return (
+            f"{self.participant} of {self.dataset} {self.dataset_version}, "
+            f"{len(self.channel_names)} channels at {self.sampling_frequency_hz:g} Hz "
+            f"in {self.units}, {filtering}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Epoch:
+    """One labelled window of signal, and everything needed to say what it is."""
+
+    trial: int
+    band: str
+    is_tutorial: bool
+    block: str
+    span: SampleSpan
+    data: NDArray[np.float64]
+    provenance: Provenance
+
+    @property
+    def n_channels(self) -> int:
+        return int(self.data.shape[0])
+
+    @property
+    def n_samples(self) -> int:
+        return int(self.data.shape[1])
+
+    def __str__(self) -> str:
+        return (
+            f"trial {self.trial} of {self.provenance.participant}, band {self.band}, "
+            f"{self.n_channels} x {self.n_samples} at {self.span}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Truncation:
+    """A reference window that was shortened, saying so. `RF-10`'s second half.
+
+    *A window that was shortened and does not say so is the silent difference this repository
+    exists to refuse.*
+    """
+
+    samples: int
+    against: tuple[int, ...]
+    was: int
+
+    def __str__(self) -> str:
+        trials = ", ".join(str(trial) for trial in self.against)
+        return (
+            f"truncated by {self.samples} of {self.was} samples to share none with trial {trials}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Reference:
+    """The baseline window: a reference, and by construction never a class.
+
+    There is no `band`, no `label` and no `condition` field, and there is not meant to be one.
+    `Q-011` decided the baseline is not a class, and the cheapest way to keep a decision is to make
+    the alternative unrepresentable.
+    """
+
+    marker: str
+    span: SampleSpan
+    data: NDArray[np.float64]
+    provenance: Provenance
+    truncation: Truncation | None = None
+
+    @property
+    def n_samples(self) -> int:
+        return int(self.data.shape[1])
+
+    @property
+    def was_truncated(self) -> bool:
+        return self.truncation is not None
+
+    def __str__(self) -> str:
+        tail = "" if self.truncation is None else f", {self.truncation}"
+        return f"reference from {self.marker!r} at {self.span}{tail}"
+
+
+@dataclass(frozen=True, slots=True)
+class Epochs:
+    """Everything cut out of one recording: the labelled windows, and the reference beside them."""
+
+    epochs: tuple[Epoch, ...]
+    reference: Reference
+    provenance: Provenance
+
+    def __len__(self) -> int:
+        return len(self.epochs)
+
+    def bands(self) -> tuple[str, ...]:
+        return tuple(sorted({epoch.band for epoch in self.epochs}))
+
+    def counts(self) -> dict[str, int]:
+        counted: dict[str, int] = {}
+        for epoch in self.epochs:
+            counted[epoch.band] = counted.get(epoch.band, 0) + 1
+        return counted
+
+    def shares_with_reference(self) -> tuple[int, ...]:
+        """The trials whose samples the reference also holds. `RF-10` says this must be empty."""
+        return tuple(epoch.trial for epoch in self.epochs if epoch.span.shares(self.reference.span))
+
+
+def cut(data: NDArray[np.float64], span: SampleSpan) -> NDArray[np.float64]:
+    """Arrays in, arrays out: the `(channels, samples)` block this span names.
+
+    The result is a **copy**, so an epoch never aliases the recording it came from: `RNF-6` asks for
+    bit-identical output from the same input, and a view into a mutable array is not that.
+    """
+    block: NDArray[np.float64] = np.array(data[:, span.start : span.stop], dtype=np.float64)
+    return block
+
+
+def epoch_recording(
+    samples: Samples,
+    table: TrialTable,
+    baseline: BaselineWindow,
+    *,
+    participant: str,
+    dataset: str,
+    dataset_version: str,
+    filter_parameters: Mapping[str, str] | None = None,
+) -> Epochs:
+    """Cut every trial's calc window, and the reference beside them. The whole story in one call."""
+    rate = samples.sampling_frequency_hz
+    provenance = Provenance(
+        participant=participant,
+        recording=samples.source,
+        dataset=dataset,
+        dataset_version=dataset_version,
+        trials_source=table.source,
+        sampling_frequency_hz=rate,
+        channel_names=samples.channel_names,
+        units=samples.units,
+        filter_parameters=filter_parameters,
+    )
+    epochs = tuple(
+        _epoch(trial, samples, provenance) for trial in _ordered(table.trials, samples.source)
+    )
+    reference = _reference(baseline, samples, provenance, epochs)
+    return Epochs(epochs=epochs, reference=reference, provenance=provenance)
+
+
+def _ordered(trials: Sequence[Trial], source: str) -> tuple[Trial, ...]:
+    """Trials in the order the file wrote them. Determinism starts before the first cut."""
+    if not trials:
+        raise WindowError(source, ["the trial table is empty, so there is nothing to cut"])
+    return tuple(sorted(trials, key=lambda trial: (trial.cue_onset_s, trial.index)))
+
+
+def _epoch(trial: Trial, samples: Samples, provenance: Provenance) -> Epoch:
+    span = span_of(
+        trial.calc_start_s,
+        trial.calc_end_s,
+        rate_hz=samples.sampling_frequency_hz,
+        n_samples=samples.n_samples,
+        source=samples.source,
+        what=f"calc window of trial {trial.index}",
+    )
+    return Epoch(
+        trial=trial.index,
+        band=trial.band,
+        is_tutorial=trial.is_tutorial,
+        block=str(trial.block),
+        span=span,
+        data=cut(samples.data, span),
+        provenance=provenance,
+    )
+
+
+def _reference(
+    baseline: BaselineWindow,
+    samples: Samples,
+    provenance: Provenance,
+    epochs: Sequence[Epoch],
+) -> Reference:
+    span = span_of(
+        baseline.start_s,
+        baseline.end_s,
+        rate_hz=samples.sampling_frequency_hz,
+        n_samples=samples.n_samples,
+        source=samples.source,
+        what="reference",
+    )
+    kept, truncation = _keep_clear(span, epochs, samples.source)
+    return Reference(
+        marker=baseline.marker,
+        span=kept,
+        data=cut(samples.data, kept),
+        provenance=provenance,
+        truncation=truncation,
+    )
+
+
+def _keep_clear(
+    span: SampleSpan, epochs: Sequence[Epoch], source: str
+) -> tuple[SampleSpan, Truncation | None]:
+    """`RF-10`: keep every sample of the reference that no labelled window holds.
+
+    Shortening an end is the instruction. A labelled window strictly **inside** the reference would
+    leave a hole, and a reference with a hole in it is not a window - that is refused, not patched.
+    No participant of `DS-003` does it: the overlap there is one sample at the reference's tail.
+    """
+    touching = [epoch for epoch in epochs if epoch.span.shares(span)]
+    if not touching:
+        return span, None
+
+    inside = [
+        epoch for epoch in touching if epoch.span.start > span.start and epoch.span.stop < span.stop
+    ]
+    if inside:
+        raise WindowError(
+            source,
+            [
+                f"the reference window {span} is cut in two by the calc window of trial "
+                f"{inside[0].trial} ({inside[0].span}). RF-10 shortens a reference at an end; a "
+                "window with a hole in the middle is not a window, and nothing in DS-003 does this"
+            ],
+        )
+
+    start, stop = span.start, span.stop
+    for epoch in touching:
+        if epoch.span.start <= span.start:
+            start = max(start, epoch.span.stop)
+        if epoch.span.stop >= span.stop:
+            stop = min(stop, epoch.span.start)
+    if stop <= start:
+        raise WindowError(
+            source,
+            [
+                f"the reference window {span} is covered entirely by labelled windows "
+                f"({', '.join(str(epoch.trial) for epoch in touching)}), so keeping only the "
+                "samples no labelled window holds would leave nothing. RF-10 cannot be honoured "
+                "here and the recording needs a human"
+            ],
+        )
+    kept = replace(span, start=start, stop=stop)
+    return kept, Truncation(
+        samples=span.n_samples - kept.n_samples,
+        against=tuple(sorted(epoch.trial for epoch in touching)),
+        was=span.n_samples,
+    )

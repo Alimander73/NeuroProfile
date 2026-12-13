@@ -139,6 +139,17 @@ shares **one** sample and `sub-008` shares **none**, so a rule in seconds would 
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
 applies it. **Nine of fifteen questions are closed.**
 
+*And `#60` landed the same day too, so this repository can produce an **epoch**.*
+`src/neuroprofile/signal/` exists — the package the architecture had carried as `planned` since day
+one — and `windows.py` cuts every trial's `[cue - 6 s, cue)` window and the reference beside it, in
+samples, each carrying its provenance. On the real copy: **1,260 epochs, every one exactly 1,500
+samples**, references of 15,000 but `sub-003`'s **14,999**, truncated by the one sample `Q-015`
+predicted and **declaring** it. The baseline cannot become a class, because `Reference` has no band,
+no label and no condition field at all. And a test that *passed when it should have failed* is
+recorded rather than quietly fixed: stretching the reference to 66 s was masked by `RF-10`
+truncating it back to 15,000 samples, so the test now asserts the window **asked** for before the
+samples it became.
+
 *And `#58` landed the same day, so this repository can read a sample.*
 `src/neuroprofile/data/brainvision.py` turns a `Recording` into a `numpy` array of
 `(channels, samples)` **in volts**, with the names, the rate and the unit beside it, and `ADR-0006`'s

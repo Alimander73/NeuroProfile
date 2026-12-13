@@ -1,8 +1,12 @@
 # Architecture overview
 
-> **Target architecture. Nothing in this document is implemented yet.** It states where each piece
-> will live so that the first pieces do not have to be moved. Each component carries its status,
-> and `planned` means exactly that: no code exists.
+> **Target architecture.** It states where each piece will live so that the first pieces do not have
+> to be moved. Each component carries its status, and `planned` means exactly that: no code exists.
+>
+> *Amended 2026-12-13, story `#60`:* the banner said *"nothing in this document is implemented yet"*
+> and that is no longer true. `data/` has been real since `PRD-001` and **`src/neuroprofile/signal/`
+> now exists**, with the two rules below asserted over it. `api/`, `domain/`, `models/` and `web/`
+> are still planned, and the statuses below say which is which.
 
 ## The analysis cycle
 
@@ -13,7 +17,7 @@ a boundary, so that a later dimension (attention, fatigue) can reuse the steps b
 |---|---|---|---|
 | 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | **in progress** — [`PRD-001`](../product/prd/PRD-001-dataset-ingestion.md); **done** — PRD-001, stories `#27`–`#33`: the manifest loader, verification, the participant set, channels, sessions and recordings, the events table with the label's own disclaimer attached, the registry that makes "which bytes produced this number" answerable, and the acquisition command that fetched `DS-003` on 2026-12-10 |
 | 2 | **Contextualisation** | Attach the task, its conditions and the observed behavioural performance to each segment | planned |
-| 3 | **Preprocessing** | Filter, re-reference, reject or repair artifacts, segment into epochs | planned |
+| 3 | **Preprocessing** | Filter, re-reference, reject or repair artifacts, segment into epochs | **in progress** — [`PRD-002`](../product/prd/PRD-002-preprocessing-and-epoching.md), epic `#57`. **Segmentation exists** (`#60`, `signal/windows.py`): every trial's `[cue - 6 s, cue)` window and the reference beside it, cut in samples, carrying their provenance. Reading the samples is `#58`. Filtering is `#61`, and its parameters are `Q-013`'s. **Nothing is rejected or repaired** — that is a scope statement, not a gap: `Q-007` is open and `#62` counts dropped samples without discarding a trial |
 | 4 | **Feature extraction** | Spectral and temporal features per epoch and channel | planned |
 | 5 | **Modelling** | Experimental classifiers or estimators over those features, with declared splits | planned |
 | 6 | **Interpretation** | Present results, confidence and limitations, separating data from inference | planned |
@@ -33,7 +37,9 @@ src/neuroprofile/data/    Manifests, checksums, dataset readers. The only layer 
 ```
 
 Two rules follow from this, and each becomes a test in the task that creates the thing it protects
-(not before: a rule asserted over code that does not exist is not asserted):
+(not before: a rule asserted over code that does not exist is not asserted). *Since 2026-12-13 the
+second one is asserted over `signal/` too, and `ADR-0006` added a third: only the two call sites it
+names may import MNE, so no MNE object crosses into `signal/`.*
 
 - **`api/` never imports `signal/` or `models/` directly** — it goes through a service in
   `domain/`, so that the pipeline can run without a web server.
