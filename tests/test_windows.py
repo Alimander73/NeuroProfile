@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 from neuroprofile.data.brainvision import Samples
-from neuroprofile.data.events import BaselineWindow
+from neuroprofile.data.events import BaselineWindow, Dropout, Dropouts
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
 from neuroprofile.signal.windows import (
     Epoch,
@@ -38,6 +38,7 @@ TOTAL_SAMPLES = int(SECONDS * RATE_HZ)
 NAMES = ("Pz", "Fz", "Cz")
 CHANNEL_STRIDE = 100_000
 MARKER = "started_tutorial_artihmetic"
+EVENTS = "sub-001_task-arithmetic_events.tsv"
 BASELINE_START_S = 10.0
 BASELINE_SECONDS = 60.0
 DATASET = "DS-003"
@@ -88,7 +89,7 @@ def spanning(index: int, start_s: float, end_s: float) -> Trial:
 
 def table(*trials: Trial) -> TrialTable:
     return TrialTable(
-        source="sub-001_task-arithmetic_events.tsv",
+        source=EVENTS,
         trials=trials,
         tutorial=TutorialItems.INCLUDED,
         blocks=(),
@@ -103,7 +104,18 @@ def baseline(
         start_s=start_s,
         end_s=start_s + seconds,
         marker=MARKER,
-        source="sub-001_task-arithmetic_events.tsv",
+        source=EVENTS,
+    )
+
+
+def dropouts_at(*rows: tuple[float, int], source: str = EVENTS) -> Dropouts:
+    """Annotations as `DS-003` writes them: an onset in seconds and a count of samples."""
+    return Dropouts(
+        source=source,
+        items=tuple(
+            Dropout(onset_s=onset, duration_s=samples / RATE_HZ, samples=samples, line=100 + index)
+            for index, (onset, samples) in enumerate(rows)
+        ),
     )
 
 
@@ -111,6 +123,7 @@ def epochs_of(
     *trials: Trial,
     window: BaselineWindow | None = None,
     samples: Samples | None = None,
+    dropped: Dropouts | None = None,
 ) -> Epochs:
     return epoch_recording(
         samples if samples is not None else recording(),
@@ -119,6 +132,7 @@ def epochs_of(
         participant="sub-001",
         dataset=DATASET,
         dataset_version=VERSION,
+        dropouts=dropped if dropped is not None else dropouts_at(),
     )
 
 
@@ -367,6 +381,7 @@ def test_an_epoch_is_a_copy_and_not_a_window_onto_the_recording() -> None:
         participant="sub-001",
         dataset=DATASET,
         dataset_version=VERSION,
+        dropouts=dropouts_at(),
     )
     before = cut_out.epochs[0].data[0, 0]
     samples.data[0, 17_500] = -1.0
@@ -401,3 +416,121 @@ def test_a_span_prints_both_the_seconds_asked_for_and_the_samples_it_became() ->
     assert "samples [17499, 18999)" in printed
     assert "[69.996000, 75.996000) s" in printed
     assert "for [69.995000, 75.995000) s" in printed
+
+
+# --- RF-6 and CA-6: counted inside the window, and nothing is ever dropped ----------------------
+
+
+def test_an_annotation_inside_the_window_is_counted_in_samples() -> None:
+    """A three-sample dropout at 71 s is three samples of the window `[70, 76)`, not one row."""
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((71.0, 3)))
+    dropped = cut_out.epochs[0].dropped
+    assert dropped.samples == 3
+    assert dropped.annotations == 1
+    assert dropped.straddling == 0
+    assert dropped.window_samples == 1500
+    assert dropped.fraction == pytest.approx(3 / 1500)
+    assert dropped.any is True
+    assert "3 of 1500 samples dropped (0.20%), from 1 annotation" in str(dropped)
+
+
+def test_an_annotation_outside_the_window_is_not_counted() -> None:
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((20.0, 25), (120.0, 25)))
+    assert cut_out.epochs[0].dropped.samples == 0
+    assert cut_out.epochs[0].dropped.any is False
+    assert str(cut_out.epochs[0].dropped) == "no dropped samples in 1500"
+
+
+@pytest.mark.parametrize(
+    ("onset", "samples", "expected"),
+    [
+        (69.996, 1, 0),
+        (69.992, 2, 0),
+        (69.996, 2, 1),
+        (75.996, 1, 1),
+        (76.0, 1, 0),
+        (75.992, 3, 2),
+    ],
+    ids=["ends-at-the-edge", "ends-before", "straddles-in", "last-sample", "first-after", "tail"],
+)
+def test_an_annotation_at_an_edge_counts_only_what_is_inside(
+    onset: float, samples: int, expected: int
+) -> None:
+    """The boundary question the requirement rests on. The window is `[17500, 19000)` in samples.
+
+    An annotation that **ends** exactly where the window begins contributes nothing, because the
+    sample it ends on is the window's first and its own range is half-open too. One that begins
+    inside contributes the part that is inside - neither rounded in nor rounded out.
+    """
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((onset, samples)))
+    assert cut_out.epochs[0].dropped.samples == expected
+
+
+def test_a_straddling_annotation_is_counted_and_named_as_one() -> None:
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((69.996, 4)))
+    dropped = cut_out.epochs[0].dropped
+    assert dropped.samples == 3
+    assert dropped.straddling == 1
+    assert "1 straddling an edge" in str(dropped)
+
+
+def test_the_count_is_the_window_s_and_not_the_recording_s() -> None:
+    """The mistake this test exists for: reporting the recording's total on every epoch."""
+    annotations = dropouts_at((20.0, 100), (71.0, 3), (120.0, 200))
+    cut_out = epochs_of(trial(0, 76.0), dropped=annotations)
+    assert cut_out.recording_dropouts.samples == 303
+    assert cut_out.epochs[0].dropped.samples == 3
+    assert cut_out.dropped_samples() == 3
+    assert len(cut_out.recording_dropouts) == 3
+
+
+def test_the_lines_of_the_annotations_counted_are_named() -> None:
+    """A number without the rows it came from is not checkable."""
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((71.0, 3), (73.0, 1)))
+    assert cut_out.epochs[0].dropped.lines == (100, 101)
+
+
+def test_the_reference_counts_its_own_dropped_samples_too() -> None:
+    """`RF-6` says every window emitted, and the reference is one."""
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((30.0, 12)))
+    assert cut_out.reference.dropped.samples == 12
+    assert cut_out.reference.dropped.window_samples == 15_000
+    assert cut_out.epochs[0].dropped.samples == 0
+
+
+def test_a_window_that_is_entirely_dropped_is_still_emitted() -> None:
+    """`CA-6`. The point of the requirement, in its most extreme form: 100% lost, still an epoch."""
+    cut_out = epochs_of(trial(0, 76.0), dropped=dropouts_at((70.0, 1500)))
+    assert len(cut_out) == 1
+    assert cut_out.epochs[0].dropped.samples == 1500
+    assert cut_out.epochs[0].dropped.fraction == 1.0
+    assert cut_out.epochs[0].data.shape == (3, 1500)
+
+
+def test_a_participant_that_looks_unusable_keeps_every_epoch() -> None:
+    """`sub-008`'s shape, built on purpose: many annotations, many samples, nothing rejected.
+
+    The temptation is concrete and was refused once already — `sub-008` is an outlier on two axes
+    at once and `data_quality_overall` says `pass` for all 18. Inheriting somebody else's
+    thresholds is the mistake `PRD-001` declined to make, and `Q-007` is still open.
+    """
+    trials = tuple(trial(index, 76.0 + 8.0 * index) for index in range(12))
+    noisy = dropouts_at(*((70.5 + 8.0 * index, 120) for index in range(12)))
+    cut_out = epochs_of(*trials, dropped=noisy)
+    assert len(cut_out) == 12
+    assert cut_out.epochs_with_dropouts() == 12
+    assert cut_out.worst_dropout() == 120
+    assert cut_out.dropped_samples() == 1440
+    assert all(epoch.data.shape == (3, 1500) for epoch in cut_out.epochs)
+
+
+def test_every_trial_in_the_table_becomes_an_epoch() -> None:
+    """`CA-6` as a tripwire: if anybody ever adds a filter here, the count stops matching."""
+    trials = tuple(trial(index, 76.0 + 8.0 * index) for index in range(5))
+    assert len(epochs_of(*trials)) == len(trials) == 5
+
+
+def test_annotations_from_another_recording_are_refused() -> None:
+    """A count of somebody else's losses is worse than no count."""
+    with pytest.raises(WindowError, match="somebody else's losses"):
+        epochs_of(trial(0, 76.0), dropped=dropouts_at((71.0, 3), source="sub-009_events.tsv"))

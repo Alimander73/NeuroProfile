@@ -27,6 +27,7 @@ from neuroprofile.data.events import (
     BASELINE_MARKER,
     BASELINE_SECONDS,
     DROPOUT_STREAM,
+    DROPPED_SAMPLES_FIELD,
     DS003_DIFFICULTY,
     STREAM_COLUMN,
     BaselineWindow,
@@ -41,6 +42,9 @@ from neuroprofile.data.events import (
     read_events,
     require_difficulty_shape,
     trial_counts,
+)
+from neuroprofile.data.events import (
+    dropouts as read_dropouts,
 )
 
 BANDS = tuple(f"band-{n}" for n in range(1, 8))
@@ -58,6 +62,7 @@ def events_file(
     per_band: int = 2,
     tutorial_per_band: int = 1,
     dropouts: int = 0,
+    dropped_samples: tuple[str, ...] | None = None,
     stream_column: str = STREAM_COLUMN,
     markers: bool = True,
     baseline_marker: str = BASELINE_MARKER,
@@ -72,10 +77,13 @@ def events_file(
         path.write_text((header or "") + (body or ""), encoding="utf-8")
         return path
 
-    lines = [header or HEADER.replace(STREAM_COLUMN, stream_column)]
+    counted = dropped_samples is not None
+    tail = "\tn/a" if counted else ""
+    first = header or HEADER.replace(STREAM_COLUMN, stream_column)
+    lines = [first + ("\t" + DROPPED_SAMPLES_FIELD if counted else "")]
 
     def marker(name: str, onset: float) -> str:
-        return f"{onset}\t0.0\t{name}\tn/a\tn/a\t{TASK_STREAM}"
+        return f"{onset}\t0.0\t{name}\tn/a\tn/a\t{TASK_STREAM}{tail}"
 
     if markers:
         for _ in range(baseline_markers):
@@ -84,17 +92,22 @@ def events_file(
     for band in bands:
         for index in range(per_band):
             tutorial = "true" if index < tutorial_per_band else "false"
-            lines.append(f"{onset}\t0.0\t{cue_form(band)}\tn/a\tn/a\t{TASK_STREAM}")
-            lines.append(f"{onset + 2.0}\t6.0\t{band}\t{band}\t{tutorial}\t{TASK_STREAM}")
+            lines.append(f"{onset}\t0.0\t{cue_form(band)}\tn/a\tn/a\t{TASK_STREAM}{tail}")
+            lines.append(f"{onset + 2.0}\t6.0\t{band}\t{band}\t{tutorial}\t{TASK_STREAM}{tail}")
             onset += 8.5
     if baseline_value:
-        lines.append(f"{onset}\t60.0\tbaseline\tbaseline\tn/a\t{TASK_STREAM}")
+        lines.append(f"{onset}\t60.0\tbaseline\tbaseline\tn/a\t{TASK_STREAM}{tail}")
         onset += 60.0
     if markers:
         lines.append(marker("finished_arithmetic", onset))
         onset += 1.0
-    for _ in range(dropouts):
-        lines.append(f"{onset}\t0.0\tn/a\tn/a\tn/a\t{DROPOUT_STREAM}")
+    written = tuple("1" for _ in range(dropouts)) if dropped_samples is None else dropped_samples
+    for count in written:
+        duration = (
+            0.0 if dropped_samples is None else int(count) / 250.0 if count.isdigit() else 0.0
+        )
+        suffix = f"\t{count}" if counted else ""
+        lines.append(f"{onset}\t{duration}\tdropped_samples\tn/a\tn/a\t{DROPOUT_STREAM}{suffix}")
         onset += 0.1
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -468,13 +481,17 @@ def test_if_the_dropout_hypothesis_is_wrong_the_shape_check_fails_loudly(
     `DROPOUT_STREAM` was not read from the real file when this module was written. If dropouts are
     not marked the way it guesses, they stay trials - and then they are unlabelled rows that are
     neither a cue nor a block marker, so the check names them instead of counting a gap as a trial.
+
+    *Updated 2026-12-13 by story `#62`*: the fixture now writes `trial_type = dropped_samples`, as
+    `DS-003` really does, so the value the check names is that one rather than `n/a`. The hypothesis
+    still fails loudly, which is the whole point of the test.
     """
     path = events_file(tmp_path, per_band=1, dropouts=2, stream_column="annotation_source")
     found = read_events(path)
     assert found.annotations == (), "the hypothesis did not match, as this fixture intends"
     problems = difficulty_problems(found)
     assert mentioning(tuple(problems), "2 row(s) carry no difficulty_range")
-    assert mentioning(tuple(problems), "'n/a' x2")
+    assert mentioning(tuple(problems), "'dropped_samples' x2")
 
 
 # --- what it refuses ----------------------------------------------------------------------
@@ -537,3 +554,58 @@ def test_the_trial_counts_are_reported_without_a_verdict(tmp_path: Path) -> None
     assert counts["band-1"] == 2
     assert counts["band-7"] == 1
     assert require_difficulty_shape(found) == BANDS, "an uneven count is not a shape problem"
+
+
+# --- the dropout annotations, read as counts rather than as rows ---------------------------
+
+
+def test_the_annotations_are_read_as_counts_and_not_as_rows(tmp_path: Path) -> None:
+    """Story `#62`'s first finding: **rows are not samples**. `DS-003` carries 9,032 annotation
+    rows covering 18,543 samples, and earlier counts in this repository reported the first number
+    as if it were the second."""
+    path = events_file(tmp_path, per_band=1, dropped_samples=("1", "3", "12"))
+    found = read_dropouts(read_events(path))
+    assert len(found) == 3
+    assert found.samples == 16
+    assert [dropout.samples for dropout in found.items] == [1, 3, 12]
+    assert found.source.endswith(path.name)
+    assert "3 annotations covering 16 samples" in str(found)
+
+
+def test_an_annotation_declares_its_own_duration_twice_and_they_agree(tmp_path: Path) -> None:
+    """`duration` in seconds and `dropped_samples` as a count say the same thing at 250 Hz: one
+    sample is 4 ms. Measured on all 18 participants on 2026-12-13: every row agrees with itself."""
+    path = events_file(tmp_path, per_band=1, dropped_samples=("1", "3"))
+    found = read_dropouts(read_events(path))
+    assert [dropout.duration_s for dropout in found.items] == [0.004, 0.012]
+    assert all(dropout.declares_its_own_duration(250.0) for dropout in found.items)
+    assert found.disagreeing(250.0) == ()
+    assert found.disagreeing(500.0) == found.items, "at another rate the two no longer agree"
+
+
+def test_an_annotation_whose_size_cannot_be_read_is_not_counted_as_zero(tmp_path: Path) -> None:
+    path = events_file(tmp_path, per_band=1, dropped_samples=("1", "n/a"))
+    with pytest.raises(EventsError, match="is not a count of samples") as raised:
+        read_dropouts(read_events(path))
+    assert mentioning(raised.value.problems, "is not counted as zero")
+
+
+def test_a_table_with_no_count_column_is_refused_rather_than_assumed(tmp_path: Path) -> None:
+    """The fixture's default header has no `dropped_samples` column, as an older table might not."""
+    path = events_file(tmp_path, per_band=1, dropouts=2)
+    with pytest.raises(EventsError, match="how much was lost is not recorded"):
+        read_dropouts(read_events(path))
+
+
+def test_a_table_with_no_dropouts_at_all_counts_zero(tmp_path: Path) -> None:
+    """Zero annotations is a true answer; it is *no* annotations that is not allowed to pass."""
+    found = read_dropouts(read_events(events_file(tmp_path, per_band=1)))
+    assert len(found) == 0
+    assert found.samples == 0
+
+
+def test_an_annotation_names_the_line_it_came_from(tmp_path: Path) -> None:
+    path = events_file(tmp_path, per_band=1, dropped_samples=("5",))
+    found = read_dropouts(read_events(path))
+    assert found.items[0].line > 1, "line 1 is the header"
+    assert str(found.items[0]).endswith(f"(line {found.items[0].line})")

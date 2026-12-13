@@ -52,12 +52,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 from neuroprofile.data.brainvision import Samples
-from neuroprofile.data.events import BaselineWindow
+from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.trials import Trial, TrialTable
 from neuroprofile.signal.filters import FilteredSamples, FilterParameters
 
 __all__ = [
     "TIMESTAMP_DECIMALS",
+    "DroppedSamples",
     "Epoch",
     "Epochs",
     "Provenance",
@@ -230,6 +231,46 @@ class Provenance:
 
 
 @dataclass(frozen=True, slots=True)
+class DroppedSamples:
+    """How much of a window the dataset itself marked as lost. `RF-6`: counted, never acted on.
+
+    `samples` is what fell **inside this window**, not what the recording lost - the distinction the
+    whole requirement rests on. An annotation that begins before the window and ends inside it
+    counts for the part that is inside, and `straddling` says how many did that: a count that
+    silently rounded a boundary annotation in or out would be the quietest way to be wrong here.
+
+    Nothing in this type is a threshold and nothing reads it as one. `Q-007` - what makes a
+    recording unusable - is open, and this layer reporting instead of rejecting is the condition
+    under which the epic may run with it open.
+    """
+
+    samples: int
+    annotations: int
+    straddling: int
+    lines: tuple[int, ...]
+    window_samples: int
+
+    @property
+    def fraction(self) -> float:
+        """What share of the window the dataset marked as lost, between 0.0 and 1.0."""
+        return self.samples / self.window_samples if self.window_samples else 0.0
+
+    @property
+    def any(self) -> bool:
+        return self.samples > 0
+
+    def __str__(self) -> str:
+        if not self.samples:
+            return f"no dropped samples in {self.window_samples}"
+        return (
+            f"{self.samples} of {self.window_samples} samples dropped "
+            f"({100 * self.fraction:.2f}%), from {self.annotations} annotation"
+            f"{'s' if self.annotations != 1 else ''}"
+            f"{f', {self.straddling} straddling an edge' if self.straddling else ''}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Epoch:
     """One labelled window of signal, and everything needed to say what it is."""
 
@@ -240,6 +281,7 @@ class Epoch:
     span: SampleSpan
     data: NDArray[np.float64]
     provenance: Provenance
+    dropped: DroppedSamples
 
     @property
     def n_channels(self) -> int:
@@ -252,7 +294,7 @@ class Epoch:
     def __str__(self) -> str:
         return (
             f"trial {self.trial} of {self.provenance.participant}, band {self.band}, "
-            f"{self.n_channels} x {self.n_samples} at {self.span}"
+            f"{self.n_channels} x {self.n_samples} at {self.span}; {self.dropped}"
         )
 
 
@@ -288,6 +330,7 @@ class Reference:
     span: SampleSpan
     data: NDArray[np.float64]
     provenance: Provenance
+    dropped: DroppedSamples
     truncation: Truncation | None = None
 
     @property
@@ -310,9 +353,20 @@ class Epochs:
     epochs: tuple[Epoch, ...]
     reference: Reference
     provenance: Provenance
+    recording_dropouts: Dropouts
 
     def __len__(self) -> int:
         return len(self.epochs)
+
+    def dropped_samples(self) -> int:
+        """Dropped samples inside the labelled windows - **not** the recording's total."""
+        return sum(epoch.dropped.samples for epoch in self.epochs)
+
+    def epochs_with_dropouts(self) -> int:
+        return sum(1 for epoch in self.epochs if epoch.dropped.any)
+
+    def worst_dropout(self) -> int:
+        return max((epoch.dropped.samples for epoch in self.epochs), default=0)
 
     def bands(self) -> tuple[str, ...]:
         return tuple(sorted({epoch.band for epoch in self.epochs}))
@@ -346,6 +400,7 @@ def epoch_recording(
     participant: str,
     dataset: str,
     dataset_version: str,
+    dropouts: Dropouts,
 ) -> Epochs:
     """Cut every trial's calc window, and the reference beside them. The whole story in one call.
 
@@ -353,8 +408,22 @@ def epoch_recording(
     provenance's filter comes from**. There is no parameter to pass and therefore none to get wrong:
     filtered samples arrive carrying the filter that made them, `RF-7`'s *declared equals applied*
     holds by construction, and raw samples declare themselves unfiltered because they are.
+
+    `dropouts` has no default on purpose. `RF-6` counts what the dataset marked as lost inside every
+    window, and a default of "none" would make the honest-looking way to report zero be to say
+    nothing - so the annotations are required, and they are refused unless they come from the same
+    events table as the trials.
     """
     samples, filter_parameters = _signal_and_filter(signal)
+    if dropouts.source != table.source:
+        raise WindowError(
+            samples.source,
+            [
+                f"the dropout annotations were read from {dropouts.source!r} and the trials "
+                f"from {table.source!r}. RF-6 counts what the dataset marked as lost inside each "
+                "window, and another recording's annotations are a count of somebody else's losses"
+            ],
+        )
     rate = samples.sampling_frequency_hz
     provenance = Provenance(
         participant=participant,
@@ -367,11 +436,24 @@ def epoch_recording(
         channel_units=samples.channel_units,
         filter_parameters=filter_parameters,
     )
-    epochs = tuple(
-        _epoch(trial, samples, provenance) for trial in _ordered(table.trials, samples.source)
+    ordered = _ordered(table.trials, samples.source)
+    epochs = tuple(_epoch(trial, samples, provenance, dropouts) for trial in ordered)
+    if len(epochs) != len(ordered):
+        raise WindowError(
+            samples.source,
+            [
+                f"this layer was handed {len(ordered)} trials and emitted {len(epochs)} epochs. "
+                "CA-6: nothing here drops an epoch, for any reason. A count that does not match is "
+                "a rejection somebody added, and Q-007 is still open"
+            ],
+        )
+    reference = _reference(baseline, samples, provenance, epochs, dropouts)
+    return Epochs(
+        epochs=epochs,
+        reference=reference,
+        provenance=provenance,
+        recording_dropouts=dropouts,
     )
-    reference = _reference(baseline, samples, provenance, epochs)
-    return Epochs(epochs=epochs, reference=reference, provenance=provenance)
 
 
 def _signal_and_filter(
@@ -390,7 +472,38 @@ def _ordered(trials: Sequence[Trial], source: str) -> tuple[Trial, ...]:
     return tuple(sorted(trials, key=lambda trial: (trial.cue_onset_s, trial.index)))
 
 
-def _epoch(trial: Trial, samples: Samples, provenance: Provenance) -> Epoch:
+def _dropped_in(span: SampleSpan, dropouts: Dropouts) -> DroppedSamples:
+    """`RF-6`, in samples: what of this window the dataset marked as lost.
+
+    An annotation occupies the samples its own seconds cover, under the same half-open rule as every
+    other window here, and what counts is the **intersection** with this one. So an annotation that
+    ends exactly where the window begins contributes nothing, and one that begins inside contributes
+    the part that is inside - neither rounded in nor rounded out.
+    """
+    rate = span.sampling_frequency_hz
+    inside = 0
+    touching: list[int] = []
+    straddling = 0
+    for dropout in dropouts.items:
+        start = first_index_at_or_after(dropout.onset_s, rate)
+        stop = first_index_at_or_after(dropout.end_s, rate)
+        overlap = min(stop, span.stop) - max(start, span.start)
+        if overlap <= 0:
+            continue
+        inside += overlap
+        touching.append(dropout.line)
+        if overlap < stop - start:
+            straddling += 1
+    return DroppedSamples(
+        samples=inside,
+        annotations=len(touching),
+        straddling=straddling,
+        lines=tuple(sorted(touching)),
+        window_samples=span.n_samples,
+    )
+
+
+def _epoch(trial: Trial, samples: Samples, provenance: Provenance, dropouts: Dropouts) -> Epoch:
     span = span_of(
         trial.calc_start_s,
         trial.calc_end_s,
@@ -407,6 +520,7 @@ def _epoch(trial: Trial, samples: Samples, provenance: Provenance) -> Epoch:
         span=span,
         data=cut(samples.data, span),
         provenance=provenance,
+        dropped=_dropped_in(span, dropouts),
     )
 
 
@@ -415,6 +529,7 @@ def _reference(
     samples: Samples,
     provenance: Provenance,
     epochs: Sequence[Epoch],
+    dropouts: Dropouts,
 ) -> Reference:
     span = span_of(
         baseline.start_s,
@@ -430,6 +545,7 @@ def _reference(
         span=kept,
         data=cut(samples.data, kept),
         provenance=provenance,
+        dropped=_dropped_in(kept, dropouts),
         truncation=truncation,
     )
 
