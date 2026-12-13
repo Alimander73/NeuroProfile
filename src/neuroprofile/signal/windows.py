@@ -45,7 +45,7 @@ resampling, no filtering. The rate is reported, never changed.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -54,6 +54,7 @@ from numpy.typing import NDArray
 from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow
 from neuroprofile.data.trials import Trial, TrialTable
+from neuroprofile.signal.filters import FilteredSamples, FilterParameters
 
 __all__ = [
     "TIMESTAMP_DECIMALS",
@@ -192,9 +193,13 @@ class Provenance:
     no file, so it cannot look the version up; an epoch without it is not reportable, and that is
     why the field has no default.
 
-    `filter_parameters` is `None` here and `None` means **unfiltered** - not "unknown". Story `#61`
-    applies `RF-7`'s declared parameters and fills it in; until then an epoch that says `None` is
-    making a true statement about itself.
+    `filter_parameters` is `None` when nothing was applied, and `None` means **unfiltered** - not
+    "unknown". It is not an argument any caller passes: `epoch_recording` reads it off the signal it
+    was handed, so an epoch cannot declare a filter it did not get or omit one it did. *Parameters
+    that travel but do not match are worse than none.*
+
+    `channel_units` is one unit per channel, in `channel_names`' order. It was a single string until
+    2026-12-13, when `DS-003` turned out to declare five channels with no unit at all.
     """
 
     participant: str
@@ -204,19 +209,23 @@ class Provenance:
     trials_source: str
     sampling_frequency_hz: float
     channel_names: tuple[str, ...]
-    units: str
-    filter_parameters: Mapping[str, str] | None = None
+    channel_units: tuple[str, ...]
+    filter_parameters: FilterParameters | None = None
 
     @property
     def is_filtered(self) -> bool:
         return self.filter_parameters is not None
 
     def __str__(self) -> str:
-        filtering = "unfiltered" if self.filter_parameters is None else "filtered"
+        filtering = (
+            "unfiltered"
+            if self.filter_parameters is None
+            else f"filtered: {self.filter_parameters}"
+        )
         return (
             f"{self.participant} of {self.dataset} {self.dataset_version}, "
             f"{len(self.channel_names)} channels at {self.sampling_frequency_hz:g} Hz "
-            f"in {self.units}, {filtering}"
+            f"in {', '.join(dict.fromkeys(self.channel_units))}, {filtering}"
         )
 
 
@@ -330,16 +339,22 @@ def cut(data: NDArray[np.float64], span: SampleSpan) -> NDArray[np.float64]:
 
 
 def epoch_recording(
-    samples: Samples,
+    signal: Samples | FilteredSamples,
     table: TrialTable,
     baseline: BaselineWindow,
     *,
     participant: str,
     dataset: str,
     dataset_version: str,
-    filter_parameters: Mapping[str, str] | None = None,
 ) -> Epochs:
-    """Cut every trial's calc window, and the reference beside them. The whole story in one call."""
+    """Cut every trial's calc window, and the reference beside them. The whole story in one call.
+
+    `signal` is either what the reader produced or what the filter produced, and **that is where the
+    provenance's filter comes from**. There is no parameter to pass and therefore none to get wrong:
+    filtered samples arrive carrying the filter that made them, `RF-7`'s *declared equals applied*
+    holds by construction, and raw samples declare themselves unfiltered because they are.
+    """
+    samples, filter_parameters = _signal_and_filter(signal)
     rate = samples.sampling_frequency_hz
     provenance = Provenance(
         participant=participant,
@@ -349,7 +364,7 @@ def epoch_recording(
         trials_source=table.source,
         sampling_frequency_hz=rate,
         channel_names=samples.channel_names,
-        units=samples.units,
+        channel_units=samples.channel_units,
         filter_parameters=filter_parameters,
     )
     epochs = tuple(
@@ -357,6 +372,15 @@ def epoch_recording(
     )
     reference = _reference(baseline, samples, provenance, epochs)
     return Epochs(epochs=epochs, reference=reference, provenance=provenance)
+
+
+def _signal_and_filter(
+    signal: Samples | FilteredSamples,
+) -> tuple[Samples, FilterParameters | None]:
+    """Unwrap what was handed in, and take the filter from the signal rather than from a caller."""
+    if isinstance(signal, FilteredSamples):
+        return signal.samples, signal.parameters
+    return signal, None
 
 
 def _ordered(trials: Sequence[Trial], source: str) -> tuple[Trial, ...]:

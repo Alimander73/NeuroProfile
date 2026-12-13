@@ -104,8 +104,26 @@ Written so that nobody builds it by inference:
 
   Two consequences `Q-013` measured, which this layer records and does not act on: on a 2-40 Hz
   signal `delta` and `highbeta` are in part a measure of the filter, and residual 50 Hz mains is
-  attenuated by only 6.83 dB rather than excluded. **Which bands may be computed on this signal is
-  `Q-014`** and belongs to the feature-extraction PRD; this layer computes none.
+  attenuated rather than excluded. **Which bands may be computed on this signal is `Q-014`** and
+  belongs to the feature-extraction PRD; this layer computes none.
+
+  *Amended 2026-12-13 by story `#61`, which applied the filter and measured it.* Two things the
+  four values above do not say, and both change what the filter is:
+
+  - **The phase.** `ADR-0006` read the referent's `stage2_preprocess.py`: MNE's `method="iir"` is
+    **zero-phase**, forward and backward, which squares the magnitude response. The same four
+    values applied once or twice are two different filters — at either edge of the band, one pass
+    leaves 50.00 % of the power and two leave 25.00 % — so the phase is part of the declaration and
+    travels with the output. **Measured, not computed**: at 50 Hz, 14.25 % survives one pass and
+    **2.03 %** the two that are applied, which supersedes the 20.8 % `Q-013` recorded from the
+    arithmetic of a lone third-order stage.
+  - **Which channels.** The owner decided on 2026-12-13, option A: the filter is applied to the
+    channels `channels.tsv` declares as **EEG** and to no others. `DS-003` declares 19 EEG channels
+    and five that are not — one ECG and four MISC, with no unit at all, one of them a constant and
+    two at a rail for most of the recording — and a band-pass over a constant returns zeros that
+    look exactly like clean signal. The output says which rows it left behind. Measured the same
+    day: **the ECG channel is `D1` in seven participants and `D3` in eleven**, so the selection is
+    read from the dataset's own declaration and never from a channel's name or position.
 - **RF-8 — It refuses, with the reason, rather than guessing:** a missing block marker; a cue with
   no paired outcome; a window that would begin before the recording starts; and the **duplicate
   `started_arithmetic`** that `sub-006` and `sub-008` carry, which has to be handled explicitly
@@ -267,6 +285,7 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Story `#61` implemented: the filter travels with what it filtered | `signal/filters.py` declares what a filter is and `signal/filtering.py` applies it, the second and last of `ADR-0006`'s call sites. 29 tests on synthetic sinusoids, so attenuation is computed from input and output rather than eyeballed. The parameters are not an argument any caller passes: filtered samples carry the filter that made them and `epoch_recording` reads it off the signal, so `RF-7`'s *declared equals applied* holds **by construction**. The response was measured rather than computed, which corrected two figures `Q-013` had recorded from the arithmetic of a lone third-order stage: at 50 Hz **14.25 %** of power survives one pass and **2.03 %** the zero-phase application, not 20.8 % and 4.3 %. The owner chose option A for channels: 19 EEG filtered, the other five named and left. Found while measuring: **the ECG channel is `D1` in seven participants and `D3` in eleven**, and `Samples` claimed `V` for five channels that declare no unit — a defect in `#58` fixed here, so a unit is now carried per channel |
 | 2026-12-13 | Story `#60` implemented: windows are cut, and say which samples they were | `src/neuroprofile/signal/` exists. Requirements `RF-5`, `RF-8` in its remaining part, `RF-9`, `RF-10` and `RNF-6`, with criteria `CA-4` and `CA-10`. 26 tests on a recording whose every sample carries its own index, so a window off by one comes out as the wrong number. **The convention is the exact half-open rule** — `ceil(a·rate)` to `ceil(b·rate)` — chosen because it is the one under which `RF-10` is decidable and the one `Q-015` was measured in, not because it changes the count: six seconds is a whole number of sample periods, so **all 1,260 real windows are 1,500 samples** either way. `Reference` carries **no band, no label and no class field at all**, which keeps `Q-011`'s decision by making the alternative unrepresentable. On the real copy: 1,260 epochs of 1,500 samples, references of 15,000 except `sub-003`'s 14,999, truncation declared, and no sample shared with any labelled window. One refusal added that `RF-10` implied and nobody had written: a labelled window strictly **inside** a reference is refused rather than patched, because a window with a hole in the middle is not a window |
 | 2026-12-13 | Story `#58` implemented: the samples can be read | `src/neuroprofile/data/brainvision.py` and 25 tests. Requirement `RF-1`, `RNF-2` to `RNF-4`, criterion `CA-7`, and `PRD-001`'s `CA-5` under pressure for the first time. A `Recording` in, a frozen `Samples` out: a `numpy` array of `(channels, samples)` **in volts**, with the names, the rate and the unit beside it. `ADR-0006`'s boundary is now a **test** — only `MNE_ALLOWED` may import MNE — seen to fail against a real `signal/` module that imported `mne` and took a `Path`. The header's claims are checked rather than believed: the declared variant, the channel count **against the binary's exact size**, the rate against the sidecar, the names against `channels.tsv`, and a `DataFile` that points anywhere but beside the header. MNE reads a header declaring four channels over a binary holding three **without complaining**, which is why the size check exists. MNE is **BSD-3-Clause**, verified from the installed `LICENSE.txt`; the environment goes from 10 to 39 packages, `pooch` and `mne.datasets` join the network check's banned list, and `macos-latest` returns to the pull-request matrix with `ADR-0001` amended rather than left stale |
 | 2026-12-13 | `Q-015` closed: **`RF-10`** and **`CA-10`** added, `RF-5` amended | The owner took option **E** the day the walk opened the question: a reference window and a labelled window **share no sample**, the baseline is truncated in **samples** where they meet, and the truncation is declared. Stated in samples because that is where it is decidable — two participants overlap in seconds, **one** in samples, by **one sample of 15,000**. Rejected: **A**, the same rule in seconds, which would shorten `sub-008`'s reference to remove nothing; **B**, dropping the first trial of the two participants, which would spend `CA-3`'s *70 / 7 / 63 identical in all 18* on five milliseconds of timer jitter; **D**, report and change nothing, which leaves the guarantee resting on whoever reads the report. **C** was dissolved by measurement rather than rejected. Requirements and criteria are never renumbered, so `RF-10` and `CA-10` are new numbers and nothing above moves |

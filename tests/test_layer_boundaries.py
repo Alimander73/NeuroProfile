@@ -85,10 +85,14 @@ FILESYSTEM_METHODS = frozenset(
         "symlink_to",
     }
 )
-# ADR-0006: MNE may be called from exactly two places. Story #58 adds the reader, story #61 adds
-# the filter, and nothing else ever should - the point of the ADR is that MNE is a tool at two call
-# sites and not this project's architecture. The samples leave it as a numpy array.
-MNE_ALLOWED: frozenset[str] = frozenset({"neuroprofile/data/brainvision.py"})
+# ADR-0006: MNE may be called from exactly two places. Story #58 added the reader and story #61
+# added the filter - both are here now, the list is complete, and nothing else ever joins it. The
+# point of the ADR is that MNE is a tool at two call sites and not this project's architecture: the
+# reader returns a numpy array and the filter takes one and gives one back, so no MNE object is
+# ever created inside this package.
+MNE_ALLOWED: frozenset[str] = frozenset(
+    {"neuroprofile/data/brainvision.py", "neuroprofile/signal/filtering.py"}
+)
 MNE_MODULES = frozenset({"mne"})
 
 NETWORK_MODULES = frozenset(

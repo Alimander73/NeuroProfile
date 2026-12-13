@@ -428,6 +428,22 @@ asymmetry this question asks about is still unmeasured: the eleven have not been
 difficulty band, and they should be before any threshold is adopted. `PRD-002` still rejects
 nothing by design (`RF-6`, `CA-6`), so nothing shipped depends on this either.
 
+**A second measurement, 2026-12-13, story `#61`.** Now that the filter exists, the amplitude of
+what this question would be judging can be stated: filtering all 18 participants' 19 EEG channels
+at `RF-7`'s 2-40 Hz zero-phase and taking the RMS per channel over the whole recording gives
+
+| Measured | Result |
+| --- | --- |
+| RMS per channel, over 18 x 19 channels | **14.3 to 345.1 µV** |
+| Participants whose worst channel is above 100 µV | **four**: `sub-004` 115.9, `sub-005` 219.0, `sub-010` **345.1**, `sub-016` 103.6 |
+| Participants whose channels all sit below 100 µV | **fourteen**, most of them in the tens |
+
+Ordinary filtered EEG is tens of µV, so `sub-005` and `sub-010` are carrying something an amplitude
+criterion would catch and a dropped-sample count would not. That is **two different questions wearing
+one name**, and this question currently asks only the second. Nothing is rejected on either count
+today, and no threshold is proposed here: the figure is recorded so that whoever closes this knows
+there are two axes to close it on.
+
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
 **Status:** open · **opened 2026-12-10** by [`DS-004`](datasets/DS-004-cog-bci.md) · blocks any
@@ -959,6 +975,34 @@ verified in their code**.
 signal, **`delta` and `highbeta` are in part a measure of the filter**, and a result on either is
 not evidence about the brain. Near the upper edge, residual 50 Hz is a live confound.
 
+> ***Measured 2026-12-13, story `#61`. The decision stands; two of its numbers were a different
+> filter's.*** Everything above was arithmetic on the published parameters, and said so. Story
+> `#61` applied the filter and measured what it does — a 120 s sinusoid at 250 Hz, RMS over the
+> middle 80 s so no edge is in the window, `mne.filter.filter_data` with
+> `iir_params={"order": 3, "ftype": "butter", "output": "sos"}`:
+>
+> | Frequency | Zero-phase (power) | Single pass (power) | Recorded above, single pass |
+> | --- | --- | --- | --- |
+> | 1 Hz | **0.02 %** | **1.25 %** | 1.5 % |
+> | 2 Hz, the edge | 25.00 % | 50.00 % | — |
+> | 4 Hz | 98.79 % | 99.39 % | 98.5 % |
+> | 10 Hz | 100.00 % | 100.00 % | 100.0 % |
+> | 20 Hz | 99.33 % | 99.67 % | — |
+> | 40 Hz, the edge | 25.00 % | 50.00 % | 50.0 % |
+> | **50 Hz, mains** | **2.03 %** | **14.25 %** | 20.8 % |
+>
+> **At the edges the arithmetic was exact and at the skirts it was not**, and the reason is one
+> filter versus two. A Butterworth sits at half power at its cutoff whatever its order, so 40 Hz was
+> always going to be 50.0 % single pass — but the formula above is a *lone* third-order stage, and
+> what MNE designs for two edges at once has **steeper skirts**. Away from the cutoffs the real
+> filter attenuates **more**: 14.25 % of mains survives a single pass and **2.03 % the zero-phase
+> application this project uses**, not the 20.8 % and 4.3 % recorded in the correction below.
+>
+> Mains is therefore a **smaller** confound than this question recorded, and `delta` a slightly
+> larger measure of the filter. Neither changes the decision, and the sentence above stands: a
+> result on `delta` or `highbeta` is not evidence about the brain. The numbers are now measurements
+> with a command behind them instead of arithmetic about a filter nobody had run.
+
 **What this decision does not settle.** Which bands may legitimately be computed on a 2–40 Hz
 signal is **`Q-014`**, opened by this closure and belonging to the feature-extraction PRD, not to
 `PRD-002` — which extracts no features. Option **B** survives as a **sensitivity experiment**
@@ -996,7 +1040,10 @@ is 125 Hz and the low-pass is not a resampling constraint. Two consequences matt
 
   > *Corrected 2026-12-11, the same day it was written, before the decision was taken.* **It does
   > not exclude it.** An order-3 Butterworth at 40 Hz gives **−6.83 dB at 50 Hz — 20.8% of the
-  > power survives** a single pass, and −13.65 dB with 4.3% if applied zero-phase. That is
+  > power survives** a single pass, and −13.65 dB with 4.3% if applied zero-phase. *(Superseded
+  > 2026-12-13 by the measurement above: what MNE builds for two edges at once is steeper, and
+  > 50 Hz comes out at −8.46 dB with 14.25% single pass and −16.92 dB with 2.03% zero-phase.)*
+  > That is
   > attenuation, not rejection, and the word "excludes" overstated it. The sentence is left
   > standing because the rest of it is true: mains is 50 Hz and there is no notch filter. The
   > consequence is recorded in the decision above as a live confound near the upper edge, not
@@ -1025,8 +1072,17 @@ which does not exist yet · **does not block `PRD-002`**, which extracts no feat
 
 `Q-013` adopted the referent's filter, 2-40 Hz. The referent then computes band power over
 `delta: (1.0, 4.0)` and `highbeta: (30.0, 40.0)`, both of which straddle that filter's own rolloff:
-at 1 Hz **1.5%** of the power survives a single pass, and `highbeta`'s upper edge sits exactly on
+at 1 Hz **1.25%** of the power survives a single pass, and `highbeta`'s upper edge sits exactly on
 the -3 dB point. The figures and the formula are in `Q-013`.
+
+*Updated 2026-12-13 by story `#61`, which measured the filter instead of computing it.* The numbers
+this question needs are now measurements: at 1 Hz **1.25 %** of power survives one pass and
+**0.02 %** the two that `RF-7` actually applies; at 40 Hz, `highbeta`'s upper edge, **50.00 %** and
+**25.00 %**. So under the zero-phase application the project uses, `delta` is **more** filter and
+less signal than this question was opened believing, and `highbeta` ends on a **-6 dB** point rather
+than a -3 dB one. The three clean bands are unaffected. Nothing here is decided by that: it sharpens
+option **C**'s caveat and option **B**'s cut, and the decision is still the owner's when a PRD first
+needs a feature.
 
 So a question that does not arise until something here computes a feature, and must be answered
 before it does:
