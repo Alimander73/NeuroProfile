@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from neuroprofile.data.brainvision import NOT_DECLARED, VOLTS, Samples
-from neuroprofile.data.events import BaselineWindow
+from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.recordings import Channel
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
 from neuroprofile.signal.filtering import FilterError, filter_samples
@@ -376,6 +376,7 @@ def _cut(signal: Samples | FilteredSamples) -> Epochs:
         participant="sub-001",
         dataset="DS-003",
         dataset_version="v1.1.0",
+        dropouts=Dropouts(source="sub-001_task-arithmetic_events.tsv", items=()),
     )
 
 

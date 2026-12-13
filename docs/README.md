@@ -139,6 +139,17 @@ shares **one** sample and `sub-008` shares **none**, so a rule in seconds would 
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
 applies it. **Nine of fifteen questions are closed.**
 
+*And `#62` counted what the dataset lost, without throwing anything away.*
+Every window — epoch and reference alike — now says how many samples `DS-003` itself marked as
+dropped inside it, counted as the **intersection** of each annotation with the window. The finding
+that came with it: **rows are not samples.** The 9,032 figure this repository had been carrying is
+the number of annotation **rows**; they cover **18,543 samples**, and `Q-007`'s denominator was
+corrected along with the two figures that moved. Measured: **8,137** dropped samples inside the
+1,260 calc windows, 92.3 % of trials touched, worst **113** of 1,500, and **1,207** inside the 18
+reference windows that `Q-012` normalises against. **Nothing is rejected** — a window that is
+entirely dropped samples is still emitted, and a tripwire refuses to hand back fewer epochs than
+the table has trials, naming `Q-007` as the reason it must not.
+
 *And `#61` closed the day: the filter now travels with what it filtered.*
 `signal/filters.py` declares what a filter is and `signal/filtering.py` applies it, the second and
 last of `ADR-0006`'s two call sites. `RF-7`'s *declared equals applied* holds **by construction**:

@@ -70,18 +70,18 @@ enforcement: the canon, the vision, the process, ADR-0001 to ADR-0004, and the s
 all of it.
 
 The factory has its guard, its budget declaration and its ledger (`factory/`, `.claude/hooks/`,
-`ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12: an agent is created when
-its first real task arrives. `src/neuroprofile/data/` now exists: the manifest loader (`#27`) and
-verification (`#28`, `python -m neuroprofile.data.checksums`), a strict BIDS table reader and the
-participant set that honours `analysis_included` (`#29`), and sessions, channels and recordings
-read from the BIDS layout (`#30`), and the events table with the label carrying what it may not
-claim (`#31`, seven bands and a baseline, never eight), and the registry derived from
-`data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
+`ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12.
+`src/neuroprofile/data/` now exists: the manifest loader and
+verification (`#27`-`#28`, `python -m neuroprofile.data.checksums`), the BIDS table reader and the
+participant set that honours `analysis_included` (`#29`), sessions, channels and recordings (`#30`),
+the events table with the label carrying what it may not claim (`#31`, seven bands and a baseline,
+never eight), the registry that separates "not present" from "not verified" (`#32`), the acquisition
 command, the only one that may reach the network (`#33`), and the real table accepted without
 becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** `PRD-002` is
-`in-progress`: the trial table (`#59`, `Q-009`'s anchoring now a test), the sample reader (`#58`),
-the windows (`#60`) and the filter (`#61`), so **`signal/` exists** and the real copy gives 1,260 epochs of 1,500
-samples. Still absent: models, web.
+`in-progress`: the trial table (`#59`), the sample reader (`#58`), the windows (`#60`), the filter
+(`#61`) and the dropout count (`#62`), so **`signal/` exists** and the real copy gives 1,260 epochs
+of 1,500 samples. **Rows are not samples**: 9,032 annotations cover
+18,543, 8,137 inside the windows; nothing is rejected. Still absent: models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
 (`DS-003` first and alone; original COG-BCI second, its `DS-004` written 2026-12-10; `DS-001` third
@@ -115,7 +115,7 @@ the architecture, and a test keeps its objects out of `signal/`. The filter deci
 reader: the referent applies `RF-7`'s values **zero-phase**, which squares the response.
 `#61` applies it to the **19 EEG channels** only.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **twelve**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **thirteen**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement
 since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 

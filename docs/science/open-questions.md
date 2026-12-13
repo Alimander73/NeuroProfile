@@ -417,9 +417,20 @@ trials:
 | Measured | Result |
 | --- | --- |
 | Trials with at least one dropped sample in the calc window | **1,163 of 1,260 — 92.3%** |
-| Dropped samples inside calc windows, in total | **8,209** of the 9,032 annotated |
-| Worst single trial, per participant | between **12** and **125** samples; a window is **1,500** samples (6 s at 250 Hz) |
+| Dropped samples inside calc windows, in total | **8,137** of the **18,543** in the recordings |
+| Worst single trial, per participant | between **12** and **113** samples; a window is **1,500** samples (6 s at 250 Hz) |
 | Trials over the referent's `max_dropped_samples_eeg: 35.0` | **11 of 1,260**, in five participants: `sub-008` 1, `sub-011` 1, `sub-012` 1, `sub-013` 5, `sub-020` 3 |
+| Dropped samples inside the 18 **reference** windows | **1,207** — the baseline `Q-012` normalises against is missing samples too |
+
+> ***Corrected 2026-12-13 by story `#62`, which counted this properly.*** Two of the figures above
+> were rewritten and the conclusion is unchanged. First, **rows are not samples**: the denominator
+> said *"of the 9,032 annotated"*, and 9,032 is the number of annotation **rows**, which cover
+> **18,543 samples** — from 159 rows and 236 samples in `sub-001` to 1,082 rows and 2,897 samples in
+> `sub-008`. Second, the count is now the **intersection** of each annotation with the window rather
+> than the whole annotation whenever its onset fell inside, which moves 8,209 to 8,137 and the worst
+> trial from 125 to 113. **The eleven are the same eleven**, in the same five participants, so what
+> this question would cost is unchanged. The reference-window row is new, and it belongs to whoever
+> closes `Q-012`'s normalisation as much as to this question.
 
 So the choice this question faces is cheaper than the 92.3% suggests: **dropouts are nearly
 universal and nearly always trivial** — 35 samples is 2.3% of a window and 125 is 8.3% — and

@@ -76,6 +76,7 @@ __all__ = [
     "BASELINE_SECONDS",
     "BLOCK_MARKERS",
     "DIFFICULTY_FIELD",
+    "DROPPED_SAMPLES_FIELD",
     "DROPOUT_STREAM",
     "DS003_DIFFICULTY",
     "MAY_NOT_CLAIM",
@@ -84,6 +85,8 @@ __all__ = [
     "TUTORIAL_FIELD",
     "BaselineWindow",
     "DifficultyShape",
+    "Dropout",
+    "Dropouts",
     "Event",
     "Events",
     "EventsError",
@@ -93,6 +96,7 @@ __all__ = [
     "block_counts",
     "cue_form",
     "difficulty_problems",
+    "dropouts",
     "read_events",
     "require_difficulty_shape",
 ]
@@ -138,6 +142,9 @@ Read from `task-arithmetic_events.json`, the dataset's own column dictionary, wh
 `trial_type` levels: seven bands, seven cue spellings, `dropped_samples`, and these four. Only
 `started_tutorial_artihmetic` carries the typo.
 """
+
+DROPPED_SAMPLES_FIELD = "dropped_samples"
+"""How many samples one dropout annotation says were lost. A column, and `DS-003`'s own count."""
 
 STREAM_COLUMN = "marker_stream"
 DROPOUT_STREAM = "UoHDataOffsetStream"
@@ -340,6 +347,102 @@ class BaselineWindow:
 
     def __str__(self) -> str:
         return f"[{self.start_s:.6f}, {self.end_s:.6f}) s from {self.marker!r}"
+
+
+@dataclass(frozen=True, slots=True)
+class Dropout:
+    """One acquisition dropout, as `DS-003` annotates it: when it happened and how much was lost.
+
+    The dataset declares the same fact twice - `duration` in seconds and `dropped_samples` as a
+    count - and this keeps both, because a fact declared twice is a fact that can be checked. At
+    250 Hz one sample is 4 ms, so a three-sample dropout is a 0.012 s row; measured on all 18
+    participants on 2026-12-13, **every one of the 9,032 rows agrees with itself**.
+    """
+
+    onset_s: float
+    duration_s: float
+    samples: int
+    line: int
+
+    @property
+    def end_s(self) -> float:
+        return self.onset_s + self.duration_s
+
+    def declares_its_own_duration(self, rate_hz: float) -> bool:
+        """Whether the seconds and the count say the same thing at this sampling rate."""
+        return abs(self.duration_s - self.samples / rate_hz) < 1e-9
+
+    def __str__(self) -> str:
+        return f"{self.samples} samples at {self.onset_s:.6f} s (line {self.line})"
+
+
+@dataclass(frozen=True, slots=True)
+class Dropouts:
+    """Every dropout of one recording, carrying the table they were read from.
+
+    `source` is not decoration. A consumer that counts dropped samples inside a window has to be
+    handed the annotations of **the same recording** as the windows, and this is what lets it check
+    rather than trust: `signal/windows.py` refuses annotations whose source is not the trial
+    table's. Without it, the honest-looking way to report zero dropped samples is to pass none.
+    """
+
+    source: str
+    items: tuple[Dropout, ...]
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    @property
+    def samples(self) -> int:
+        """Every dropped sample in the recording, which is **not** what any window may report."""
+        return sum(dropout.samples for dropout in self.items)
+
+    def disagreeing(self, rate_hz: float) -> tuple[Dropout, ...]:
+        return tuple(
+            dropout for dropout in self.items if not dropout.declares_its_own_duration(rate_hz)
+        )
+
+    def __str__(self) -> str:
+        return f"{len(self.items)} annotations covering {self.samples} samples in {self.source}"
+
+
+def dropouts(events: Events) -> Dropouts:
+    """The dropout annotations `read_events` kept, read as counts rather than as rows.
+
+    **Rows are not samples.** `DS-003` carries **9,032 annotation rows covering 18,543 samples**
+    across the 18 participants, from 159 rows (236 samples) in `sub-001` to 1,082 rows (2,897
+    samples) in `sub-008` - measured 2026-12-13, when story `#62` found that earlier counts in this
+    repository had reported the row count as if it were the sample count. Nothing is rejected here
+    and nothing is rejected downstream: `RF-6`, and `Q-007` is open.
+    """
+    problems: list[str] = []
+    parsed: list[Dropout] = []
+    for row in events.annotations:
+        if DROPPED_SAMPLES_FIELD not in row.fields:
+            problems.append(
+                f"line {row.number} is a dropout annotation and the table has no "
+                f"{DROPPED_SAMPLES_FIELD!r} column, so how much was lost is not recorded; it has "
+                f"{list(events.columns)}"
+            )
+            continue
+        written = row.fields[DROPPED_SAMPLES_FIELD]
+        if written is None or not written.strip().isdigit():
+            problems.append(
+                f"line {row.number} declares {DROPPED_SAMPLES_FIELD}={written!r}, which is not a "
+                "count of samples. A dropout whose size cannot be read is not counted as zero"
+            )
+            continue
+        parsed.append(
+            Dropout(
+                onset_s=row.onset_s,
+                duration_s=row.duration_s,
+                samples=int(written.strip()),
+                line=row.number,
+            )
+        )
+    if problems:
+        raise EventsError(events.source, problems)
+    return Dropouts(source=events.source, items=tuple(parsed))
 
 
 def cue_form(band: str) -> str:
