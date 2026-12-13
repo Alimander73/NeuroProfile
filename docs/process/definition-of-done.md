@@ -5,13 +5,16 @@ its own, which is deliberate.
 
 ## Always
 
-- [ ] Every `CA` cited in the issue has at least one automated test that **fails if the criterion
-      is broken**. A test that has never been seen to fail is a line that executes, not a check.
+- [ ] Every `CA` cited in the issue — or, for factory work, every `ADR` point it cites, since that
+      work carries no `CA` (`workflow.md`) — has at least one automated test that **fails if the
+      criterion is broken**. A test that has never been seen to fail is a line that executes, not a
+      check.
 - [ ] CI is green on every platform in the matrix (lint, tests).
 - [ ] The affected documentation is updated in the same pull request: PRD, ADR, glossary,
       architecture overview.
 - [ ] A logbook entry exists in the same commit, in `docs/logbook/YYYY-MM/`.
-- [ ] The pull request references the issue and lists the `RF` and `CA` it covers.
+- [ ] The pull request references the issue and lists the `RF` and `CA` it covers, or the `ADR`
+      points for factory work.
 - [ ] No secret, credential or personal datum was added, and nothing was written to `data/raw/`
       from a test.
 - [ ] If it fixes a defect introduced by a merged pull request, the title starts with `fix` and

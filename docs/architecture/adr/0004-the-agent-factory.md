@@ -146,6 +146,57 @@
   *Still not decided, and not by this note either:* when the orchestrator is written, what it is
   written in, and how it is scheduled on two platforms. The trigger in the amendment above is
   unchanged, and so are its two unmet prerequisites. Nothing in the Decision changes.
+- **Amended 2026-12-13, answering the three the note above left open, and revising the `when` it
+  fixed.** The reference's four orchestrator files were read on 2026-12-13 — the first of the two
+  prerequisites, discharged for the architecture and for the control core, **not** for `merge.ts`
+  and `trust.ts` in detail, which this note's point 4 removes from scope. What was read, with the
+  figures that decide the rest: the reference's `factory/` is **24 files and ~320 KB of
+  TypeScript**; `orchestrator.ts` is one import from standalone and uses it in one line, while
+  `run.ts`, `merge.ts` and `trust.ts` are mutually coupled; and the orchestrator is a **wrapper
+  around the Claude Code CLI in headless mode** (`claude -p <task> --agent … --max-budget-usd …
+  --setting-sources project --strict-mcp-config`).
+
+  1. **In what: Python, with uv.** Forced by `ADR-0002`, where Node is only for `web/`. The
+     reference's TypeScript is therefore **reimplemented, not ported**, and that is itself an
+     argument for the smallest version that runs.
+  2. **How it is scheduled on two platforms: it is not.** `ADR-0005` declares a single launching
+     machine, so one scheduler is needed and not two. This answers the third open question by
+     removing it.
+  3. **When: once `PRD-002`'s stories are cut** — not after the first end-to-end result, which is
+     what the 2026-12-11 note fixed. **This revises that note's point 2, and the reason it is
+     revised is inside the same note.** Its justification was that "there is nothing to put through
+     it", and its point 3 then chose as first agent the `QA & Validation Engineer`, whose work —
+     checking the definition of done on pull requests — **depends on no part of the product and is
+     available today**. The two decisions were taken together and pull against each other by
+     exactly that much. What the factory buys here is not throughput: `guard_paths.py` is proven in
+     tests and **has never been exercised in a real run**, because nothing sets `FACTORY_AGENT`, and
+     the eight `bootstrap` numbers of `budgets.yaml` cannot be raised with ledger evidence while the
+     ledger is empty. `ops/runs/` stays empty until the orchestrator exists; that is the cost being
+     paid, not a side effect.
+  4. **What it is: seven steps, and the five subsystems that are left out.** The orchestrator
+     checks the gates of `budgets.yaml`, opens a worktree, launches the agent with its limits,
+     keeps the trace, closes the worktree, opens the pull request if the run succeeded and
+     `auto_pr` is on, and appends one ledger row. Left out, each for its own reason: **auto-merge**
+     (`auto_merge: false` makes it moot at rung 0), **the trust ladder** (see point 6),
+     **the queue** (there is no backlog of agent tasks), **automated evals** (the reference's are
+     108 KB of the 320) and **telemetry** (no decision exists on it here). An agent definition and
+     a `budgets.yaml` entry are part of the work, not a sequel to it.
+  5. **Five details of the reference are copied verbatim**, because each is operational scar tissue
+     and none is inferable: `FACTORY_AGENT` in the child's environment, which is **what wakes this
+     repository's guard**; a shell that is not the person's, because their `.zshrc` aliases broke
+     runs; one retry when authentication fails, because an interactive session rotates the token;
+     the worktree cut from `origin/main` and not `HEAD`; and the state branch merged with a merge
+     commit, never squashed.
+  6. **The trust ladder is deferred with a written trigger: the fifth merged agent pull request**,
+     which is the first moment `STREAK = 5` could report anything other than rung 0. Three of its
+     four `unclean` causes are unmeasurable here today, and the reference's own ladder grants
+     nothing: *"a level 1 merges nothing for now"*, for want of a gate it never built.
+
+  *Still not decided here.* Whether the factory's own work needs a PRD was decided the same day, in
+  `workflow.md`, not in this ADR. And a gap this reading found is **recorded, not decided**: the
+  protected list of `guard_paths.py` has eight prefixes to the reference's five, but **`.github/` is
+  in neither**. Adding it is recommended as part of the orchestrator's work; it is a tightening of a
+  security control and belongs in an issue, not in a note. Nothing in the Decision changes.
 
 ## Context
 

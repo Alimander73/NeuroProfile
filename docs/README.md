@@ -109,6 +109,16 @@ recorded on 2026-12-11 for building the orchestrator and creating the first agen
 first would settle that by omission, which is the drift the amendment exists to prevent. So
 `ready` says something true about this PRD and nothing about where its work runs.
 
+*Settled on 2026-12-13, so that paragraph's wait is over.* The owner decided the factory's shape
+after the reference's four orchestrator files were read: `ADR-0004` carries a **third amendment**
+(Python with uv; the `when` moved to *once `PRD-002`'s stories are cut*, revising the 2026-12-11
+note and saying why; seven steps in and five subsystems out; the trust ladder deferred to the fifth
+merged agent pull request), and **`ADR-0005`** decides that **one declared machine launches the
+factory**, which is what `ADR-0004` required before anything runs unattended. Factory work also got
+its own path in [`process/workflow.md`](process/workflow.md) — **no PRD and no `PRD-` number**, one
+issue per piece citing the ADR point it implements — which records what the guard, the budget
+declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wait on nothing now.
+
 *And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
 Story `#50` made the reader accept `DS-003`'s real events table (`require_difficulty_shape` refused
 **18 of 18** participants and now refuses **none**, without becoming lenient: every unlabelled row
@@ -181,6 +191,7 @@ separate decision and it has not been given.
 | [ADR-0002](architecture/adr/0002-cross-platform-toolchain.md) | Cross-platform toolchain | accepted |
 | [ADR-0003](architecture/adr/0003-eeg-data-outside-git.md) | EEG data outside Git | accepted |
 | [ADR-0004](architecture/adr/0004-the-agent-factory.md) | The agent factory: permissions, budget and the record | accepted |
+| [ADR-0005](architecture/adr/0005-one-launching-machine.md) | One machine launches the factory | accepted |
 
 ## Conventions
 
