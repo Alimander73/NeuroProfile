@@ -164,11 +164,15 @@ distinguishes a rule from a sentence. Both halves of it now fail:
 concatenating epoch arrays by hand and fitting on those. The defence is the declaration, the refusal
 on the named path and the assertion — not a sandbox.
 
-**A reading this module took, and the owner has not ruled on.** The rule is written under `C-1`.
-Nothing here says what it means for `C-2` or `C-3`, where the participant may legitimately appear on
-both sides. The leak has the same shape under all three, so the checker applies the same rule to
-each, which is the strict direction. That extension is the module's reading and is recorded in
-`PRD-002` as awaiting the owner.
+**Open as [`Q-016`](open-questions.md#q-016--does-c-1s-per-participant-normalisation-rule-hold-under-c-2-and-c-3),
+raised 2026-12-13 and given its number by the owner the same day.** The rule above is written under
+`C-1`. This protocol says nothing about `C-2` or `C-3`, where the participant **may** legitimately
+appear on both sides. The checker applies the same rule to all three — the strict direction — and
+**that position is provisional**: it was an implementation's reading standing where a decision
+belongs, and it stands only until a dataset that supports `C-2` is on disk and this protocol writes
+the rule against files rather than against a hypothesis. Measured 2026-12-13: `DS-003` has **no
+session level at all** in its 18 participants, so nothing can run under `C-2` today and the position
+costs nothing while it waits.
 
 ## What this protocol does not cover yet
 

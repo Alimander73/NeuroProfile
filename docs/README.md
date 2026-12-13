@@ -137,7 +137,11 @@ labelled window **share no sample**, the baseline is truncated in **samples** wh
 the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
 shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
-applies it. **Nine of fifteen questions are closed.**
+applies it. **Nine of sixteen questions are closed**, `Q-016` being the newest and the only one
+raised by an implementation rather than by a reading: story `#63` had to apply `C-1`'s normalisation
+rule to three claims that the protocol writes for one, and the owner chose to give that reading a
+number rather than confirm it. Nothing can run under the claims it concerns, so it waits without
+costing anything.
 
 *And `#63` closed the last story of the epic by refusing something.*
 Five stories built; this one **prohibits**. A per-participant transform may be fitted on the 60 s

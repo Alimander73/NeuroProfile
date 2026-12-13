@@ -191,11 +191,12 @@ Each one points at a decision already written, and the last two are the owner's.
   prevents concatenating `epoch.data` by hand; what is enforced is the named path, the refusal and
   the assertion, and claiming a sandbox would be an overclaim.
 
-  **Awaiting the owner, and not decided here.** The protocol writes this rule under claim `C-1` and
-  says nothing about `C-2` or `C-3`, where the participant may legitimately appear on both sides.
-  The leak has the same shape under all three, so the checker applies the same rule to each — the
-  strict direction. **That extension is the module's reading, not a decision**, and it is flagged in
-  `validation-protocol.md` as awaiting one.
+  **Raised as `Q-016` on 2026-12-13, the same day.** The protocol writes this rule under claim `C-1`
+  and says nothing about `C-2` or `C-3`, where the participant may legitimately appear on both
+  sides. The checker applies the same rule to each — the strict direction — and the owner's answer,
+  option D, was to **give that reading a question number rather than confirm it or change it**. The
+  behaviour is unchanged and provisional; it is settled when a dataset supporting `C-2` is on disk.
+  Measured: `DS-003` has no session level, so nothing can run under `C-2` today.
 - **CA-6 — Dropped samples are reported per window, and nothing is rejected.** A test fails if any
   epoch is dropped by this layer for any reason.
 - **CA-7 — The whole suite passes with no network and with `data/raw/` absent.**
