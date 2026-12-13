@@ -77,10 +77,10 @@ participant set that honours `analysis_included` (`#29`), sessions, channels and
 the events table with the label carrying what it may not claim (`#31`, seven bands and a baseline,
 never eight), the registry that separates "not present" from "not verified" (`#32`), the acquisition
 command, the only one that may reach the network (`#33`), and the real table accepted without
-becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** `PRD-002` is
-`in-progress`: the trial table (`#59`), the sample reader (`#58`), the windows (`#60`), the filter
-(`#61`) and the dropout count (`#62`), so **`signal/` exists** and the real copy gives 1,260 epochs
-of 1,500 samples. **Rows are not samples**: 9,032 annotations cover
+becoming lenient (`#50`). **`PRD-001` is `done`.** **`PRD-002` too, since 2026-12-13**, `CA-8`
+ticked by the owner: the trial table (`#59`), the sample reader (`#58`), the windows (`#60`), the
+filter (`#61`) and the dropout count (`#62`), so **`signal/` exists** and the real copy gives 1,260
+epochs of 1,500 samples. **Rows are not samples**: 9,032 annotations cover
 18,543, 8,137 inside the windows; nothing is rejected. Still absent: models, web.
 
 `Q-001`-`Q-003` closed on 2026-12-08 and 2026-12-09: the datasets are chosen (`DS-003` first and
@@ -107,10 +107,10 @@ class** but the 60 s window after `started_tutorial_artihmetic`.
 `Q-013` closed the same day: Butterworth order 3, **2-40 Hz**; `Q-014` is open, which bands that
 signal allows. **`Q-015` closed**: a reference and a labelled window **share no sample**, so the
 baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic is
-**`#57`**, its six stories `#58`-`#63` **all done**, so only the owner's `CA-8` stands between it
-and `done`. **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering -
-never the architecture, and a test keeps its objects out of `signal/`. The referent applies `RF-7`'s
-values **zero-phase**, which squares the response; `#61` filters the **19 EEG channels** only.
+**`#57`**, **closed**, its six stories `#58`-`#63` all done. **`ADR-0006`**: MNE is a **tool at two
+call sites** - reading and filtering - never the architecture, and a test keeps its objects out of
+`signal/`. The referent applies `RF-7`'s values **zero-phase**, which squares the response; `#61`
+filters the **19 EEG channels** only.
 `#63` discharged what `Q-012` and the protocol both said they owed: fitting a per-participant
 transform on labelled trials is **refused with its reason**; the footing is the fixation window;
 the **named** path is enforced, not a sandbox. It also raised **`Q-016`**: whether that rule
