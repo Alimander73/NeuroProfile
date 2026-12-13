@@ -9,10 +9,17 @@ cannot edit its own record.
 One file per month, `YYYY-MM.jsonl`, append-only, one JSON object per line. One file per month for
 the same reason the logbook has one file per entry: two runs must never contend for the same path.
 
-Every row carries `run_id`, `agent`, `task`, `branch`, `started`, `finished`, `outcome`, `turns`
-and `usd`. `../factory/ledger.py` refuses to write a row that is missing any of them, because the
-ledger exists so that **no metric is reported without the run that produced it**, and a row missing
-its cost is exactly the row somebody would later quote as evidence.
+Every row carries `run_id`, `agent`, `task`, `branch`, `started`, `finished`, `outcome`, `turns`,
+`usd` and `host`. `../factory/ledger.py` refuses to write a row that is missing any of them, because
+the ledger exists so that **no metric is reported without the run that produced it**, and a row
+missing its cost is exactly the row somebody would later quote as evidence.
+
+`host` is the tenth and it arrived with [ADR-0005](../docs/architecture/adr/0005-one-launching-machine.md),
+point 3. One machine launches the factory — `global.launch_host` in `../factory/budgets.yaml` — and
+the orchestrator refuses to start anywhere else; but that gate is only as strong as the orchestrator
+being the only launcher, so a run from the wrong machine has to be **visible afterwards** as well as
+refused beforehand. A ledger that could not say where a row came from would leave the budget
+undercounting silently, which is the failure that ADR describes.
 
 `outcome` is one of `finished`, `failed`, `cut_by_budget`, `cut_by_turns`, `rate_limited` or
 `stopped`.

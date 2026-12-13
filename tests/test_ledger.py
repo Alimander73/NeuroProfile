@@ -3,6 +3,10 @@
 ADR-0004, point 8: no metric is reported without the run that produced it. A row missing its cost
 or its outcome is exactly the row somebody would later quote as evidence, so `append` raises
 instead of writing what it has.
+
+ADR-0005, point 3 adds one field to that list and one reason for it: every row records the machine
+it ran on, because the one-launching-machine gate is only as strong as the orchestrator being the
+only launcher, so a violation has to be visible after the fact as well as refused before it.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ ROW = {
     "outcome": "finished",
     "turns": 18,
     "usd": 0.42,
+    "host": "MacBook-Pro-de-Vincenzo-2.local",
 }
 
 
@@ -60,6 +65,16 @@ def test_an_incomplete_row_is_refused(tmp_path: Path, missing: str) -> None:
     with pytest.raises(ValueError, match=missing):
         ledger.append(row, root=tmp_path, when=WHEN)
     assert not (tmp_path / "ops").exists(), "a refused row still created the file"
+
+
+def test_a_row_says_which_machine_it_ran_on() -> None:
+    """ADR-0005, point 3. Without this field the ledger cannot answer the one question the
+    one-launching-machine decision leaves open: whether a run came from the declared machine.
+
+    The refusal itself is covered by the parametrised control above, which is parametrised over
+    `REQUIRED` and therefore starts asserting this field the moment it joins the tuple.
+    """
+    assert "host" in ledger.REQUIRED
 
 
 def test_an_unknown_outcome_is_refused(tmp_path: Path) -> None:
