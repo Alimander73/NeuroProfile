@@ -225,9 +225,13 @@ def test_the_protocol_allows_the_footing_this_layer_hands_over() -> None:
 
 @pytest.mark.parametrize("claim", ["unseen-participant", "unseen-session", "unseen-device"])
 def test_a_footing_with_labelled_trials_is_refused_for_every_claim(claim: str) -> None:
-    """The conservative reading, declared: the protocol writes the rule under `C-1` and says nothing
-    about `C-2` or `C-3`. The leak has the same shape under all three, so the same rule is applied,
-    and that extension is this module's reading - recorded in `PRD-002` as not the owner's."""
+    """**`Q-016`, and the behaviour it holds in place.** The protocol writes the rule under `C-1`
+    and says nothing about `C-2` or `C-3`. The leak has the same shape under all three, so the same
+    rule is applied - the strict direction. On 2026-12-13 the owner chose option D: that
+    reading gets a
+    question number rather than a confirmation, so this test asserts a **provisional** position and
+    says so. Measured the same day: `DS-003` has no session level, so nothing runs under `C-2` yet.
+    """
     leaky = Normalisation(marker=FIXATION_MARKER, labelled_trials=63)
     problems = normalisation_violations(leaky, claim=claim)
     assert len(problems) == 1

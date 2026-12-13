@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-016`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-017`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -1233,3 +1233,70 @@ the meantime, and `baseline_window` keeps returning exactly 60.0 s, as `Q-011` f
 **What this question is not about:** the 6.0 s of the calc window, which is `Q-009`'s and settled, and
 the 60 s of the baseline, which is `Q-011`'s and settled. Both constants are right. What is not
 decided is what happens in the **one or two samples** where the two windows, each correct, meet.
+
+---
+
+## Q-016 — Does `C-1`'s per-participant normalisation rule hold under `C-2` and `C-3`?
+
+**Status:** **open — raised 2026-12-13 by story `#63`**, which found that it had been answered by a
+module rather than by anybody · downstream of `Q-012` · **not blocking**: no dataset on disk can
+reach the claims it is about
+
+**The question, in one sentence.** `validation-protocol.md` added a rule to claim `C-1` on
+2026-12-11 — *a per-participant transform may be fitted on a held-out participant's own data only
+when the segment it is fitted on carries no condition* — and says nothing about `C-2` or `C-3`.
+Under `C-2` the participant **may** legitimately appear on both sides of the split, which is the
+design and not a leak, so the question is whether the same prohibition applies there, and in what
+form.
+
+**Why it exists at all, and the honest version of how.** Story `#63` had to implement
+`normalisation_violations` for whatever claim it is handed. The protocol's rule is written under one
+claim; the function accepts three. The module applied the same rule to all three — the strict
+direction — and declared the extension as a reading rather than hiding it. **That reading is an
+implementation detail standing where a decision should be**, which is what this number is for.
+
+**What is at stake, in the terms that make it a real question.** Under `C-2` a per-participant
+z-score fitted on the **training session's** labelled trials has not seen the test session's labels.
+It has almost certainly seen their distribution: the same person, the same task, another day. Under
+`C-3` the unit is the device, so a per-participant transform is not what the claim is about at all,
+and whether this rule even has a subject there is part of the question.
+
+**Measured 2026-12-13, which is what makes this not urgent.**
+
+| Measured | Result |
+| --- | --- |
+| Participants of `DS-003` on disk | **18** |
+| Session levels in `DS-003` | **none** — `session` is `None` in all 18, counted from the files |
+| `C-2` availability | **`DS-002` only**; the protocol states `DS-003` cannot support it |
+| `C-3` availability | **no single candidate supports it**; it exists only between datasets |
+| What the checker does today | applies the strict rule to all three claims, **one problem each** |
+
+So this is not a decision about what will be measured next. **It is a decision about what the
+checker says on the day `C-2` becomes reachable**, which arrives with `DS-002` or with the original
+COG-BCI release, and not before.
+
+**The owner's position, taken 2026-12-13: option D.** Four were put, and the first three were about
+what the checker should say today:
+
+| | Option | Verdict |
+| --- | --- | --- |
+| A | Confirm the strict reading as a decision for all three claims | **not taken** — it would close by decree a question nobody has looked at |
+| B | Restrict the rule to `C-1`; under the others the checker refuses to judge and says so | **not taken now**, and it is the shape a closure may well take: it needs *"not allowed"* and *"no rule written"* to stop being the same empty list, the distinction `#32` already made between *not present* and *not verified* |
+| C | Restrict it to `C-1` and leave the others permitted | **rejected** — the protocol's silence would become permission |
+| **D** | **Open this question; the checker stays strict and provisional meanwhile** | **taken** |
+
+**What D settles and what it does not.** It settles the **label**: the strict position stops being a
+module's reading and becomes a recorded open question with a number, which is how this repository
+remembers things. It does not change one line of behaviour — the checker still applies the strict
+rule to all three claims, and `tests/test_normalisation.py` still asserts it, now citing this
+question as the reason the behaviour is provisional.
+
+**What would settle it:** the owner, once a dataset that supports `C-2` is on disk — so that the
+rule is written against files rather than against a hypothesis, which is the lesson of 2026-12-10
+applied again. Until then the strict position stands, and the cost of standing it is zero, because
+nothing can run under those claims.
+
+**What this question is not about.** It does not reopen `Q-012`: the transductive option stays
+deferred under `C-1`, decided by the owner on 2026-12-11. It does not decide whether `C-2` is
+available in any dataset — the files decide that, and today they say no. And it does not touch
+`violations`, which enforces `C-1`'s original rule about what the training side may have seen.

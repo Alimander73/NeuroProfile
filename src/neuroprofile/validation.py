@@ -21,7 +21,10 @@ transform fitted on that participant's **labelled trials** has seen the fold's c
 without a single epoch crossing over, which is the shape `C-1`'s 2026-12-11 amendment forbids until
 the protocol carries a rule of its own. `normalisation_violations` judges a **declaration** of what
 a transform was fitted on - no array, no EEG, so `CA-7` still holds - and `signal/normalisation.py`
-is the other half, the one that holds the samples and refuses to hand over the wrong ones.
+is the other half, the one that holds the samples and refuses to hand over the wrong ones. Whether
+that rule reaches `C-2` and `C-3`, where the participant may legitimately appear on both sides, is
+**open as `Q-016`**; the strict reading applied here is provisional and nothing can run under those
+claims today.
 """
 
 from __future__ import annotations
@@ -165,12 +168,15 @@ def normalisation_violations(normalisation: Normalisation, *, claim: str) -> lis
     decision closing `Q-012`: a per-participant transform may be fitted on a held-out participant's
     own data **only when the segment it is fitted on carries no condition**.
 
-    *A conservative reading, declared rather than hidden*: the protocol writes this rule under
-    `C-1`. It does not say what it means for `C-2` or `C-3`, where the participant may legitimately
-    appear on both sides. The leak has the same shape under all three - a transform that has seen
-    labelled trials has seen their labels - so the same rule is applied to each, which is the strict
-    direction. **That extension is this module's reading and not the owner's decision**, and it is
-    recorded in `PRD-002` as such.
+    *Provisional for two of the three claims, and that is `Q-016`.* The protocol writes this rule
+    under `C-1`. It does not say what it means for `C-2` or `C-3`, where the participant may
+    legitimately appear on both sides. The leak has the same shape under all three - a transform
+    that has seen labelled trials has seen their labels - so the same rule is applied to each, which
+    is the strict direction. That extension began as this module's reading; on 2026-12-13 the owner
+    chose to **give it a question number rather than confirm it**, so the behaviour here is
+    unchanged and settled only when a dataset supporting `C-2` is on disk. Measured the same day:
+    `DS-003` has no session level in any of its 18 participants, so nothing can run under `C-2`
+    today and this position costs nothing while it waits.
     """
     _key(claim)
     problems: list[str] = []
