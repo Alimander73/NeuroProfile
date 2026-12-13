@@ -20,7 +20,7 @@ condition that ends it.
 | --- | --- |
 | `budgets.yaml` | the single declaration of what each agent may do. Its `agents` map is empty on purpose |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
-| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
 

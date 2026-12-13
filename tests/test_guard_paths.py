@@ -110,6 +110,10 @@ PROTECTED_ATTEMPTS = [
     "docs/architecture/adr/0004-the-agent-factory.md",
     "docs/science/open-questions.md",
     "tests/test_docs_contract.py",
+    # ADR-0004's 2026-12-13 amendment, under "Recorded, not decided": .github/ was in neither this
+    # repository's protected list nor the reference's. An agent that can rewrite the workflow can
+    # decide whether the checks that judge its own pull request run at all.
+    ".github/workflows/ci.yml",
 ]
 
 
@@ -117,8 +121,15 @@ PROTECTED_ATTEMPTS = [
 def test_a_protected_path_is_refused_even_when_the_budget_grants_it(
     tmp_path: Path, target: str
 ) -> None:
-    """The point of the protected list: a budget cannot grant its way past it."""
-    env = {**AGENT_ENV, "FACTORY_WRITE_PATHS": json.dumps(["./"])}
+    """The point of the protected list: a budget cannot grant its way past it.
+
+    The grant is `[""]` and not `["./"]`, which is what this test used to pass. `["./"]` grants
+    nothing, because a repository-relative path never starts with `./`: every case here was being
+    refused, but the eight that passed were passing because the protected check runs before the
+    write-paths check, not because the grant had been overridden. `[""]` is a prefix of every path,
+    so the budget really does grant everything and the refusal really is the protected list's.
+    """
+    env = {**AGENT_ENV, "FACTORY_WRITE_PATHS": json.dumps([""])}
     result = run_guard(write(target), env, repo=tmp_path)
     assert result.returncode == 2, f"{target} was allowed"
     assert "protected path" in result.stderr
@@ -126,7 +137,7 @@ def test_a_protected_path_is_refused_even_when_the_budget_grants_it(
 
 def test_case_does_not_let_a_protected_path_through(tmp_path: Path) -> None:
     """macOS and Windows are usually case-insensitive, so the check has to be too."""
-    env = {**AGENT_ENV, "FACTORY_WRITE_PATHS": json.dumps(["./"])}
+    env = {**AGENT_ENV, "FACTORY_WRITE_PATHS": json.dumps([""])}
     result = run_guard(write("Docs/Science/Open-Questions.md"), env, repo=tmp_path)
     assert result.returncode == 2
     assert "protected path" in result.stderr
