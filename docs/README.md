@@ -117,7 +117,12 @@ merged agent pull request), and **`ADR-0005`** decides that **one declared machi
 factory**, which is what `ADR-0004` required before anything runs unattended. Factory work also got
 its own path in [`process/workflow.md`](process/workflow.md) — **no PRD and no `PRD-` number**, one
 issue per piece citing the ADR point it implements — which records what the guard, the budget
-declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wait on nothing now.
+declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wait on nothing now. *And on 2026-12-13 they were taken:* `PRD-002` carries
+**`epic: 57`** and six stories, `#58`–`#63`, named by what becomes possible and sliced so that each
+fits one pull request. `#58` — reading BrainVision samples — is **`blocked`**: whether this project
+adopts MNE-Python or writes a minimal reader is a structural choice and `CLAUDE.md` reserves it to
+the owner. `#59`, the trial table, depends on nothing and can start today. **These are the first
+stories in this repository that decide no science**, which is what made them `ADR-0004`'s trigger.
 
 *And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
 Story `#50` made the reader accept `DS-003`'s real events table (`require_difficulty_shape` refused
