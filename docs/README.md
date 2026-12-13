@@ -121,7 +121,10 @@ declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wai
 **`epic: 57`** and six stories, `#58`–`#63`, named by what becomes possible and sliced so that each
 fits one pull request. `#58` — reading BrainVision samples — is **`blocked`**: whether this project
 adopts MNE-Python or writes a minimal reader is a structural choice and `CLAUDE.md` reserves it to
-the owner. `#59`, the trial table, depends on nothing and can start today.
+the owner. `#59`, the trial table, depends on nothing and can start today. **And cutting them met `ADR-0004`'s
+trigger**, noted there on 2026-12-13: the orchestrator is now the next piece of factory work and not a
+pending condition, with one prerequisite left — the orchestrator itself — since the reference's files
+are read and `ADR-0005` answers the two-machine problem.
 
 *Unblocked the same day.* **`ADR-0006`**: MNE-Python enters the dependencies and may be called from
 **exactly two places** — `read_raw_brainvision` in `#58` and the IIR filter in `#61` — stopping at the
