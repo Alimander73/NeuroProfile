@@ -139,6 +139,21 @@ shares **one** sample and `sub-008` shares **none**, so a rule in seconds would 
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
 applies it. **Nine of fifteen questions are closed.**
 
+*And `#61` closed the day: the filter now travels with what it filtered.*
+`signal/filters.py` declares what a filter is and `signal/filtering.py` applies it, the second and
+last of `ADR-0006`'s two call sites. `RF-7`'s *declared equals applied* holds **by construction**:
+the parameters are not an argument a caller passes but something filtered samples carry, so an epoch
+cannot declare a filter it did not get. The response was **measured instead of computed**, which
+corrected two numbers `Q-013` had recorded from the arithmetic of a lone third-order stage — at
+50 Hz, **14.25 %** of power survives one pass and **2.03 %** the zero-phase application, not 20.8 %
+and 4.3 %. At the edges the old arithmetic was exact; at the skirts it was not, because what MNE
+designs for two edges at once is steeper. And the owner decided which channels the filter touches
+(option A, 2026-12-13): the **19** that `channels.tsv` declares as EEG, with the other five named and
+left — measured the same day, **the ECG channel is `D1` in seven participants and `D3` in eleven**,
+so the selection is read from the dataset's declaration and never from a name or a position. One
+defect of `#58` was fixed on the way: `Samples` claimed `V` for five channels that declare no unit,
+and now carries a unit per channel.
+
 *And `#60` landed the same day too, so this repository can produce an **epoch**.*
 `src/neuroprofile/signal/` exists — the package the architecture had carried as `planned` since day
 one — and `windows.py` cuts every trial's `[cue - 6 s, cue)` window and the reference beside it, in

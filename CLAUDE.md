@@ -79,8 +79,8 @@ claim (`#31`, seven bands and a baseline, never eight), and the registry derived
 `data/manifests/` that separates "not present" from "not verified" (`#32`), and the acquisition
 command, the only one that may reach the network (`#33`), and the real table accepted without
 becoming lenient (`#50`). **That layer is finished — `PRD-001` is `done`.** `PRD-002` is
-`in-progress`: the trial table (`#59`, `Q-009`'s anchoring now a test), the sample reader (`#58`)
-and the windows (`#60`), so **`signal/` exists** and the real copy gives 1,260 epochs of 1,500
+`in-progress`: the trial table (`#59`, `Q-009`'s anchoring now a test), the sample reader (`#58`),
+the windows (`#60`) and the filter (`#61`), so **`signal/` exists** and the real copy gives 1,260 epochs of 1,500
 samples. Still absent: models, web.
 
 `Q-001` and `Q-003` closed on 2026-12-08 and `Q-002` on 2026-12-09: the datasets are chosen
@@ -113,8 +113,9 @@ that baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s e
 unblocked by **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering - never
 the architecture, and a test keeps its objects out of `signal/`. The filter decided it, not the
 reader: the referent applies `RF-7`'s values **zero-phase**, which squares the response.
+`#61` applies it to the **19 EEG channels** only.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **eleven**
+`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **twelve**
 stories were done in supervised sessions and **no agent was created** — a recorded postponement
 since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
 

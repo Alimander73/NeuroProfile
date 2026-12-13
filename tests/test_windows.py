@@ -57,7 +57,7 @@ def recording(*, n_samples: int = TOTAL_SAMPLES, rate_hz: float = RATE_HZ) -> Sa
         source="sub-001_task-arithmetic_eeg.vhdr",
         channel_names=NAMES,
         sampling_frequency_hz=rate_hz,
-        units="V",
+        channel_units=("V",) * len(NAMES),
         data=data,
     )
 
@@ -305,7 +305,7 @@ def test_every_epoch_says_where_it_came_from() -> None:
     assert epoch.provenance.dataset == DATASET
     assert epoch.provenance.dataset_version == VERSION
     assert epoch.provenance.channel_names == NAMES
-    assert epoch.provenance.units == "V"
+    assert epoch.provenance.channel_units == ("V", "V", "V")
     assert epoch.provenance.sampling_frequency_hz == RATE_HZ
     assert epoch.provenance.trials_source.endswith("events.tsv")
     assert epoch.provenance.recording.endswith(".vhdr")
@@ -329,7 +329,7 @@ def test_the_dataset_version_has_no_default_so_it_cannot_be_omitted() -> None:
             trials_source="e.tsv",
             sampling_frequency_hz=RATE_HZ,
             channel_names=NAMES,
-            units="V",
+            channel_units=("V", "V", "V"),
         )
 
 

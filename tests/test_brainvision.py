@@ -25,6 +25,7 @@ import pytest
 
 from neuroprofile.data.brainvision import (
     DS003_BRAINVISION,
+    NOT_DECLARED,
     VOLTS,
     BinaryShape,
     Samples,
@@ -57,6 +58,7 @@ def triplet(
     tmp_path: Path,
     *,
     names: tuple[str, ...] = NAMES,
+    units: tuple[str, ...] | None = None,
     declared_channels: int | None = None,
     binary_channels: int | None = None,
     samples: int = SAMPLES,
@@ -99,7 +101,11 @@ def triplet(
             "[Channel Infos]",
             "; Each entry: Ch<Channel number>=<Name>,<Reference>,<Resolution>,<Unit>",
         ]
-        lines += [f"Ch{index + 1}={name},,1.0,µV" for index, name in enumerate(names)]
+        written = units if units is not None else tuple("µV" for _ in names)
+        lines += [
+            f"Ch{index + 1}={name},,1.0,{unit}"
+            for index, (name, unit) in enumerate(zip(names, written, strict=True))
+        ]
         header.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     (tmp_path / f"{stem}.vmrk").write_text(
@@ -200,13 +206,49 @@ def test_the_channel_names_and_the_rate_travel_with_the_signal(tmp_path: Path) -
     assert samples.duration_s == SAMPLES / RATE_HZ
 
 
-def test_the_unit_is_stated_and_it_is_volts(tmp_path: Path) -> None:
+def test_the_unit_is_stated_per_channel_and_a_microvolt_channel_becomes_volts(
+    tmp_path: Path,
+) -> None:
     """The file stores microvolts and MNE returns SI. A module that changes the unit of a
     measurement without saying so is wrong by a factor of a million, quietly."""
     triplet(tmp_path)
     samples = read_samples(tmp_path, recording())
-    assert samples.units == VOLTS
+    assert samples.channel_units == (VOLTS, VOLTS, VOLTS)
+    assert samples.one_unit() == VOLTS
+    assert samples.unit_of("Cz") == VOLTS
     assert samples.data.max() == pytest.approx(microvolts(2, 9) * MICROVOLTS_PER_VOLT)
+
+
+@pytest.mark.parametrize("spelling", ["\u00b5V", "\u03bcV", "uV"], ids=["micro", "mu", "ascii"])
+def test_every_spelling_of_microvolt_is_read(tmp_path: Path, spelling: str) -> None:
+    """U+00B5 and U+03BC look identical and are different codepoints. `DS-003` writes U+00B5."""
+    triplet(tmp_path, units=(spelling,) * len(NAMES))
+    assert read_samples(tmp_path, recording()).channel_units == (VOLTS, VOLTS, VOLTS)
+
+
+def test_a_channel_with_no_declared_unit_is_not_claimed_to_be_volts(tmp_path: Path) -> None:
+    """`DS-003`'s own shape, measured 2026-12-13: 19 EEG channels in µV and five (`D1` ECG,
+    `D2`-`D5` MISC) declaring `n/a`, which MNE does not convert. Saying `V` for all of them was a
+    claim about channels that do not have it, and story `#61` removed it."""
+    triplet(tmp_path, units=("µV", "µV", NOT_DECLARED))
+    samples = read_samples(tmp_path, recording())
+    assert samples.channel_units == (VOLTS, VOLTS, NOT_DECLARED)
+    assert samples.unit_of("Cz") == NOT_DECLARED
+    assert "in V, n/a" in str(samples)
+    with pytest.raises(SamplesError, match="has no single unit"):
+        samples.one_unit()
+
+
+def test_a_unit_this_reader_has_not_been_checked_against_is_refused(tmp_path: Path) -> None:
+    problems = refused(tmp_path, units=("µV", "mV", "µV"))
+    assert mentioning(problems, "channel 2 declares its unit as 'mV'")
+    assert mentioning(problems, "would be a guess about a factor")
+
+
+def test_a_channel_table_shorter_than_the_header_claims_is_refused(tmp_path: Path) -> None:
+    """The case MNE refuses by itself, kept because the message should be ours and specific."""
+    problems = refused(tmp_path, declared_channels=4)
+    assert mentioning(problems, "has 3 Ch rows")
 
 
 def test_a_channel_is_addressable_by_the_name_the_file_gives_it(tmp_path: Path) -> None:

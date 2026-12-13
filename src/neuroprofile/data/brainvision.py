@@ -65,11 +65,14 @@ from neuroprofile.data.recordings import Recording
 __all__ = [
     "DS003_BRAINVISION",
     "HEADER_SUFFIX",
+    "CONVERTED_UNITS",
     "MICROVOLTS",
+    "NOT_DECLARED",
     "VOLTS",
     "BinaryShape",
     "Samples",
     "SamplesError",
+    "declared_channel_units",
     "header_declarations",
     "read_samples",
 ]
@@ -79,12 +82,26 @@ HEADER_SUFFIX = ".vhdr"
 
 VOLTS = "V"
 MICROVOLTS = "uV"
-"""The two units in play. The file stores microvolts; what leaves this module is volts.
+NOT_DECLARED = "n/a"
 
-MNE applies the header's per-channel `Resolution` and converts to SI, so `Samples.data` is in
-**volts** whatever the header's unit column says. That conversion is stated here and carried on
-`Samples.units` because a module that silently changes the unit of a measurement is the quietest
-way to be wrong by a factor of a million.
+CONVERTED_UNITS: Mapping[str, str] = {"\u00b5V": VOLTS, "\u03bcV": VOLTS, "uV": VOLTS}
+"""The units MNE converts to SI, and what they become. Anything else is refused, not guessed.
+
+Three spellings of the same unit, because a file may carry any of them: `DS-003` writes U+00B5, the
+MICRO SIGN; U+03BC, GREEK SMALL LETTER MU, is a different codepoint that looks identical; and `uV`
+is the ASCII fallback. A reader that knew only one of them would refuse a file it understands.
+
+MNE applies the header's per-channel `Resolution` and converts a microvolt channel to volts, so
+that channel's row of `Samples.data` is in **volts** - a conversion stated here because a module
+that silently changes the unit of a measurement is the quietest way to be wrong by a factor of a
+million.
+
+**A channel whose unit column says `n/a` is not converted**, and its row is left in whatever the
+file stored. Measured on `DS-003` on 2026-12-13: its headers declare 19 EEG channels in µV and
+five (`D1` ECG, `D2`-`D5` MISC) as `n/a`, and MNE returns the first nineteen around 0.15-1.5 V
+while the other five come back around 1e6, one of them constant at -2.25e6. So **one unit for a
+whole recording is a claim this data does not support**, and `Samples` carries one unit per
+channel instead. It said `V` for all 24 until this was measured; story `#61` fixed it.
 """
 
 
@@ -127,14 +144,16 @@ DS003_BRAINVISION = BinaryShape(
 class Samples:
     """The signal of one recording: an array, and what is needed to read it correctly.
 
-    `data` is `(channels, samples)`, in **volts**, in the header's channel order — which is also
-    `channel_names`' order, and which this module asserts against `channels.tsv`.
+    `data` is `(channels, samples)` in the header's channel order — which is also `channel_names`'
+    order, and which this module asserts against `channels.tsv`. **The unit is per channel**, in
+    `channel_units` and in that same order: a recording whose channels do not all declare the same
+    unit cannot be described by one string, and `DS-003`'s do not.
     """
 
     source: str
     channel_names: tuple[str, ...]
     sampling_frequency_hz: float
-    units: str
+    channel_units: tuple[str, ...]
     data: NDArray[np.float64]
 
     @property
@@ -150,6 +169,31 @@ class Samples:
         """How long the recording is, from its own sample count. Never from an events table."""
         return self.n_samples / self.sampling_frequency_hz
 
+    def unit_of(self, name: str) -> str:
+        """The unit of one channel's row, which is not the unit of the recording."""
+        if name not in self.channel_names:
+            raise KeyError(f"{self.source} has no channel {name!r}; it has {self.channel_names}")
+        return self.channel_units[self.channel_names.index(name)]
+
+    def one_unit(self) -> str:
+        """The single unit of every channel, when there is one. `DS-003` has no such thing.
+
+        A caller that wants one unit for the whole array has to say so, and gets a refusal rather
+        than the first channel's unit standing in for the rest.
+        """
+        distinct = set(self.channel_units)
+        if len(distinct) != 1:
+            raise SamplesError(
+                self.source,
+                [
+                    f"this recording declares {len(distinct)} units, "
+                    f"{sorted(distinct)}, so it has no single unit. Select the channels you mean "
+                    "and ask again: one unit for a mixed recording is a claim about channels that "
+                    "do not have it"
+                ],
+            )
+        return next(iter(distinct))
+
     def channel(self, name: str) -> NDArray[np.float64]:
         """One channel's samples, by the name the file gives it."""
         if name not in self.channel_names:
@@ -162,7 +206,8 @@ class Samples:
     def __str__(self) -> str:
         return (
             f"{self.n_channels} channels x {self.n_samples} samples "
-            f"at {self.sampling_frequency_hz:g} Hz ({self.duration_s:.3f} s) in {self.units}"
+            f"at {self.sampling_frequency_hz:g} Hz ({self.duration_s:.3f} s) "
+            f"in {', '.join(dict.fromkeys(self.channel_units))}"
         )
 
 
@@ -187,6 +232,57 @@ def header_declarations(text: str) -> dict[str, str]:
         key, _, value = stripped.partition("=")
         declarations.setdefault(key.strip(), value.strip())
     return declarations
+
+
+def declared_channel_units(text: str) -> tuple[str, ...]:
+    """The unit column of every `Ch<n>=` row, in channel order, exactly as the header wrote it.
+
+    `Ch<n>=<name>,<reference>,<resolution in unit>,<unit>`, and the unit may be absent. This reads
+    the fourth field and nothing else; what it means is decided by `CONVERTED_UNITS`.
+    """
+    rows: dict[int, str] = {}
+    section = ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(";"):
+            continue
+        if stripped.startswith("["):
+            section = stripped.strip("[]").casefold()
+            continue
+        if not section.startswith("channel") or "=" not in stripped:
+            continue
+        key, _, value = stripped.partition("=")
+        if not key.casefold().startswith("ch") or not key[2:].isdigit():
+            continue
+        fields = value.split(",")
+        rows[int(key[2:])] = fields[3].strip() if len(fields) > 3 else ""
+    return tuple(rows[number] for number in sorted(rows))
+
+
+def _units_of(text: str, channels: int | None, source: str, problems: list[str]) -> tuple[str, ...]:
+    """What each channel's row is in, after MNE's conversion. Refuses a unit never checked."""
+    written = declared_channel_units(text)
+    if channels is not None and len(written) != channels:
+        problems.append(
+            f"the header declares NumberOfChannels={channels} and its [Channel Infos] has "
+            f"{len(written)} Ch rows, so the channel table and the header disagree about how many "
+            "channels this recording has"
+        )
+    units: list[str] = []
+    for number, unit in enumerate(written, start=1):
+        if unit in CONVERTED_UNITS:
+            units.append(CONVERTED_UNITS[unit])
+        elif unit in {NOT_DECLARED, ""}:
+            units.append(NOT_DECLARED)
+        else:
+            problems.append(
+                f"channel {number} declares its unit as {unit!r}, which this reader has not been "
+                f"checked against. It converts {sorted(set(CONVERTED_UNITS))} to volts and leaves "
+                f"{NOT_DECLARED!r} alone; anything else would be a guess about a factor"
+            )
+            units.append(unit)
+    del source
+    return tuple(units)
 
 
 def read_samples(
@@ -223,6 +319,7 @@ def read_samples(
     channels = _declared_int(declared, "NumberOfChannels", problems)
     rate = _declared_rate(declared, recording, problems)
     binary = _binary_beside(header, declared, problems)
+    units = _units_of(text, channels, source, problems)
 
     expected_samples: int | None = None
     if binary is not None and channels is not None:
@@ -243,7 +340,7 @@ def read_samples(
         source=source,
         channel_names=names,
         sampling_frequency_hz=read_rate,
-        units=VOLTS,
+        channel_units=units,
         data=data,
     )
 
