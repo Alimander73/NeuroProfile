@@ -121,7 +121,15 @@ declaration and the ledger already did in commit `f2ff720`. So steps 4 and 5 wai
 **`epic: 57`** and six stories, `#58`–`#63`, named by what becomes possible and sliced so that each
 fits one pull request. `#58` — reading BrainVision samples — is **`blocked`**: whether this project
 adopts MNE-Python or writes a minimal reader is a structural choice and `CLAUDE.md` reserves it to
-the owner. `#59`, the trial table, depends on nothing and can start today. **These are the first
+the owner. `#59`, the trial table, depends on nothing and can start today.
+
+*Unblocked the same day.* **`ADR-0006`**: MNE-Python enters the dependencies and may be called from
+**exactly two places** — `read_raw_brainvision` in `#58` and the IIR filter in `#61` — stopping at the
+array boundary, which **a test asserts**. What decided it was not the reader, which is small and
+measured: the referent's `stage2_preprocess.py` filters with MNE's IIR path, whose default phase is
+**zero**, and a zero-phase pass **squares the magnitude response**. So `RF-7`'s four values do not
+identify a filter, and `Q-013` adopted them *for comparability*. The dependency also obliges
+`macos-latest` back onto the pull-request matrix in `#58`'s own pull request (`ADR-0002`). **These are the first
 stories in this repository that decide no science**, which is what made them `ADR-0004`'s trigger.
 
 *And later on 2026-12-11, **`PRD-001` is `done`*** — the first PRD of this repository to close.
@@ -197,6 +205,7 @@ separate decision and it has not been given.
 | [ADR-0003](architecture/adr/0003-eeg-data-outside-git.md) | EEG data outside Git | accepted |
 | [ADR-0004](architecture/adr/0004-the-agent-factory.md) | The agent factory: permissions, budget and the record | accepted |
 | [ADR-0005](architecture/adr/0005-one-launching-machine.md) | One machine launches the factory | accepted |
+| [ADR-0006](architecture/adr/0006-mne-as-a-tool-not-the-architecture.md) | MNE as a tool, not as the architecture | accepted |
 
 ## Conventions
 
