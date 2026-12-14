@@ -25,3 +25,12 @@ factory/STOP
 
 # Worktrees of other sessions working in this checkout.
 .claude/worktrees/
+
+# One factory run is one worktree (ADR-0004, point 7). The branch is the work; the directory is
+# only where it happened, and factory/orchestrator.py removes it when the run ends.
+.worktrees/
+
+# The trace of a run: what a person reads when a row says `failed`. It is local on purpose. What is
+# versioned is the ledger row (ADR-0004, point 8), which is the claim; the trace is the console
+# output behind it and can be a megabyte of it.
+ops/traces/
