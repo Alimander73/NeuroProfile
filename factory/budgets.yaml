@@ -69,7 +69,12 @@ agents:
     max_usd_per_run: 0.5       # bootstrap: reading a pull request and writing one comment. Every
                                # unreported run is recorded at this bound, so it is also the
                                # overcount the orchestrator writes when the CLI reports nothing.
-    max_turns_per_run: 25      # bootstrap: read the diff, run four checks, write one comment
+    max_turns_per_run: 25      # bootstrap: read the diff, run four checks, write one comment.
+                               # DECLARED, NOT ENFORCED BEFORE THE RUN. Measured 2026-12-14 against
+                               # Claude Code 2.1.346: that CLI has no turn-limit flag of any name,
+                               # so the orchestrator cannot pass this one (issue #87). The pre-run
+                               # brake is max_usd_per_run; this ceiling is checked after the fact
+                               # against the `turns` of the row in ops/runs/.
     permission_mode: acceptEdits   # it writes only docs/logbook/, and the guard holds the rest.
                                    # The orchestrator refuses an agent that declares none: the
                                    # CLI has a default and it is not this file's to assume.
