@@ -22,6 +22,7 @@ from guard_paths import PROTECTED  # noqa: E402 - the hook is a script, not an i
 BUDGETS = REPO / "factory" / "budgets.yaml"
 
 GLOBAL_KEYS = (
+    "launch_host",
     "max_concurrent_runs",
     "max_runs_per_day",
     "on_rate_limit",
@@ -98,6 +99,19 @@ def test_the_stop_file_is_where_the_adr_says_and_is_never_committed() -> None:
     assert budgets()["global"]["stop_file"] == "factory/STOP"
     gitignore = (REPO / ".gitignore").read_text(encoding="utf-8")
     assert "factory/STOP" in gitignore, "factory/STOP must be gitignored"
+
+
+def test_the_launching_machine_is_declared_and_is_a_name() -> None:
+    """ADR-0005, point 1: one machine launches the factory, and it is declared here.
+
+    A non-empty string, because `platform.node()` returns `""` where a host name cannot be
+    determined, and a declaration that equals that would let an unnameable machine launch the
+    factory. The gate is only as strong as what it compares against.
+    """
+    declared = budgets()["global"]["launch_host"]
+    assert isinstance(declared, str) and declared.strip(), (
+        f"global.launch_host is {declared!r}; ADR-0005 point 1 needs the machine's name"
+    )
 
 
 def test_the_switches_are_booleans_not_strings() -> None:

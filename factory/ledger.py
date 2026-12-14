@@ -3,6 +3,12 @@
 ADR-0004, point 8. This module is the only thing that writes it, and the guard refuses
 ``ops/runs/`` to every agent, so a run cannot edit its own record.
 
+ADR-0005, point 3 requires one field more than point 8 did: ``host``, the machine the run ran on.
+One machine launches the factory and the orchestrator refuses to start anywhere else, but that gate
+is only as strong as the orchestrator being the only launcher — the same limitation ADR-0004 records
+about the guard — so a violation has to be visible **after** the fact as well as refused before it.
+A row that cannot say where it ran cannot answer that question.
+
 Why it refuses an incomplete row instead of writing what it has: the ledger exists so that no
 metric is reported without the run that produced it (``CLAUDE.md``, "nothing is invented"). A row
 missing its cost or its outcome is exactly the row somebody would later quote as evidence.
@@ -28,6 +34,7 @@ REQUIRED: tuple[str, ...] = (
     "outcome",  # one of OUTCOMES
     "turns",  # how many turns it took
     "usd",  # cost, or USD-equivalent while billing.mode is "subscription"
+    "host",  # platform.node() of the machine it ran on (ADR-0005, points 1 and 3)
 )
 
 OUTCOMES: frozenset[str] = frozenset(

@@ -3,8 +3,8 @@
 The supervised multi-agent machinery. [ADR-0004](../docs/architecture/adr/0004-the-agent-factory.md)
 governs it and was accepted on 2026-12-08.
 
-**What exists today: the enforcement, not the automation.** The guard, the budget declaration and
-the ledger are here. There is no orchestrator and there are no agents, because ADR-0004 point 12
+**What exists today: the enforcement, not the automation.** The guard, the budget declaration, the
+budget check and the ledger are here. There is no orchestrator and there are no agents, because ADR-0004 point 12
 says an agent is created when its first real task arrives, and an orchestrator with nothing to
 launch is the same guess in a different file.
 
@@ -18,7 +18,8 @@ condition that ends it.
 
 | File | What it is |
 | --- | --- |
-| `budgets.yaml` | the single declaration of what each agent may do. Its `agents` map is empty on purpose |
+| `budgets.yaml` | the single declaration of what each agent may do, and of which machine may launch the factory (`global.launch_host`, ADR-0005 point 1). Its `agents` map is empty on purpose |
+| `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
 | `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
@@ -30,6 +31,12 @@ It exits 0 immediately when `FACTORY_AGENT` is absent from the environment, befo
 anything. So it is inert during interactive work, and a defect in its parsing cannot block a
 person. Inside a factory run it denies with exit code 2 and the reason on stderr, which is what
 reaches the agent that tried.
+
+`gates.py` fails closed for the same reason and in the same direction: a ceiling that is not a
+number, a window it cannot parse, a timezone that does not exist or a ledger row whose `started`
+cannot be placed in a day each **refuse the run** and say which one it was. `ADR-0005` names the
+failure being avoided — a budget that stops counting **silently** — so anything unreadable has to
+mean stop rather than carry on with a smaller total.
 
 It **fails closed**: any error inside the guard denies the call. A guard that allows whatever it
 failed to understand is decoration, which is why `tests/test_guard_paths.py` asserts the denials

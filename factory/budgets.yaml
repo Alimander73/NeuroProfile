@@ -11,6 +11,16 @@ billing:
                        # below are the USD-equivalents the tool reports, not invoiced spend.
 
 global:
+  # ADR-0005, point 1: one machine launches the factory and the orchestrator refuses to start
+  # anywhere else. Compared with platform.node(), which is what that point names - no shell and no
+  # OS-specific path, so the check is portable. Declared 2026-12-13, measured on the development
+  # machine: `uv run python -c "import platform; print(platform.node())"` printed exactly this.
+  # Not a number, so it carries the measurement that produced it instead of the one that justifies
+  # a change. It has one: `scutil --get LocalHostName` prints MacBook-Pro-de-Vincenzo-2 - the `-2`
+  # is a name collision that already happened on this network, so ADR-0005's "platform.node() can
+  # change" is observed here, not hypothetical. When it changes, the factory refuses to run and
+  # says why, which is the intended direction of failure.
+  launch_host: MacBook-Pro-de-Vincenzo-2.local
   max_concurrent_runs: 1   # bootstrap: no parallelism before two runs have been watched to the end
   max_runs_per_day: 4      # bootstrap: low enough that a bad night is cheap to read in the ledger
   on_rate_limit: pause_until_next_window   # never retry in a loop
