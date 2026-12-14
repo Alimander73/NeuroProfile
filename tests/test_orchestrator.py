@@ -506,6 +506,24 @@ def test_status_launches_nothing(root: Path) -> None:
     assert not fake.launched
 
 
+def test_dry_run_answers_on_the_other_machine_too(root: Path) -> None:
+    """`ADR-0005` point 4: *the other machine is unaffected for everything that launches no
+    agent*, and it names `--dry-run` among them. A dry run that refused on the wrong machine would
+    be the gate applying to the command rather than to launching, which is the one distinction that
+    ADR draws."""
+    fake = Fake()
+    report = start(root, fake, host="the-other-one.local", dry_run=True)
+    assert not fake.launched
+    assert report.plan.command[0] == "claude"
+    assert not report.verdict.allowed, "it must still say the run would be refused"
+    assert any("launches only from" in reason for reason in report.verdict.reasons)
+
+
+def test_a_dry_run_on_the_declared_machine_says_the_run_would_be_allowed(root: Path) -> None:
+    """Negative control: a dry run that always reported a refusal would pass the test above."""
+    assert start(root, Fake(), dry_run=True).verdict.allowed
+
+
 def test_status_answers_on_the_other_machine_too(root: Path) -> None:
     """ADR-0005 point 4: the gate is on launching, not on the command."""
     verdict, _ = orchestrator.status(

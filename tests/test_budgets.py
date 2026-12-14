@@ -30,6 +30,11 @@ GLOBAL_KEYS = (
     "auto_merge",
 )
 AGENT_KEYS = (
+    # `model` is ADR-0004 point 2's own list and was missing from this tuple until 2026-12-13.
+    # `permission_mode` is required by factory/orchestrator.py, which refuses an agent that
+    # declares none: the CLI has a default and it is not this file's to assume.
+    "model",
+    "permission_mode",
     "max_runs_per_day",
     "max_usd_per_period",
     "max_usd_per_run",
@@ -145,6 +150,8 @@ def test_the_agent_check_accepts_a_sound_declaration() -> None:
     assert not agent_problems(
         "researcher",
         {
+            "model": "claude-sonnet-5-5",
+            "permission_mode": "acceptEdits",
             "max_runs_per_day": 2,
             "max_usd_per_period": 5,
             "max_usd_per_run": 1.5,
@@ -157,6 +164,9 @@ def test_the_agent_check_accepts_a_sound_declaration() -> None:
 
 
 def test_every_declared_agent_is_well_formed() -> None:
+    """Since 2026-12-13 this loop is no longer passing over an empty map: it checks the
+    `qa-validation-engineer` entry that issue #81 declared."""
     agents = budgets()["agents"] or {}
+    assert agents, "this test proves nothing against an empty agents map"
     problems = [p for name, entry in agents.items() for p in agent_problems(name, entry)]
     assert not problems, f"factory/budgets.yaml: {problems}"

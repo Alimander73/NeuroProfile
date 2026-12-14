@@ -113,8 +113,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"worktree: {report.plan.worktree}")
         print(f"command:  {' '.join(report.plan.command)}")
         print(f"env:      {', '.join(sorted(report.plan.env))}")
+        print(f"gates:    {report.verdict}")
         print("nothing was launched: this was --dry-run")
-        return 0
+        return 0 if report.verdict.allowed else 1
 
     print(f"outcome:  {report.outcome}")
     print(f"ledger:   {report.ledger_row}")

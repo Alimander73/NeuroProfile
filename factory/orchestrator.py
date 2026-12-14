@@ -132,6 +132,10 @@ class Report:
     ledger_row: Path | None
     pull_request: str
     trace: Path | None
+    # What the gates said. On a real run this is always allowed, because a refusal raises; on a
+    # dry run it is the answer the operator asked for, which is why it is here and not only in the
+    # exception.
+    verdict: gates.Verdict = gates.Verdict()
 
 
 def _runner(
@@ -403,16 +407,24 @@ def start(
         stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
         runs_in_flight=runs_in_flight(root, runner=runner),
     )
-    if not verdict.allowed:
-        raise Refused(verdict.reasons)
-
+    # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
+    # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
+    # verdict travels with it.
     plan = plan_run(
         root, budgets, agent, task, run_id=new_run_id(now=moment), parent_env=parent_env
     )
     if dry_run:
         return Report(
-            plan=plan, outcome="stopped", row={}, ledger_row=None, pull_request="", trace=None
+            plan=plan,
+            outcome="stopped",
+            row={},
+            ledger_row=None,
+            pull_request="",
+            trace=None,
+            verdict=verdict,
         )
+    if not verdict.allowed:
+        raise Refused(verdict.reasons)
 
     # Steps 2 to 5.
     started = datetime.now(UTC)
