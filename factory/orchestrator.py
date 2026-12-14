@@ -30,12 +30,14 @@ none is inferable (same amendment, point 5):
 **Nothing runs through a shell.** Every child process is an argument list, so there is no quoting to
 get wrong and no place for an interpolated task string to become a command.
 
-**What this module cannot verify on the machine that wrote it.** The Claude Code CLI is not
-installed here (``which claude`` finds nothing), so the **spelling of its flags** is taken from
-the reference's ``buildCommand`` as recorded in this repository's logbook of 2026-12-13, and has
-not been executed once. They are collected in ``FLAGS`` so that the first real run corrects one
-mapping and not seven call sites, and the run that corrects them is the run that first proves
-them.
+**The flags are verified, since 2026-12-14 and issue #87.** They were taken from the reference's
+``buildCommand`` and had never been executed; installing Claude Code 2.1.346 on the declared machine
+showed that ``--max-turns`` is not a flag of this CLI at all, so every command built before that day
+would have been rejected before the agent did anything. They stay collected in ``FLAGS``, and
+``test_every_flag_the_orchestrator_emits_is_one_the_cli_knows`` now reads ``claude --help`` and
+fails on anything this module names that the CLI does not know. That test skips where the CLI is
+absent, which is every CI runner, and runs on the declared machine - the only one that launches
+anything (`ADR-0005`).
 """
 
 from __future__ import annotations
@@ -57,11 +59,17 @@ from factory import gates, ledger
 Completed = subprocess.CompletedProcess[str]
 Runner = Callable[..., Completed]
 
-# The CLI's flag names, in one place. See the module docstring: unverified on this machine.
+# The CLI's flag names, in one place, and **verified** against Claude Code 2.1.346 on the declared
+# machine on 2026-12-14 (issue #87): `test_every_flag_the_orchestrator_emits_is_one_the_cli_knows`
+# reads `claude --help` and fails on anything this mapping names that the CLI does not.
+#
+# `--max-turns` was here until that reading and **is not a flag of this CLI** - `claude --help |
+# grep -i turn` returns six lines and none of them is an option - so every command built before the
+# fix would have been rejected before the agent did anything. `max_turns_per_run` stays declared in
+# factory/budgets.yaml; what it has no longer is a pre-run enforcer, which that file now says.
 FLAGS: dict[str, str] = {
     "agent": "--agent",
     "model": "--model",
-    "max_turns": "--max-turns",
     "max_usd": "--max-budget-usd",
     "permission_mode": "--permission-mode",
     "allowed_tools": "--allowed-tools",
@@ -226,15 +234,17 @@ def build_command(budgets: Mapping[str, Any], agent: str, task: str) -> tuple[st
         )
     argv: list[str] = ["claude", "-p", task, FLAGS["agent"], agent]
     argv += [FLAGS["model"], str(model)]
-    argv += [FLAGS["max_turns"], str(entry["max_turns_per_run"])]
     argv += [FLAGS["max_usd"], str(entry["max_usd_per_run"])]
     argv += [FLAGS["permission_mode"], str(permission_mode)]
+    # Both options are variadic - `--allowed-tools <tools...>` - so each tool is its own argument.
+    # Comma-joined they become one tool named "Read,Grep,Glob,Bash,Write", which grants nothing.
+    # Safe because every list below is followed by another option, so the variadic stops there.
     allowed = entry.get("allowed_tools") or []
     if allowed:
-        argv += [FLAGS["allowed_tools"], ",".join(str(tool) for tool in allowed)]
+        argv += [FLAGS["allowed_tools"], *(str(tool) for tool in allowed)]
     denied = entry.get("denied_tools") or []
     if denied:
-        argv += [FLAGS["denied_tools"], ",".join(str(tool) for tool in denied)]
+        argv += [FLAGS["denied_tools"], *(str(tool) for tool in denied)]
     argv += ["--setting-sources", "project", "--strict-mcp-config", "--output-format", "json"]
     return tuple(argv)
 

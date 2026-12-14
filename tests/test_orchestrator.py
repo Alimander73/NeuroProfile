@@ -19,6 +19,8 @@ these flags. That is said in the module's own docstring rather than left for a r
 from __future__ import annotations
 
 import json
+import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -233,13 +235,34 @@ def test_the_command_carries_every_limit_the_budget_declares(root: Path) -> None
     for flag, value in [
         ("--agent", "qa"),
         ("--model", "claude-haiku-5-5"),
-        ("--max-turns", "20"),
         ("--max-budget-usd", "0.5"),
         ("--permission-mode", "acceptEdits"),
     ]:
         assert argv[argv.index(flag) + 1] == value, f"{flag} did not carry {value}"
     assert "--strict-mcp-config" in argv
     assert argv[argv.index("--setting-sources") + 1] == "project"
+
+
+def test_no_turn_limit_is_emitted_because_the_cli_has_none(root: Path) -> None:
+    """Measured against Claude Code 2.1.346 on 2026-12-14: `claude --help | grep -i turn` returns
+    six lines and not one of them is a flag. `--max-turns` was emitted until then, so every command
+    the orchestrator built would have been rejected before the agent did anything.
+
+    `max_turns_per_run` stays declared in the budget. What it no longer has is a pre-run enforcer,
+    which `factory/budgets.yaml`'s comment now says instead of implying.
+    """
+    report = start(root, Fake())
+    assert not [part for part in report.plan.command if "turn" in part.casefold()]
+
+
+def test_the_tool_lists_arrive_as_separate_arguments(root: Path) -> None:
+    """`--allowed-tools <tools...>` is variadic. Joined with commas it is one tool named
+    `Read,Grep,Glob,Bash,Write`, which grants nothing and denies nothing."""
+    argv = list(start(root, Fake()).plan.command)
+    at = argv.index("--allowed-tools")
+    assert argv[at + 1 : at + 3] == ["Read", "Grep"], "the fixture's two tools, one argument each"
+    denied = argv.index("--disallowed-tools")
+    assert argv[denied + 1 : denied + 2] == ["WebFetch"]
 
 
 def test_the_agent_s_model_wins_over_the_global_default(root: Path) -> None:
@@ -591,3 +614,53 @@ def test_status_against_the_real_repository_refuses_for_the_one_expected_reason(
     printed = capsys.readouterr().out
     assert "is not declared" in printed
     assert "rows this month" in printed
+
+
+# --- the control that would have caught the flags being wrong ------------------------------
+
+
+def _cli_flags() -> set[str] | None:
+    """Every long option `claude --help` lists, or None where the CLI is not installed."""
+    found = shutil.which("claude")
+    if found is None:
+        return None
+    helped = subprocess.run(  # noqa: S603 - the binary is the one on PATH, with no arguments
+        [found, "--help"], capture_output=True, text=True, check=False
+    )
+    return set(re.findall(r"--[a-zA-Z][a-zA-Z-]*", helped.stdout))
+
+
+def test_every_flag_the_orchestrator_emits_is_one_the_cli_knows() -> None:
+    """The control `#79` admitted it did not have.
+
+    That pull request said the flag spellings came from the reference and had never been executed,
+    and the first real run duly found `--max-turns` gone from Claude Code 2.1.346. A docstring
+    admitting a gap is not a control; this is. It skips where the CLI is absent - every CI runner -
+    and runs on the declared machine, which under `ADR-0005` is the only machine that launches
+    anything.
+    """
+    known = _cli_flags()
+    if known is None:
+        pytest.skip("the Claude Code CLI is not installed here, so its flags cannot be read")
+    emitted = {flag for flag in orchestrator.FLAGS.values()}
+    emitted |= {"--setting-sources", "--strict-mcp-config", "--output-format", "--print"}
+    unknown = sorted(flag for flag in emitted if flag not in known)
+    assert not unknown, f"the orchestrator emits flags this CLI does not know: {unknown}"
+
+
+def test_the_result_json_this_cli_returns_is_the_shape_metrics_reads() -> None:
+    """Taken from one real minimal call on 2026-12-14, not from documentation: the keys
+    `factory/orchestrator.py` parses are the keys that came back."""
+    real = {
+        "total_cost_usd": 0,
+        "num_turns": 1,
+        "is_error": True,
+        "result": "Not logged in \u00b7 Please run /login",
+        "subtype": "success",
+    }
+    usd, turns, reported = orchestrator.metrics(
+        completed(["claude"], out=json.dumps(real)), BUDGETS, "qa"
+    )
+    assert reported is True
+    assert usd == 0.0
+    assert turns == 1
