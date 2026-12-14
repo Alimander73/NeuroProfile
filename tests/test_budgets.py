@@ -8,12 +8,17 @@ declared, the same function starts checking it for real.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / ".claude" / "hooks"))
+
+from guard_paths import PROTECTED  # noqa: E402 - the hook is a script, not an installed package
+
 BUDGETS = REPO / "factory" / "budgets.yaml"
 
 GLOBAL_KEYS = (
@@ -46,6 +51,7 @@ AGENT_KEYS = (
 # Whatever a budget says, the guard refuses these. Granting one here would be a declaration that
 # contradicts the enforcement, which is worse than either on its own.
 UNGRANTABLE = (
+    ".github/",
     "factory/",
     ".claude/",
     ".git/",
@@ -161,6 +167,17 @@ def test_the_agent_check_accepts_a_sound_declaration() -> None:
             "network": True,
         },
     )
+
+
+def test_the_ungrantable_list_is_the_guard_s_own_list() -> None:
+    """The two lists were copied by hand and nothing held them together.
+
+    `UNGRANTABLE` above exists to catch a budget that declares what the guard refuses anyway. If it
+    drifts from `PROTECTED` it stops catching exactly the grant nobody thought of - which is the
+    only kind that gets written. So the declaration is checked against the enforcement rather than
+    against a second copy of it.
+    """
+    assert set(UNGRANTABLE) == {prefix for prefix, _ in PROTECTED}
 
 
 def test_every_declared_agent_is_well_formed() -> None:

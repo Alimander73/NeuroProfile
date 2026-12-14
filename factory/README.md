@@ -25,7 +25,7 @@ condition that ends it.
 | `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
 | `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
-| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |

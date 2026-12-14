@@ -43,6 +43,7 @@ from typing import Any, NoReturn
 
 # Refused to every agent, whatever its write paths say (ADR-0004, point 5).
 PROTECTED: tuple[tuple[str, str], ...] = (
+    (".github/", "an agent does not rewrite the CI that judges its own pull request"),
     ("factory/", "an agent does not rewrite the rules that constrain it"),
     (".claude/", "an agent does not rewrite its own definition"),
     (".git/", "git's own storage is not an agent's to edit"),

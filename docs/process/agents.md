@@ -70,4 +70,9 @@ real only where the guard asserts it; the guard's tests are the proof, not this 
 - Download a dataset that the owner has not approved.
 - Change a validation protocol, a split rule or a leakage test.
 - Write in `docs/architecture/adr/` other than to propose a new ADR, never to edit an accepted one.
+- Write in `.github/`. *Added 2026-12-13, issue `#80`.* The guard refuses it whatever a budget
+  grants, for the reason `ADR-0004`'s 2026-12-13 amendment recorded and left for an issue: an agent
+  that can rewrite the workflow decides whether the checks that judge its own pull request run at
+  all. It is the ninth prefix of the guard's protected list and the first one this repository added
+  after the eight that `ADR-0004` point 5 names.
 - Report a metric that has no row in the experiment record.
