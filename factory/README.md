@@ -18,7 +18,7 @@ condition that ends it.
 
 | File | What it is |
 | --- | --- |
-| `budgets.yaml` | the single declaration of what each agent may do. Its `agents` map is empty on purpose |
+| `budgets.yaml` | the single declaration of what each agent may do, and of which machine may launch the factory (`global.launch_host`, ADR-0005 point 1). Its `agents` map is empty on purpose |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
 | `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
