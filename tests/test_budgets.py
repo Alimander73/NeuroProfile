@@ -9,14 +9,18 @@ declared, the same function starts checking it for real.
 from __future__ import annotations
 
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / ".claude" / "hooks"))
 
+from factory import gates  # noqa: E402 - the factory is not an installed package
 from guard_paths import PROTECTED  # noqa: E402 - the hook is a script, not an installed package
 
 BUDGETS = REPO / "factory" / "budgets.yaml"
@@ -178,6 +182,52 @@ def test_the_ungrantable_list_is_the_guard_s_own_list() -> None:
     against a second copy of it.
     """
     assert set(UNGRANTABLE) == {prefix for prefix, _ in PROTECTED}
+
+
+def _window_admits(moment: datetime) -> bool:
+    """Whether the **declared** window admits `moment`, asked of the gate rather than of a copy.
+
+    Every other argument is made harmless on purpose - the declared host, no rows, no stop file,
+    nothing in flight - so that the only gate left to refuse is the one about hours.
+    """
+    config = budgets()
+    verdict = gates.check(
+        budgets=config,
+        agent="qa-validation-engineer",
+        now=moment,
+        host=str(config["global"]["launch_host"]),
+        rows=[],
+        stopped=False,
+        runs_in_flight=0,
+    )
+    return not [reason for reason in verdict.reasons if "allowed_hours" in reason]
+
+
+def test_the_declared_window_admits_the_evening_and_still_refuses_the_working_day() -> None:
+    """The property the owner decided on 2026-12-14, not the string he decided it as.
+
+    The window was `01:00-07:00` because that is outside the hours he works interactively, which is
+    the right reason **for an unattended run**. At rung 0 nobody runs unattended: a person reads
+    every run, and that person is awake in the evening and not at 01:00. The factory's first run was
+    refused at 22:07 by this very gate, and waiting for 01:00 would have bought it no supervision at
+    all - only a later start with nobody watching.
+
+    Pinning the literal `"21:00-07:00"` would assert nothing: it would restate the file. This
+    asserts what the change was **for**, so it still holds if the hours are tuned again, and it
+    refuses the
+    one thing the change must not become - a factory open all day. It also puts the gate's
+    midnight crossing against the real declaration, where until now it had only been seen to work
+    against fixtures.
+    """
+    assert _window_admits(datetime(2026, 12, 14, 21, 7, tzinfo=ZoneInfo("Europe/Madrid"))), (
+        "the evening is when a person is there to read the run"
+    )
+    assert _window_admits(datetime(2026, 12, 15, 3, 0, tzinfo=ZoneInfo("Europe/Madrid"))), (
+        "the small hours stay in, so the window still crosses midnight"
+    )
+    assert not _window_admits(datetime(2026, 12, 15, 12, 0, tzinfo=ZoneInfo("Europe/Madrid"))), (
+        "a factory open during the working day is the thing this must not become"
+    )
 
 
 def test_every_declared_agent_is_well_formed() -> None:
