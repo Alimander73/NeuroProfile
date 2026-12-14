@@ -230,6 +230,58 @@ def test_the_declared_window_admits_the_evening_and_still_refuses_the_working_da
     )
 
 
+# One turn of `claude-sonnet-5-5` through Claude Code 2.1.346, answering the single word `OK`,
+# measured on 2026-12-14 on the declared machine, taken from the CLI's own JSON:
+#
+#   claude -p "Reply with exactly: OK" --max-budget-usd 0.05 --output-format json
+#      is_error= True | total_cost_usd= 0.35685 | num_turns= 1
+#
+# Five probes that day ranged from 0.0726695 to 0.35685 depending on how much context was loaded.
+# The dearest is the one used here: a ceiling argued from the cheapest observation is not a ceiling.
+MEASURED_TURN_USD = 0.35685
+
+
+def test_a_run_s_ceiling_affords_more_than_one_turn() -> None:
+    """A ceiling below the floor of the task is not a budget, it is a guaranteed failure.
+
+    `max_usd_per_run` is the **only** brake that acts before a run, and the first real run showed it
+    cannot even act then: `--max-budget-usd` is read *after* a turn, so a cap of `0.05` still
+    produced a turn costing `0.35685` and only then refused to go on. Whatever the cap says, the
+    first turn happens.
+
+    One turn cannot be a review. The `QA & Validation Engineer` must at minimum read something and
+    then report what it read, so a ceiling that affords one turn and not two guarantees the run ends
+    as `failed` partway through - and the ledger would record a budget failure where the real event
+    was a ceiling set below the floor of the task.
+
+    "More than one turn" is not a number picked for this test: it is the least the agent's own job
+    description requires. The figure it is measured against is, and it carries the command that
+    produced it above.
+    """
+    for name, entry in (budgets()["agents"] or {}).items():
+        ceiling = float(entry["max_usd_per_run"])
+        assert ceiling > 2 * MEASURED_TURN_USD, (
+            f"{name}: max_usd_per_run {ceiling} does not afford two turns at "
+            f"{MEASURED_TURN_USD} each, and one turn cannot be a review"
+        )
+
+
+def test_a_period_affords_more_than_one_run() -> None:
+    """The companion that stops the first ceiling being raised on its own.
+
+    This one already held before 2026-12-14 and must keep holding after: a monthly ceiling that one
+    run at the per-run ceiling can exhaust is a ceiling spent the first time it is used. It is the
+    assertion that would catch `max_usd_per_run` being raised while `max_usd_per_period` stayed
+    where it was - which is exactly the half-change this repository would otherwise have made.
+    """
+    for name, entry in (budgets()["agents"] or {}).items():
+        per_run = float(entry["max_usd_per_run"])
+        per_period = float(entry["max_usd_per_period"])
+        assert per_period >= 2 * per_run, (
+            f"{name}: max_usd_per_period {per_period} is exhausted by one run of {per_run}"
+        )
+
+
 def test_every_declared_agent_is_well_formed() -> None:
     """Since 2026-12-13 this loop is no longer passing over an empty map: it checks the
     `qa-validation-engineer` entry that issue #81 declared."""
