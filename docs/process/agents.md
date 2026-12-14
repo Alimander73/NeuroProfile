@@ -1,8 +1,8 @@
 # Agent roles
 
-NeuroProfile is built with a supervised multi-agent factory. **No agent exists yet.** This table
-is the plan, and the `Status` column is the truth: an agent is `active` only when it has a
-definition file the orchestrator can launch, declared write paths and a budget.
+NeuroProfile is built with a supervised multi-agent factory. **One agent exists**, since
+2026-12-13. This table is the plan, and the `Status` column is the truth: an agent is `active` only
+when it has a definition file the orchestrator can launch, declared write paths and a budget.
 
 Agents are created **one at a time, when their first real task arrives**, not as a catalogue up
 front. A role without a task is a role nobody has had to specify properly.
@@ -23,15 +23,28 @@ where a wrong decision produces a plausible number about the wrong thing. `ADR-0
 decision and the table behind it. **No row changes status here**: naming the first agent is not
 creating it, and all seven stay `planned`.
 
-| Role | Responsibility | May write in | Status |
-|---|---|---|---|
-| Scientific Researcher | Review publications, datasets, labels and licences; produce datasheets | `docs/science/` | planned |
-| EEG Data Engineer | Manifests, checksums, preprocessing pipelines | `data/manifests/`, `src/neuroprofile/data/`, `src/neuroprofile/signal/` | planned |
-| ML Engineer | Experiments, training, evaluation | `src/neuroprofile/models/`, `exp/` branches, experiment record | planned |
-| AI Architect | Propose ADRs and the data model | `docs/architecture/` | planned |
-| Full-Stack Developer | Implement stories in the API and the web | `src/neuroprofile/api/`, `web/` | planned |
-| QA & Validation Engineer | Verify the definition of done and the acceptance criteria; report, never approve | pull request comments | planned |
-| Product Manager | Write and maintain PRDs, backlog and priorities | `docs/product/` | planned |
+*And on 2026-12-13 one of them does, which closes both notes above.* The orchestrator exists
+(`factory/orchestrator.py`, issue `#79`), so the condition this file sets for `active` can be met
+for the first time, and issue `#81` met it for the row it named: the **`QA & Validation Engineer`**
+has a definition file, a budget entry and one declared write path. **Six rows are still `planned`,
+and the `EEG Data Engineer`'s is one of them** — fourteen stories of its column were done in
+supervised sessions. That is the recorded postponement of `ADR-0004`, not a drift, and nothing here
+changes it.
+
+| Role | Responsibility | May write in | Launched as | Status |
+|---|---|---|---|---|
+| Scientific Researcher | Review publications, datasets, labels and licences; produce datasheets | `docs/science/` | — | planned |
+| EEG Data Engineer | Manifests, checksums, preprocessing pipelines | `data/manifests/`, `src/neuroprofile/data/`, `src/neuroprofile/signal/` | — | planned |
+| ML Engineer | Experiments, training, evaluation | `src/neuroprofile/models/`, `exp/` branches, experiment record | — | planned |
+| AI Architect | Propose ADRs and the data model | `docs/architecture/` | — | planned |
+| Full-Stack Developer | Implement stories in the API and the web | `src/neuroprofile/api/`, `web/` | — | planned |
+| QA & Validation Engineer | Verify the definition of done and the acceptance criteria; report, never approve | pull request comments, and `docs/logbook/` | `qa-validation-engineer` | active |
+| Product Manager | Write and maintain PRDs, backlog and priorities | `docs/product/` | — | planned |
+
+`Launched as` is the key the orchestrator passes to `--agent`, which is also the name of the
+definition file in `.claude/agents/` and of the entry in `factory/budgets.yaml`. The three are one
+string, and `tests/test_agent_roles.py` asserts it: a status that outran its definition file would
+be exactly what the paragraph above warns about.
 
 Beyond its own column, every agent may write in `docs/logbook/`: the rule that a task records what
 it did in the same commit applies to agents too.

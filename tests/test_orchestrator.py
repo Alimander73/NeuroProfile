@@ -1,0 +1,593 @@
+"""The orchestrator is asserted without launching anything, and that is the whole design.
+
+Every child process goes through one injected `runner`, so these tests see the exact argument list
+and the exact environment that would reach the Claude Code CLI, `git` and `gh` — and none of them
+runs. What matters most is asserted here rather than hoped for after a real run:
+
+- ``FACTORY_AGENT`` reaches the child, because nothing else in this repository sets it and
+  ``.claude/hooks/guard_paths.py`` returns 0 before parsing anything without it. If this is wrong,
+  a run executes with **none** of `ADR-0004` points 5, 6 and 10 applying.
+- ``FACTORY_REPO`` is the worktree and not the main checkout, because the guard resolves every path
+  against it.
+- A refused gate writes no row, opens no worktree and launches nothing.
+- The person's own shell does not reach the child.
+
+The CLI itself is not installed on this machine, so what cannot be asserted here is that it accepts
+these flags. That is said in the module's own docstring rather than left for a reader to discover.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from factory import orchestrator, run  # noqa: E402 - the factory is not an installed package
+
+NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
+HOST = "the-declared-machine.local"
+
+BUDGETS: dict[str, Any] = {
+    "billing": {"mode": "subscription"},
+    "global": {
+        "launch_host": HOST,
+        "max_concurrent_runs": 1,
+        "max_runs_per_day": 4,
+        "on_rate_limit": "pause_until_next_window",
+        "allowed_hours": "01:00-07:00",
+        "timezone": "Europe/Madrid",
+        "default_model": "claude-sonnet-5-5",
+        "period": "monthly",
+        "max_usd_per_period": 20,
+        "stop_file": "factory/STOP",
+        "auto_pr": True,
+        "auto_merge": False,
+    },
+    "agents": {
+        "qa": {
+            "model": "claude-haiku-5-5",
+            "max_runs_per_day": 2,
+            "max_usd_per_period": 5,
+            "max_usd_per_run": 0.5,
+            "max_turns_per_run": 20,
+            "permission_mode": "acceptEdits",
+            "write_paths": ["docs/logbook/"],
+            "allowed_tools": ["Read", "Grep"],
+            "denied_tools": ["WebFetch"],
+            "network": False,
+        }
+    },
+}
+
+# What a person's own shell puts in an environment, and what upstream's `.zshrc` aliases broke.
+PERSON_ENV = {
+    "PATH": "/usr/bin",
+    "HOME": "/Users/someone",
+    "SHELL": "/bin/zsh",
+    "ZDOTDIR": "/Users/someone/.config/zsh",
+    "BASH_ENV": "/Users/someone/.bashrc",
+    "ENV": "/Users/someone/.shinit",
+    "ANTHROPIC_API_KEY": "not-this-one-either",
+}
+
+DONE = json.dumps({"total_cost_usd": 0.07, "num_turns": 5, "is_error": False})
+
+
+def completed(
+    argv: Sequence[str], code: int = 0, out: str = "", err: str = ""
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess(args=list(argv), returncode=code, stdout=out, stderr=err)
+
+
+class Fake:
+    """Records every child process the orchestrator would start, and starts none of them."""
+
+    def __init__(
+        self, *, claude: subprocess.CompletedProcess[str] | None = None, worktrees: str = ""
+    ) -> None:
+        self.calls: list[dict[str, Any]] = []
+        self.claude = claude
+        self.worktrees = worktrees
+        self.claude_results: list[subprocess.CompletedProcess[str]] = []
+
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        cwd: Path | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        listed = list(argv)
+        self.calls.append({"argv": listed, "cwd": cwd, "env": None if env is None else dict(env)})
+        if listed[:3] == ["git", "worktree", "list"]:
+            return completed(listed, out=self.worktrees)
+        if listed[0] == "claude":
+            if self.claude_results:
+                return self.claude_results.pop(0)
+            return self.claude or completed(listed, out=DONE)
+        if listed[:3] == ["gh", "pr", "create"]:
+            return completed(listed, out="https://github.com/Alimander73/NeuroProfile/pull/999")
+        return completed(listed)
+
+    @property
+    def launched(self) -> list[dict[str, Any]]:
+        return [call for call in self.calls if call["argv"][0] == "claude"]
+
+    def argv_of(self, *prefix: str) -> list[dict[str, Any]]:
+        return [call for call in self.calls if call["argv"][: len(prefix)] == list(prefix)]
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A repository with a budget file and nothing else. Never the real one: a test that launched
+    against the real checkout would open a real worktree."""
+    (tmp_path / "factory").mkdir()
+    (tmp_path / "factory" / "budgets.yaml").write_text(
+        yaml.safe_dump(BUDGETS, sort_keys=False), encoding="utf-8"
+    )
+    return tmp_path
+
+
+def start(root: Path, fake: Fake, **overrides: Any) -> orchestrator.Report:
+    call: dict[str, Any] = {
+        "root": root,
+        "agent": "qa",
+        "task": "#81",
+        "now": NOW,
+        "host": HOST,
+        "runner": fake,
+        "parent_env": PERSON_ENV,
+    }
+    call.update(overrides)
+    return orchestrator.start(**call)
+
+
+# --- the one property this whole module exists for -----------------------------------------
+
+
+def test_the_child_carries_factory_agent_so_the_guard_wakes_up(root: Path) -> None:
+    """Nothing else in this repository sets it, and without it the guard returns 0 before parsing
+    anything. If this assertion ever fails, a run executes with the guard switched off."""
+    fake = Fake()
+    start(root, fake)
+    assert fake.launched, "nothing was launched"
+    assert fake.launched[0]["env"]["FACTORY_AGENT"] == "qa"
+
+
+def test_the_child_carries_the_write_paths_the_budget_declares(root: Path) -> None:
+    fake = Fake()
+    start(root, fake)
+    declared = json.loads(fake.launched[0]["env"]["FACTORY_WRITE_PATHS"])
+    assert declared == ["docs/logbook/"]
+
+
+def test_factory_repo_is_the_worktree_and_not_the_checkout(root: Path) -> None:
+    """The guard resolves every path against `FACTORY_REPO`. Point it at the main checkout and
+    every legitimate write inside the worktree looks like an escape from the repository."""
+    fake = Fake()
+    report = start(root, fake)
+    assert fake.launched[0]["env"]["FACTORY_REPO"] == str(report.plan.worktree)
+    assert fake.launched[0]["env"]["FACTORY_REPO"] != str(root)
+
+
+def test_the_network_is_withheld_unless_the_budget_grants_it(root: Path) -> None:
+    fake = Fake()
+    start(root, fake)
+    assert fake.launched[0]["env"]["FACTORY_NETWORK"] == "false"
+
+
+def test_the_network_is_granted_when_the_budget_says_true(root: Path) -> None:
+    """Negative control: a wiring that always said "false" would pass the test above."""
+    budgets = json.loads(json.dumps(BUDGETS))
+    budgets["agents"]["qa"]["network"] = True
+    (root / "factory" / "budgets.yaml").write_text(
+        yaml.safe_dump(budgets, sort_keys=False), encoding="utf-8"
+    )
+    fake = Fake()
+    start(root, fake)
+    assert fake.launched[0]["env"]["FACTORY_NETWORK"] == "true"
+
+
+# --- a shell that is not the person's (reference detail 2) ---------------------------------
+
+
+@pytest.mark.parametrize("variable", ["SHELL", "ZDOTDIR", "BASH_ENV", "ENV", "ANTHROPIC_API_KEY"])
+def test_the_person_s_shell_does_not_reach_the_child(root: Path, variable: str) -> None:
+    """Upstream's aliases broke runs, which is why this detail is copied verbatim. The environment
+    is built from an allowlist rather than filtered, so a variable nobody thought of is absent by
+    default instead of present by accident."""
+    fake = Fake()
+    start(root, fake)
+    assert variable not in fake.launched[0]["env"]
+
+
+def test_what_the_child_does_need_is_still_there(root: Path) -> None:
+    """Negative control: an empty environment would pass every test above and launch nothing that
+    works, since the CLI's own credentials live under HOME."""
+    fake = Fake()
+    start(root, fake)
+    env = fake.launched[0]["env"]
+    assert env["PATH"] == "/usr/bin"
+    assert env["HOME"] == "/Users/someone"
+
+
+# --- the command ---------------------------------------------------------------------------
+
+
+def test_the_command_carries_every_limit_the_budget_declares(root: Path) -> None:
+    fake = Fake()
+    report = start(root, fake)
+    argv = list(report.plan.command)
+    assert argv[0] == "claude"
+    assert argv[1:3] == ["-p", "#81"]
+    for flag, value in [
+        ("--agent", "qa"),
+        ("--model", "claude-haiku-5-5"),
+        ("--max-turns", "20"),
+        ("--max-budget-usd", "0.5"),
+        ("--permission-mode", "acceptEdits"),
+    ]:
+        assert argv[argv.index(flag) + 1] == value, f"{flag} did not carry {value}"
+    assert "--strict-mcp-config" in argv
+    assert argv[argv.index("--setting-sources") + 1] == "project"
+
+
+def test_the_agent_s_model_wins_over_the_global_default(root: Path) -> None:
+    """`default_model` is `claude-sonnet-5-5` and the agent declares a cheaper one; a run that
+    ignored the agent's entry would spend the difference every night."""
+    fake = Fake()
+    report = start(root, fake)
+    assert "claude-sonnet-5-5" not in report.plan.command
+
+
+def test_an_agent_with_no_permission_mode_is_refused(root: Path) -> None:
+    """Fails closed: the CLI has a default and it is not this file's to assume."""
+    budgets = json.loads(json.dumps(BUDGETS))
+    del budgets["agents"]["qa"]["permission_mode"]
+    (root / "factory" / "budgets.yaml").write_text(
+        yaml.safe_dump(budgets, sort_keys=False), encoding="utf-8"
+    )
+    fake = Fake()
+    with pytest.raises(orchestrator.Refused, match="permission_mode"):
+        start(root, fake)
+    assert not fake.launched
+
+
+def test_nothing_is_ever_handed_to_a_shell(root: Path) -> None:
+    """Every child is an argument list, so a task string can never become a command."""
+    fake = Fake()
+    start(root, fake, task="#81; rm -rf /")
+    for call in fake.calls:
+        assert isinstance(call["argv"], list)
+        assert all(isinstance(part, str) for part in call["argv"])
+    assert fake.launched[0]["argv"][2] == "#81; rm -rf /"
+
+
+# --- the worktree (ADR-0004 point 7, reference detail 4) -----------------------------------
+
+
+def test_the_worktree_is_cut_from_origin_main_and_not_from_head(root: Path) -> None:
+    """A run must not inherit whatever the launching checkout has half-finished."""
+    fake = Fake()
+    start(root, fake)
+    adds = fake.argv_of("git", "worktree", "add")
+    assert len(adds) == 1
+    assert adds[0]["argv"][-1] == "origin/main"
+    assert "HEAD" not in adds[0]["argv"]
+
+
+def test_the_branch_is_the_one_adr_0001_names(root: Path) -> None:
+    fake = Fake()
+    report = start(root, fake)
+    assert report.plan.branch == f"agent/qa/{report.plan.run_id}"
+
+
+def test_the_worktree_is_removed_even_when_the_launch_raises(root: Path) -> None:
+    """A crashed launch that left its worktree behind would refuse every later run, because
+    concurrency is counted from the worktrees that exist."""
+
+    class Exploding(Fake):
+        def __call__(self, argv: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            if list(argv)[0] == "claude":
+                self.calls.append({"argv": list(argv), "cwd": None, "env": None})
+                raise OSError("the CLI is not installed")
+            return super().__call__(argv, **kwargs)
+
+    fake = Exploding()
+    with pytest.raises(OSError, match="not installed"):
+        start(root, fake)
+    assert fake.argv_of("git", "worktree", "remove"), "the worktree was left behind"
+
+
+def test_concurrency_is_counted_from_the_worktrees_git_reports(root: Path) -> None:
+    listing = (
+        "worktree /repo\nHEAD abc\nbranch refs/heads/main\n\n"
+        "worktree /repo/.worktrees/a\nHEAD def\nbranch refs/heads/agent/qa/a\n\n"
+        "worktree /repo/.worktrees/b\nHEAD fed\nbranch refs/heads/agent/qa/b\n"
+    )
+    assert orchestrator.runs_in_flight(root, runner=Fake(worktrees=listing)) == 2
+
+
+def test_a_run_in_flight_refuses_the_next_one(root: Path) -> None:
+    listing = "worktree /repo/.worktrees/a\nHEAD def\nbranch refs/heads/agent/qa/a\n"
+    fake = Fake(worktrees=listing)
+    with pytest.raises(orchestrator.Refused, match="max_concurrent_runs"):
+        start(root, fake)
+    assert not fake.launched
+
+
+# --- a refused run does nothing at all -----------------------------------------------------
+
+
+def test_a_refused_run_launches_nothing_and_opens_no_worktree(root: Path) -> None:
+    fake = Fake()
+    with pytest.raises(orchestrator.Refused, match="launches only from"):
+        start(root, fake, host="someone-elses-laptop.local")
+    assert not fake.launched
+    assert not fake.argv_of("git", "worktree", "add")
+
+
+def test_a_refused_run_writes_no_ledger_row(root: Path) -> None:
+    """The ledger records runs. A run that never started is not one, and a row for it would be the
+    row somebody later quotes as evidence that it happened."""
+    fake = Fake()
+    with pytest.raises(orchestrator.Refused):
+        start(root, fake, host="elsewhere.local")
+    assert not (root / "ops").exists()
+
+
+def test_the_stop_file_refuses_the_run(root: Path) -> None:
+    (root / "factory" / "STOP").write_text("", encoding="utf-8")
+    fake = Fake()
+    with pytest.raises(orchestrator.Refused, match="factory/STOP"):
+        start(root, fake)
+    assert not fake.launched
+
+
+# --- the ledger row (step 7) ---------------------------------------------------------------
+
+
+def test_a_completed_run_writes_exactly_one_row_and_it_says_where_it_ran(root: Path) -> None:
+    fake = Fake()
+    report = start(root, fake)
+    assert report.ledger_row is not None
+    lines = report.ledger_row.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    row = json.loads(lines[0])
+    assert row["host"] == HOST
+    assert row["agent"] == "qa"
+    assert row["outcome"] == "finished"
+    assert row["usd"] == 0.07
+    assert row["turns"] == 5
+    assert row["metrics_reported"] is True
+
+
+def test_an_unreported_cost_is_recorded_as_the_ceiling_and_flagged(root: Path) -> None:
+    """A budget that undercounts is the failure ADR-0005 is about; one that overcounts only
+    refuses too early. So the bound written is the ceiling the CLI itself was given, and the flag
+    beside it stops anyone quoting the bound as a measurement."""
+    fake = Fake(claude=completed(["claude"], out="not json at all"))
+    report = start(root, fake)
+    row = json.loads(report.ledger_row.read_text(encoding="utf-8")) if report.ledger_row else {}
+    assert row["usd"] == 0.5, "an unreported run must not be recorded as free"
+    assert row["metrics_reported"] is False
+
+
+def test_a_failed_run_still_gets_its_row(root: Path) -> None:
+    fake = Fake(claude=completed(["claude"], code=1, err="it went wrong"))
+    report = start(root, fake)
+    assert report.outcome == "failed"
+    assert report.ledger_row is not None
+
+
+def test_the_trace_is_kept_and_names_the_exit_code(root: Path) -> None:
+    fake = Fake(claude=completed(["claude"], code=3, out="half a thought", err="and a failure"))
+    report = start(root, fake)
+    assert report.trace is not None
+    text = report.trace.read_text(encoding="utf-8")
+    assert "exit: 3" in text
+    assert "and a failure" in text
+
+
+def test_the_trace_is_not_written_inside_the_protected_ledger_directory(root: Path) -> None:
+    """`ops/runs/` is protected precisely so that nothing but the ledger lands in it."""
+    fake = Fake()
+    report = start(root, fake)
+    assert report.trace is not None
+    assert "runs" not in report.trace.parts
+
+
+# --- one retry, and only one (reference detail 3) ------------------------------------------
+
+
+def test_authentication_failure_is_retried_once(root: Path) -> None:
+    """An interactive session rotates the token, so the first call of a night can fail for a
+    reason that is gone a second later."""
+    fake = Fake()
+    fake.claude_results = [
+        completed(["claude"], code=1, err="Authentication failed"),
+        completed(["claude"], out=DONE),
+    ]
+    report = start(root, fake)
+    assert len(fake.launched) == 2
+    assert report.outcome == "finished"
+
+
+def test_authentication_failure_is_not_retried_twice(root: Path) -> None:
+    """One retry, not a loop: `on_rate_limit: pause_until_next_window` is the same instinct."""
+    fake = Fake()
+    fake.claude_results = [
+        completed(["claude"], code=1, err="Authentication failed"),
+        completed(["claude"], code=1, err="Authentication failed"),
+    ]
+    report = start(root, fake)
+    assert len(fake.launched) == 2
+    assert report.outcome == "failed"
+
+
+def test_an_ordinary_failure_is_not_retried(root: Path) -> None:
+    fake = Fake(claude=completed(["claude"], code=1, err="the task made no sense"))
+    start(root, fake)
+    assert len(fake.launched) == 1
+
+
+# --- the pull request (step 6, ADR-0004 point 9) -------------------------------------------
+
+
+def test_a_finished_run_opens_a_pull_request_when_auto_pr_is_on(root: Path) -> None:
+    fake = Fake()
+    report = start(root, fake)
+    assert report.pull_request.endswith("/999")
+    assert fake.argv_of("gh", "pr", "create")
+
+
+def test_nothing_is_merged_or_approved(root: Path) -> None:
+    """ADR-0004 point 6 and point 9: reviewing is reporting, and nothing merges without the owner.
+    The guard refuses these to an agent; this asserts the orchestrator does not do it either."""
+    fake = Fake()
+    start(root, fake)
+    for call in fake.calls:
+        assert call["argv"][:3] != ["gh", "pr", "merge"]
+        assert call["argv"][:3] != ["gh", "pr", "review"]
+        assert call["argv"][:3] != ["gh", "pr", "ready"]
+
+
+def test_a_failed_run_opens_no_pull_request(root: Path) -> None:
+    fake = Fake(claude=completed(["claude"], code=1, err="no"))
+    report = start(root, fake)
+    assert report.pull_request == ""
+    assert not fake.argv_of("gh", "pr", "create")
+
+
+def test_auto_pr_false_opens_no_pull_request(root: Path) -> None:
+    budgets = json.loads(json.dumps(BUDGETS))
+    budgets["global"]["auto_pr"] = False
+    (root / "factory" / "budgets.yaml").write_text(
+        yaml.safe_dump(budgets, sort_keys=False), encoding="utf-8"
+    )
+    fake = Fake()
+    assert start(root, fake).pull_request == ""
+
+
+# --- the two invocations that launch nothing (ADR-0005 point 4) ----------------------------
+
+
+def test_dry_run_launches_nothing_and_writes_nothing(root: Path) -> None:
+    fake = Fake()
+    report = start(root, fake, dry_run=True)
+    assert not fake.launched
+    assert not fake.argv_of("git", "worktree", "add")
+    assert report.ledger_row is None
+    assert not (root / "ops").exists()
+
+
+def test_dry_run_still_produces_the_whole_plan(root: Path) -> None:
+    """A dry run that showed nothing would be a dry run nobody uses before a real one."""
+    report = start(root, Fake(), dry_run=True)
+    assert report.plan.command[0] == "claude"
+    assert report.plan.env["FACTORY_AGENT"] == "qa"
+
+
+def test_status_launches_nothing(root: Path) -> None:
+    fake = Fake()
+    verdict, rows = orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    assert verdict.allowed
+    assert rows == []
+    assert not fake.launched
+
+
+def test_dry_run_answers_on_the_other_machine_too(root: Path) -> None:
+    """`ADR-0005` point 4: *the other machine is unaffected for everything that launches no
+    agent*, and it names `--dry-run` among them. A dry run that refused on the wrong machine would
+    be the gate applying to the command rather than to launching, which is the one distinction that
+    ADR draws."""
+    fake = Fake()
+    report = start(root, fake, host="the-other-one.local", dry_run=True)
+    assert not fake.launched
+    assert report.plan.command[0] == "claude"
+    assert not report.verdict.allowed, "it must still say the run would be refused"
+    assert any("launches only from" in reason for reason in report.verdict.reasons)
+
+
+def test_a_dry_run_on_the_declared_machine_says_the_run_would_be_allowed(root: Path) -> None:
+    """Negative control: a dry run that always reported a refusal would pass the test above."""
+    assert start(root, Fake(), dry_run=True).verdict.allowed
+
+
+def test_status_answers_on_the_other_machine_too(root: Path) -> None:
+    """ADR-0005 point 4: the gate is on launching, not on the command."""
+    verdict, _ = orchestrator.status(
+        root=root, agent="qa", now=NOW, host="the-other-one.local", runner=Fake()
+    )
+    assert not verdict.allowed
+    assert any("launches only from" in reason for reason in verdict.reasons)
+
+
+# --- failing closed on the ledger it reads -------------------------------------------------
+
+
+def test_a_ledger_line_that_is_not_json_refuses_the_run(root: Path) -> None:
+    """A row the budget cannot read is a row the budget does not count, which is exactly the
+    silent undercount ADR-0005 describes. So it stops."""
+    path = root / "ops" / "runs" / "2026-12.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("{half a row\n", encoding="utf-8")
+    with pytest.raises(orchestrator.Refused, match="not JSON"):
+        start(root, Fake())
+
+
+def test_an_earlier_row_counts_against_today(root: Path) -> None:
+    """The ledger the orchestrator reads is the ledger the gates count, or the ceiling is
+    decoration."""
+    path = root / "ops" / "runs" / "2026-12.jsonl"
+    path.parent.mkdir(parents=True)
+    rows = [
+        {
+            "run_id": f"r-{n}",
+            "agent": "qa",
+            "task": "#81",
+            "branch": "b",
+            "started": "2026-12-14T02:00:00Z",
+            "finished": "2026-12-14T02:01:00Z",
+            "outcome": "finished",
+            "turns": 1,
+            "usd": 0.1,
+            "host": HOST,
+        }
+        for n in range(2)
+    ]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(orchestrator.Refused, match="max_runs_per_day"):
+        start(root, Fake())
+
+
+# --- the command line ----------------------------------------------------------------------
+
+
+def test_the_command_needs_an_agent() -> None:
+    assert run.main(["--status"]) == 1
+
+
+def test_a_run_needs_a_task() -> None:
+    assert run.main(["--agent", "qa"]) == 1
+
+
+def test_status_against_the_real_repository_refuses_for_the_one_expected_reason(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The real `factory/budgets.yaml` has an empty `agents` map until issue #81, so the only
+    refusal expected here is that one. Anything else means the shipped declaration is unreadable."""
+    assert run.main(["--agent", "qa", "--status", "--root", str(REPO)]) == 0
+    printed = capsys.readouterr().out
+    assert "is not declared" in printed
+    assert "rows this month" in printed

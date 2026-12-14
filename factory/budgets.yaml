@@ -54,4 +54,41 @@ global:
 #   - whatever write_paths says, the protected list in guard_paths.py wins. An agent cannot be
 #     granted factory/, .claude/, .git/, .secrets/, ops/runs/, docs/architecture/adr/,
 #     docs/science/ or tests/ by writing it here.
-agents: {}
+agents:
+  # The first agent of this factory, created 2026-12-13 by issue #81. ADR-0004's 2026-12-11
+  # amendment chose this role over the EEG Data Engineer on blast radius: its column in
+  # docs/process/agents.md is pull request comments, the smallest write path in that table, and the
+  # cost of a wrong run is a wrong comment rather than a plausible number about the wrong seconds.
+  qa-validation-engineer:
+    model: claude-sonnet-5-5   # bootstrap: the default. Haiku is the obvious cheaper candidate and
+                               # this is the first ledger evidence that could decide it.
+    max_runs_per_day: 2        # bootstrap: two pull requests a night is more than this repository
+                               # merges on most days
+    max_usd_per_period: 5      # bootstrap: a quarter of the global 20, so one agent cannot spend
+                               # the month on its own
+    max_usd_per_run: 0.5       # bootstrap: reading a pull request and writing one comment. Every
+                               # unreported run is recorded at this bound, so it is also the
+                               # overcount the orchestrator writes when the CLI reports nothing.
+    max_turns_per_run: 25      # bootstrap: read the diff, run four checks, write one comment
+    permission_mode: acceptEdits   # it writes only docs/logbook/, and the guard holds the rest.
+                                   # The orchestrator refuses an agent that declares none: the
+                                   # CLI has a default and it is not this file's to assume.
+    write_paths:
+      - docs/logbook/   # and nothing else. Its output is a comment, which is not a file.
+    allowed_tools:      # must equal `tools` in .claude/agents/qa-validation-engineer.md, which a
+      - Read            # test asserts: two expressions of one rule drift unless something holds
+      - Grep            # them together.
+      - Glob
+      - Bash
+      - Write
+    denied_tools:
+      - WebFetch        # it reads this repository and this pull request, not the web
+      - WebSearch
+      - NotebookEdit
+      - Edit            # the logbook entry is a new file; it has nothing to edit
+    network: true       # its job is `gh pr view` and `gh pr comment`, which need the network.
+                        # Declared true rather than relying on a gap: the guard's NETWORK pattern
+                        # names curl, wget, ssh and git's remote verbs and does NOT name `gh`, so
+                        # `network: false` would not in fact have withheld the network here. That
+                        # gap is recorded in this issue's logbook entry and belongs in its own
+                        # issue, not in a comment nobody reads.

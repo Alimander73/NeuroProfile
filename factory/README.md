@@ -3,10 +3,12 @@
 The supervised multi-agent machinery. [ADR-0004](../docs/architecture/adr/0004-the-agent-factory.md)
 governs it and was accepted on 2026-12-08.
 
-**What exists today: the enforcement, not the automation.** The guard, the budget declaration, the
-budget check and the ledger are here. There is no orchestrator and there are no agents, because ADR-0004 point 12
-says an agent is created when its first real task arrives, and an orchestrator with nothing to
-launch is the same guess in a different file.
+**What exists today.** The guard, the budget declaration, the budget check, the ledger and - since
+2026-12-13, issue `#79` - the orchestrator. It is the piece that sets `FACTORY_AGENT`, so it is what
+makes the guard anything other than a dormant script. **One agent exists**, since 2026-12-13 and issue `#81`: the `QA & Validation Engineer`, chosen over
+the `EEG Data Engineer` on blast radius (`ADR-0004`, amended 2026-12-11). Six roles of
+`../docs/process/agents.md` stay `planned`, because `ADR-0004` point 12 creates an agent when its
+first real task arrives and not as a catalogue.
 
 *Corrected 2026-12-11.* The clause after "because" has expired. **Point 12's condition was met on
 2026-12-10**: stories `#27`–`#33` of `PRD-001` were the *EEG Data Engineer*'s work and all seven
@@ -19,10 +21,13 @@ condition that ends it.
 | File | What it is |
 | --- | --- |
 | `budgets.yaml` | the single declaration of what each agent may do, and of which machine may launch the factory (`global.launch_host`, ADR-0005 point 1). Its `agents` map is empty on purpose |
+| `orchestrator.py` | the seven steps of one run: the gates, the worktree, the launch, the trace, the close, the pull request, the row |
+| `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
 | `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
 | `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
 
 ## How the guard behaves, and why it is safe to have it wired now

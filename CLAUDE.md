@@ -66,12 +66,10 @@ the rest.
 ## Current state
 
 Bootstrap. The repository holds the contract, the checks that enforce it, and the factory's
-enforcement: the canon, the vision, the process, ADR-0001 to ADR-0004, and the suite that asserts
+enforcement: the canon, the vision, the process, ADR-0001 to ADR-0006, and the suite that asserts
 all of it.
 
-The factory has its guard, its budget declaration and its ledger (`factory/`, `.claude/hooks/`,
-`ops/runs/`), and **no orchestrator and no agents** — ADR-0004 point 12.
-`src/neuroprofile/data/` now exists: the manifest loader and
+`src/neuroprofile/data/` exists: the manifest loader and
 verification (`#27`-`#28`, `python -m neuroprofile.data.checksums`), the BIDS table reader and the
 participant set that honours `analysis_included` (`#29`), sessions, channels and recordings (`#30`),
 the events table with the label carrying what it may not claim (`#31`, seven bands and a baseline,
@@ -116,14 +114,13 @@ transform on labelled trials is **refused with its reason**; the footing is the 
 the **named** path is enforced, not a sandbox. It also raised **`Q-016`**: whether that rule
 reaches `C-2` and `C-3` is open and the strict reading is provisional.
 
-`ADR-0004` point 12 says an agent is created when its first real task arrives. Those **fourteen**
-stories were done in supervised sessions and **no agent was created** — a recorded postponement
-since 2026-12-11, not a drift. `agents.md` still marks all seven roles `planned`.
-
-**2026-12-13 settled the factory's shape**, the reference's four orchestrator files read at last:
-Python with uv, **seven steps in, five subsystems out**, the trust ladder deferred to the fifth
-merged agent pull request, and **`ADR-0005`: one declared machine launches the factory**. Its
-trigger - `PRD-002`'s stories cut, a third `ADR-0004` amendment - was **met the same day, so the
-orchestrator is the next factory work**. Factory work needs **no PRD**: its own track in
-`workflow.md`, one issue per piece citing the ADR point it implements. Still **nothing has run** -
-`ops/runs/` is empty and the guard has never refused anything outside a test.
+**The factory has a launcher since 2026-12-13.** Factory work takes **no PRD**: its own track in
+`workflow.md`, one issue per piece citing the ADR point. `#77`-`#81` built it — the launching
+machine declared (`global.launch_host`) and in every ledger row, `gates.py`'s **nine gates** that
+deny with a reason, `.github/` protected (**nine** prefixes), `factory/orchestrator.py` — Python,
+**seven steps**, a wrapper on the Claude Code CLI in headless mode, and the only thing that sets
+`FACTORY_AGENT`, so until it existed the guard was a dormant script — and the **first agent**, the
+`QA & Validation Engineer`, `active`: `docs/logbook/` is its only write path, it reports and
+**never approves**. The trust ladder waits for the fifth merged agent pull request. Six roles stay
+`planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a recorded
+postponement and not a drift.
