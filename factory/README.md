@@ -25,7 +25,7 @@ condition that ends it.
 | `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
 | `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
-| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80` |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80`. Its network gate names `gh` whole since issue `#89` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
@@ -61,3 +61,14 @@ docstring, so that nobody mistakes silence for coverage.
 The guard activates on an environment variable, so its authority ends where the convention that
 only the orchestrator launches agents ends. ADR-0004 records this as a known limitation rather
 than hiding it.
+
+The network gate names commands, not sockets. `gh` joined `curl`, `wget`, `ssh`, `scp`, `rsync` and
+git's remote verbs on 2026-12-14 (issue `#89`) — before that, `network: false` withheld nothing from
+an agent that reached GitHub through `gh api`, a gap recorded on 2026-12-13 rather than exploited.
+`gh` is named whole and not by subcommand, because every subcommand that does anything talks to
+api.github.com and a list of the ones that transfer data is a list the next subcommand escapes. What
+is still not covered: the names are anchored to command position, so `FOO=1 gh api` and
+`xargs gh api` are not matched, exactly as they are not for `curl`; and an interpreter that opens a
+socket itself is not a named command at all — `python -c` is banned outright, which is the escape
+that was worth closing, and a script in a file is not. The gate is a declaration with teeth, not a
+sandbox.

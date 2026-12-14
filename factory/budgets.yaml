@@ -92,8 +92,10 @@ agents:
       - NotebookEdit
       - Edit            # the logbook entry is a new file; it has nothing to edit
     network: true       # its job is `gh pr view` and `gh pr comment`, which need the network.
-                        # Declared true rather than relying on a gap: the guard's NETWORK pattern
-                        # names curl, wget, ssh and git's remote verbs and does NOT name `gh`, so
-                        # `network: false` would not in fact have withheld the network here. That
-                        # gap is recorded in this issue's logbook entry and belongs in its own
-                        # issue, not in a comment nobody reads.
+                        # Declared true rather than relying on a gap: when this entry was written on
+                        # 2026-12-13 the guard's NETWORK pattern named curl, wget, ssh and git's
+                        # remote verbs and did NOT name `gh`, so `network: false` would not in fact
+                        # have withheld the network here. Closed on 2026-12-14 by issue #89, which
+                        # put `gh` in that pattern whole: `false` here would now refuse this agent
+                        # its own job, which is the declaration being true and enforced rather than
+                        # true and unchecked.

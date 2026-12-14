@@ -90,8 +90,21 @@ BANNED: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 # Only consulted when the budget withholds the network.
+#
+# `gh` is named whole, and not by subcommand, decided by the owner on 2026-12-14 (issue #89). Until
+# then it was absent, so `network: false` withheld nothing from an agent that reached GitHub through
+# `gh api` - the gap found on 2026-12-13 while the first agent was declared, recorded then rather
+# than exploited. Every `gh` subcommand that does anything talks to api.github.com, `gh pr view`
+# included, so the whole command is what the budget decides; a list of the subcommands that transfer
+# data is a list the next subcommand escapes. An agent that needs `gh` declares `network: true`,
+# which is what the QA & Validation Engineer does, and that declaration is the whole point.
+#
+# Like `curl`, the name is anchored to command position, so `FOO=1 gh api` and `xargs gh api` are
+# not matched: this guard does not parse the shell, and the limit is the same one its docstring
+# states above. Matching a bare `gh` anywhere would refuse `uv run pytest -k gh`, and a guard that
+# refuses the test suite is a brick.
 NETWORK = re.compile(
-    r"(?:^|[;&|(\n]\s*)(?:curl|wget|nc|ncat|telnet|ssh|scp|sftp|rsync)\b"
+    r"(?:^|[;&|(\n]\s*)(?:curl|wget|nc|ncat|telnet|ssh|scp|sftp|rsync|gh)\b"
     r"|\bgit\s+(?:clone|fetch|pull|ls-remote)\b"
 )
 
