@@ -83,6 +83,19 @@ FLAGS: dict[str, str] = {
 PASSED_THROUGH: tuple[str, ...] = (
     "PATH",
     "HOME",
+    # 2026-12-14, issue #93: the factory's first real run failed with
+    # `"api_error":"no_credential"` while the CLI was in fact logged in, because HOME alone does
+    # not let it read its credential. Measured against Claude Code 2.1.346 - same binary, same
+    # flags, same directory, changing only the environment:
+    #   env -i PATH=.. HOME=.. TMPDIR=.. LANG=..          -> no_credential, "Not logged in"
+    #   env -i PATH=.. HOME=.. TMPDIR=.. LANG=.. USER=..  -> answered, usd 0.0845215
+    # The macOS keychain lookup wants the username. A third probe that added LOGNAME as well
+    # changed nothing, so LOGNAME is not passed.
+    #
+    # The Windows counterpart USERNAME is deliberately absent: nothing has measured it, and
+    # `ADR-0005` means only the declared machine launches anything - today a Mac - so on Windows
+    # this line is unreachable rather than wrong. The day that host changes, this is where to look.
+    "USER",
     "USERPROFILE",
     "HOMEDRIVE",
     "HOMEPATH",

@@ -75,6 +75,7 @@ BUDGETS: dict[str, Any] = {
 PERSON_ENV = {
     "PATH": "/usr/bin",
     "HOME": "/Users/someone",
+    "USER": "someone",
     "SHELL": "/bin/zsh",
     "ZDOTDIR": "/Users/someone/.config/zsh",
     "BASH_ENV": "/Users/someone/.bashrc",
@@ -221,6 +222,32 @@ def test_what_the_child_does_need_is_still_there(root: Path) -> None:
     env = fake.launched[0]["env"]
     assert env["PATH"] == "/usr/bin"
     assert env["HOME"] == "/Users/someone"
+
+
+def test_the_child_carries_the_identity_its_credential_lookup_needs(root: Path) -> None:
+    """The factory's first real run failed on exactly this, and `HOME` was not enough.
+
+    `ops/runs/2026-12.jsonl` holds the row - `outcome: failed`, one turn, nothing spent - and
+    `ops/traces/20261214T212606-4194.txt` holds the reason: ``"api_error":"no_credential"``,
+    ``"Not logged in · Please run /login"``. The CLI *was* logged in; its keychain credential had
+    been created fifty minutes earlier and the same binary authenticates from an ordinary shell.
+    What it could not do was authenticate from the environment this module builds.
+
+    Measured on 2026-12-14 against Claude Code 2.1.346, same binary, flags and directory, changing
+    only the environment::
+
+        env -i PATH=.. HOME=.. TMPDIR=.. LANG=.. claude -p "Reply with exactly: OK" ...
+           api_error= no_credential | result= Not logged in . Please run /login | usd= 0
+
+        env -i PATH=.. HOME=.. TMPDIR=.. LANG=.. USER=.. claude -p "Reply with exactly: OK" ...
+           api_error= None | result= OK | usd= 0.0845215
+
+    `USER` alone is enough: a third probe adding `LOGNAME` as well changed nothing, so it is not
+    passed. The macOS keychain lookup wants the username and nothing more.
+    """
+    fake = Fake()
+    start(root, fake)
+    assert fake.launched[0]["env"]["USER"] == "someone"
 
 
 # --- the command ---------------------------------------------------------------------------
