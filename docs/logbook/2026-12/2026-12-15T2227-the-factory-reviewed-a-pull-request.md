@@ -73,6 +73,23 @@ have replaced the guard that was holding it during its own run. It quoted the pu
 instead and labelled its own local results as `main`. **That is the agent refusing to measure one
 thing and report it as another**, unprompted.
 
+## The finding changed something, which is the part that matters
+
+On 2026-12-16 the owner accepted the unmet box and `#90` was **retitled**:
+
+```
+- chore(factory): gh joins the guard's network gate, so network: false withholds the network
++ fix(factory): gh joins the guard's network gate, so network: false withholds the network (defect of #4)
+```
+
+**This is the first time something in this repository changed because an agent said so.** Everything
+the factory had produced until now was evidence about the factory itself - a gate refusing, a row
+written, a credential missing. This is the factory's output being acted on.
+
+The branch's commit keeps its `chore(factory)` prefix: rewriting a pushed commit needs a force-push,
+which this repository does not do. The definition of done names *the title*, and with `--merge` the
+pull request's title travels into the merge commit, where a count of escaped defects can find it.
+
 ## The trust ladder
 
 Rung 0 still. `ADR-0004` point 6 asks for five merged agent pull requests before anything moves, and
