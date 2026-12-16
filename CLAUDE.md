@@ -92,7 +92,7 @@ result on one label is never reported as evidence about another.
 where `Q-007` begins — **neither layer rejects anything**, and that is the condition under which
 both may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this one.
 
-Its epic `#26` is **closed**. The owner approved the
+The owner approved the
 `ADR-0003` download on 2026-12-10, EEG only, and **widened it to every modality on 2026-12-11**:
 `DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum
 verified,
@@ -104,8 +104,7 @@ versioned while the bytes are not. **18 participants, no session level.**
 class** but the 60 s window after `started_tutorial_artihmetic`.
 `Q-013` closed the same day: Butterworth order 3, **2-40 Hz**; `Q-014` is open, which bands that
 signal allows. **`Q-015` closed**: a reference and a labelled window **share no sample**, so the
-baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic is
-**`#57`**, **closed**, its six stories `#58`-`#63` all done. **`ADR-0006`**: MNE is a **tool at two
+baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic `#57` is **closed**. **`ADR-0006`**: MNE is a **tool at two
 call sites** - reading and filtering - never the architecture, and a test keeps its objects out of
 `signal/`. The referent applies `RF-7`'s values **zero-phase**, which squares the response; `#61`
 filters the **19 EEG channels** only.
@@ -114,13 +113,16 @@ transform on labelled trials is **refused with its reason**; the footing is the 
 the **named** path is enforced, not a sandbox. It also raised **`Q-016`**: whether that rule
 reaches `C-2` and `C-3` is open and the strict reading is provisional.
 
-**The factory has a launcher since 2026-12-13.** Factory work takes **no PRD**: its own track in
-`workflow.md`, one issue per piece citing the ADR point. `#77`-`#81` built it — the launching
-machine declared (`global.launch_host`) and in every ledger row, `gates.py`'s **nine gates** that
-deny with a reason, `.github/` protected (**nine** prefixes), `factory/orchestrator.py` — Python,
-**seven steps**, a wrapper on the Claude Code CLI in headless mode, and the only thing that sets
-`FACTORY_AGENT`, so until it existed the guard was a dormant script — and the **first agent**, the
-`QA & Validation Engineer`, `active`: `docs/logbook/` is its only write path, it reports and
-**never approves**. The trust ladder waits for the fifth merged agent pull request. Six roles stay
-`planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a recorded
-postponement and not a drift.
+**The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
+`workflow.md`, one issue per piece citing the ADR point; `#77`-`#95` built it. `ops/runs/` holds
+**two rows**, one `failed` and one **`finished`**: 11 turns, `0.408`, a 5,055-character report on
+`#90`, `permission_denials: []`. Three defects only running found: `--max-turns` is **not a flag of
+this CLI**, `USER` was missing from the child's environment so the credential was unreadable, and
+`max_usd_per_run: 0.5` sat **below the floor of the task**. Window `21:00-07:00`, ceilings `3.0` a
+run and `15` a month — those dollars are **plan allowance, not money**: the login is a subscription
+with no overage, so nothing reaches a bill. The `QA & Validation Engineer` **reports and never
+approves**, now demonstrated: four boxes left to the owner, its own inference marked as inference, a
+refusal to measure one thing and report it as another. **The guard has still never refused a real
+agent action.** The ladder waits for five merged agent pull requests; this run opened a comment. Six
+roles stay `planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a
+recorded postponement and not a drift.
