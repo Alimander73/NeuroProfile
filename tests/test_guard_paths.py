@@ -220,8 +220,13 @@ ALLOWED_COMMANDS = [
     "git status --short",
     "git add data/manifests",
     "rm data/interim/stale.npy",
-    "gh issue list",
-    "gh pr view 3",
+    # `gh issue list` and `gh pr view 3` sat here until 2026-12-14. Issue #89 put `gh` in the
+    # NETWORK pattern, and AGENT_ENV withholds the network, so they are not legitimate under this
+    # environment any more: they moved to NETWORK_COMMANDS, where both directions are asserted.
+    # What stays here is `gh` as a word that is not the command. The pattern is anchored to command
+    # position, and this is the control that says so: without it, widening the pattern to a bare
+    # `\bgh\b` would pass the suite while refusing a legitimate test selection.
+    "uv run pytest tests/test_guard_paths.py -k gh",
 ]
 
 
@@ -241,16 +246,45 @@ def test_a_bash_call_with_no_command_is_refused(tmp_path: Path) -> None:
 # --- the network gate ----------------------------------------------------------------------
 
 
-def test_the_network_is_refused_when_the_budget_withholds_it(tmp_path: Path) -> None:
-    result = run_guard(bash("wget https://example.invalid/data.zip"), AGENT_ENV, repo=tmp_path)
-    assert result.returncode == 2
+# Every command here reaches another machine, so the budget decides it and nothing else. The list
+# is exercised in both directions below, because a gate that refuses `gh pr view` to the agent whose
+# whole job is `gh pr view` would be a brick rather than a gate.
+#
+# `gh` was added on 2026-12-14 by issue #89, whole rather than by subcommand. The pattern named
+# curl, wget, ssh and git's remote verbs and did NOT name `gh`, so `network: false` withheld nothing
+# from an agent that reached GitHub through `gh api` - the gap found on 2026-12-13 while the first
+# agent was declared, recorded then and closed here. Every `gh` subcommand that does anything talks
+# to api.github.com, `gh pr view` included, so the whole command is what the budget decides; a list
+# of the subcommands that transfer data is a list the next subcommand escapes (ADR-0004, point 6).
+NETWORK_COMMANDS = [
+    "wget https://example.invalid/data.zip",
+    "curl https://example.invalid/data.zip",
+    "ssh build-host",
+    "git clone https://github.com/Alimander73/NeuroProfile",
+    "gh api repos/Alimander73/NeuroProfile/issues",
+    "gh repo clone Alimander73/NeuroProfile",
+    "gh release download v1.0.0",
+    "gh run download 12345",
+    "gh gist create notes.md",
+    "gh issue list",
+    "gh pr view 3",
+    "gh pr comment 3 --body-file comment.md",
+]
+
+
+@pytest.mark.parametrize("command", NETWORK_COMMANDS)
+def test_the_network_is_refused_when_the_budget_withholds_it(tmp_path: Path, command: str) -> None:
+    result = run_guard(bash(command), AGENT_ENV, repo=tmp_path)
+    assert result.returncode == 2, f"{command!r} was allowed"
     assert "network" in result.stderr
 
 
-def test_the_network_is_allowed_when_the_budget_grants_it(tmp_path: Path) -> None:
+@pytest.mark.parametrize("command", NETWORK_COMMANDS)
+def test_the_network_is_allowed_when_the_budget_grants_it(tmp_path: Path, command: str) -> None:
+    """The negative control for the gate, and the reason the QA agent declares `network: true`."""
     env = {**AGENT_ENV, "FACTORY_NETWORK": "true"}
-    result = run_guard(bash("wget https://example.invalid/data.zip"), env, repo=tmp_path)
-    assert result.returncode == 0, result.stderr
+    result = run_guard(bash(command), env, repo=tmp_path)
+    assert result.returncode == 0, f"{command!r} was refused: {result.stderr}"
 
 
 # --- tools this guard does not police ------------------------------------------------------
