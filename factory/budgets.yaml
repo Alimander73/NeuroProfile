@@ -24,7 +24,14 @@ global:
   max_concurrent_runs: 1   # bootstrap: no parallelism before two runs have been watched to the end
   max_runs_per_day: 4      # bootstrap: low enough that a bad night is cheap to read in the ledger
   on_rate_limit: pause_until_next_window   # never retry in a loop
-  allowed_hours: "01:00-07:00"   # bootstrap: outside the hours the owner works interactively
+  # 2026-12-13: "01:00-07:00", outside the hours the owner works interactively. That reason holds
+  # for an UNATTENDED run and the factory has none: at rung 0 a person reads every run.
+  # 2026-12-14, widened by the owner to "21:00-07:00" after this gate refused the factory's first
+  # run at 22:07. Waiting for 01:00 would have bought that run no supervision, only a later start
+  # with nobody watching - so the night window would have postponed the one run that most wants a
+  # person there. The working day stays out, this stays a window and not an always, and gates.py's
+  # midnight crossing is now exercised against the real declaration (issue #91).
+  allowed_hours: "21:00-07:00"
   timezone: Europe/Madrid        # a run in flight at 07:00 finishes; no new one starts
   default_model: claude-sonnet-5-5
   period: monthly
@@ -64,11 +71,36 @@ agents:
                                # this is the first ledger evidence that could decide it.
     max_runs_per_day: 2        # bootstrap: two pull requests a night is more than this repository
                                # merges on most days
-    max_usd_per_period: 5      # bootstrap: a quarter of the global 20, so one agent cannot spend
-                               # the month on its own
-    max_usd_per_run: 0.5       # bootstrap: reading a pull request and writing one comment. Every
-                               # unreported run is recorded at this bound, so it is also the
-                               # overcount the orchestrator writes when the CLI reports nothing.
+    # WHAT THESE TWO NUMBERS MEASURE, corrected 2026-12-14 (issue #95). The owner is signed in with
+    # a subscription and not a Console account, and has no overage billing enabled, so the CLI's
+    # `total_cost_usd` is an EQUIVALENT figure - tokens at API list prices - and not a charge.
+    # Nothing here reaches a bill. What a run really consumes is the owner's plan allowance, the
+    # same usage window he works in. These ceilings are a measured, proportional proxy for that
+    # window and the only brake this CLI can enforce. They are not money: max_usd_per_run is not
+    # protecting a wallet, it is protecting the window the owner codes in.
+    #
+    # 2026-12-13: 5, a quarter of the global 20, so one agent could not spend the month on its own.
+    # 2026-12-14, raised by the owner to 15 together with max_usd_per_run below. Left at 5 it would
+    # have allowed one review and a half a month - a ceiling exhausted the first time it is used.
+    # Three quarters of the global 20 is deliberate while one agent is declared; the day a second
+    # one arrives, this is the number that has to come down again.
+    max_usd_per_period: 15
+    # 2026-12-13: 0.5, "reading a pull request and writing one comment", written before a single
+    # turn had ever been measured.
+    # 2026-12-14, raised by the owner to 3.0. One turn of this model through Claude Code 2.1.346,
+    # answering the single word `OK`, was measured at 0.0726695 to 0.35685 depending on the context
+    # loaded:
+    #   claude -p "Reply with exactly: OK" --max-budget-usd 0.05 --output-format json
+    #      is_error= True | total_cost_usd= 0.35685 | num_turns= 1
+    # So 0.5 afforded ONE turn and not two, and one turn cannot be a review: the agent must read
+    # something and then report what it read. That same probe also shows the cap is read AFTER a
+    # turn - 0.05 still produced a turn costing 0.35685 - so this ceiling cannot prevent the turn
+    # that overspends, only refuse the next one.
+    #
+    # Every unreported run is still recorded at this bound, so raising it also raises the overcount
+    # the orchestrator writes when the CLI reports nothing. That is the intended direction: a budget
+    # that overcounts refuses too early, one that undercounts is the failure ADR-0005 is about.
+    max_usd_per_run: 3.0
     max_turns_per_run: 25      # bootstrap: read the diff, run four checks, write one comment.
                                # DECLARED, NOT ENFORCED BEFORE THE RUN. Measured 2026-12-14 against
                                # Claude Code 2.1.346: that CLI has no turn-limit flag of any name,
