@@ -45,6 +45,23 @@ its own, which is deliberate.
 
 ## Only the owner can tick these
 
+**Where the tick is recorded: a comment by the owner on the pull request, before it is merged.**
+Not a chat message and not a spoken yes — a chat is not the repository. The comment names the box
+and says what was exercised or approved: for the first box, the command and what it printed, so a
+later reader sees the evidence and not the claim. Where a pull request was merged with one of these
+outstanding, the comment goes on it afterwards and says so.
+
+The pull request and not the logbook, because that is where the agent already reports, where a
+reviewer already looks, and it travels with the merge record. The logbook is the right place for
+the *reason* behind a decision and the wrong place for an audit trail that has to sit beside the
+change.
+
+Nothing refuses a merge with one of these outstanding. The first line of this document already says
+a story is finished when **all** of these hold, so an outstanding box means the story is not
+finished even where the pull request is merged. Decided 2026-12-16, after `#90` was merged with one
+outstanding and there was nowhere to record it: four boxes with no place to be ticked were a
+property stated without its precondition, which is the failure this repository keeps finding.
+
 - [ ] The acceptance criteria were exercised against the running software, not only in tests.
 - [ ] Anything affecting scope, architecture, scientific methodology or validation was approved
       explicitly.
