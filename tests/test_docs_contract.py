@@ -22,6 +22,7 @@ DOCS = REPO / "docs"
 ADR_DIR = DOCS / "architecture" / "adr"
 PRD_DIR = DOCS / "product" / "prd"
 DATASHEET_DIR = DOCS / "science" / "datasets"
+DONE = DOCS / "process" / "definition-of-done.md"
 LOGBOOK_DIR = DOCS / "logbook"
 
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
@@ -260,3 +261,41 @@ def test_the_repository_tracks_no_eeg_data() -> None:
     assert tracked == [], (
         f"EEG data is tracked by Git: {tracked}. Only manifests are versioned (ADR-0003)."
     )
+
+
+# --- the owner's boxes have somewhere to be recorded -----------------------------------------
+
+OWNER_HEADING = "## Only the owner can tick these"
+
+
+def _owner_section() -> str:
+    """The last section of the definition of done, heading excluded."""
+    text = DONE.read_text(encoding="utf-8")
+    assert OWNER_HEADING in text, f"{DONE.name} no longer has an owner-only section"
+    return text.split(OWNER_HEADING, 1)[1]
+
+
+def test_the_owner_s_boxes_say_where_the_tick_is_recorded() -> None:
+    """Four boxes only the owner can tick, and until 2026-12-16 nowhere to tick them.
+
+    Not a comment, not the logbook, not a label: the process named no place at all. That makes the
+    section a property stated without its precondition - the same failure this repository found in
+    `max_turns_per_run` with no flag to enforce it, in `network: false` with `gh` outside the
+    pattern, and in `max_usd_per_run` set below the floor of the task. A box nobody can tick
+    anywhere is a wish, not a check.
+
+    It surfaced when `#90` was merged with one outstanding and the owner asked how to tick it.
+    """
+    section = _owner_section().casefold()
+    for phrase in ("pull request", "comment"):
+        assert phrase in section, (
+            f"the owner-only section of {DONE.name} does not say where the tick is recorded: "
+            f"{phrase!r} is absent"
+        )
+
+
+def test_the_owner_s_boxes_are_still_there() -> None:
+    """Positive control. The test above is satisfied by a section that names a place, and a section
+    with no boxes left names a place for nothing. Deleting the boxes must not become the cheap way
+    to go green."""
+    assert _owner_section().count("- [ ]") == 4
