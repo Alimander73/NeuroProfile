@@ -148,3 +148,24 @@ def test_the_definition_says_it_never_approves(path: Path) -> None:
     agent trying in the first place."""
     body = path.read_text(encoding="utf-8").casefold()
     assert "never approve" in body or "never approves" in body
+
+
+@pytest.mark.parametrize("path", definition_paths(), ids=lambda p: p.stem)
+def test_the_definition_says_it_commits_its_own_work(path: Path) -> None:
+    """Issue `#106`. The fire drill of 2026-12-22 produced a logbook entry that no longer existed
+    when the run ended: the agent wrote it, did not commit it, and the worktree took it away.
+
+    Nothing forbade the commit - `git push` is the only git verb in the guard's `BANNED` - so what
+    was missing was the instruction. It is stated here and enforced in the orchestrator, the same
+    pair as the test above: the instruction stops the agent leaving work behind, and the mechanism
+    holds when the instruction is forgotten.
+
+    A bare "commit" would pass against the line this definition already carried - *"the repository
+    is entirely in English: your comment, any commit, any logbook entry"* - which mentions commits
+    without ever asking for one. A test that passes before the change it is written for is
+    decoration, so the phrase asserted is the instruction itself.
+    """
+    body = path.read_text(encoding="utf-8").casefold()
+    assert "commit your own work" in body or "commit what you wrote" in body, (
+        "the definition never tells this agent to commit what it wrote"
+    )

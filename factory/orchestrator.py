@@ -32,6 +32,13 @@ none is inferable (same amendment, point 5):
 5. A merge commit, never a squash — which lives in the pull request this opens, not in the merge,
    since nothing here merges (`ADR-0004` point 9: ``auto_merge: false``).
 
+**An agent's work is committed before its worktree goes, since 2026-12-22 and issue `#106`.** The
+fire drill wrote a logbook entry that no longer existed when the run ended: the agent wrote it, did
+not commit it - correctly, since point 6 refuses it ``git push`` - and `close_workspace` removed the
+worktree with the file inside, so step 6 pushed an empty branch and opened nothing. The agent's
+definition now tells it to commit its own work and `rescue_work` holds when that instruction is
+forgotten, which is the same pair the guard and the definition already form.
+
 **A refusal of the guard's reaches the row, since 2026-12-22 and issue `#101`.** The guard runs
 inside the child, so this module never sees a denial happen; what it does is name the file the guard
 appends to (``FACTORY_DENIAL_LOG``) and count its lines when the run is over. That file lives beside
@@ -294,6 +301,58 @@ def build_command(budgets: Mapping[str, Any], agent: str, task: str) -> tuple[st
         argv += [FLAGS["denied_tools"], *(str(tool) for tool in denied)]
     argv += ["--setting-sources", "project", "--strict-mcp-config", "--output-format", "json"]
     return tuple(argv)
+
+
+def uncommitted(worktree: Path, *, runner: Runner = _runner) -> bool:
+    """Whether the run's worktree still holds work nobody saved.
+
+    **It fails closed**, like everything else here that cannot read what it needs: a `git status`
+    that does not answer is treated as work to save. An empty commit costs a line in the log; the
+    other direction cost `#105` a recovery from a transcript the repository does not version.
+    """
+    listed = runner(["git", "status", "--porcelain"], cwd=worktree)
+    if listed.returncode != 0:
+        return True
+    return bool(listed.stdout.strip())
+
+
+def rescue_work(plan: Plan, *, runner: Runner = _runner) -> bool:
+    """Step 5½: commit what the agent left behind, and say whether it had to.
+
+    `#106`. The agent's definition now tells it to commit its own work, so this is the mechanism
+    behind that instruction and not a replacement for it: when the agent did its part there is
+    nothing here to do, and the message a person reads is the one whoever did the work wrote.
+
+    The message of a rescue says it is a rescue, in `CLAUDE.md`'s format for an autonomous agent
+    run - ``<agent>: subject`` - a rule that until this function had no reader at all.
+    """
+    if not uncommitted(plan.worktree, runner=runner):
+        return False
+    if runner(["git", "add", "-A"], cwd=plan.worktree).returncode != 0:
+        return False
+    message = (
+        f"{plan.agent}: work of run {plan.run_id} rescued by the orchestrator\n\n"
+        f"The agent left this uncommitted and the worktree was about to be removed, which "
+        f"would have taken it with it (issue #106). Task: {plan.task}"
+    )
+    return runner(["git", "commit", "-m", message], cwd=plan.worktree).returncode == 0
+
+
+def commits_on_branch(root: Path, plan: Plan, *, runner: Runner = _runner) -> int:
+    """How many commits the run's branch carries beyond the commit it was cut from.
+
+    Counted against ``origin/main`` and not against the launching checkout's ``HEAD``, which is a
+    different commit by construction the moment anything has been merged (`#103`). Unreadable
+    counts as zero: this number is a claim about work, and claiming work nobody can count would be
+    the wrong direction for a record.
+    """
+    counted = runner(["git", "rev-list", "--count", f"origin/main..{plan.branch}"], cwd=root)
+    if counted.returncode != 0:
+        return 0
+    try:
+        return int(counted.stdout.strip())
+    except ValueError:
+        return 0
 
 
 def denial_log_path(root: Path, run_id: str) -> Path:
@@ -567,12 +626,20 @@ def start(
         result = execute(plan, runner=runner)
         trace = keep_trace(root, plan, result)
     finally:
+        # Step 5½, and it is inside the `finally` on purpose (issue #106): a worktree removed
+        # before what it holds is saved takes the work with it, and that is true of a launch that
+        # raised as much as of one that returned. The drill of 2026-12-22 lost its logbook entry
+        # exactly here.
+        rescue_work(plan, runner=runner)
         close_workspace(root, plan, runner=runner)
     finished = datetime.now(UTC)
 
     usd, turns, reported = metrics(result, budgets, agent)
     outcome = classify(result, reported=reported)
     refusals = denials_recorded(denial_log_path(root, plan.run_id))
+    # Counted after the worktree is gone, which is harmless: the branch is the work, the worktree
+    # was only the place it happened.
+    commits = commits_on_branch(root, plan, runner=runner)
 
     # Step 6: the pull request, if the run succeeded and the budget allows it.
     pull_request = ""
@@ -598,6 +665,9 @@ def start(
         "denials": len(refusals),
         "denial_reasons": [str(refusal.get("reason", "")) for refusal in refusals],
         "cli_permission_denials": cli_denials(result),
+        # Issue #106. Zero is a claim - the run produced nothing - and absence is not, which is why
+        # this is required rather than written only when there is work to report.
+        "commits": commits,
     }
     return Report(
         plan=plan,

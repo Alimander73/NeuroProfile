@@ -40,6 +40,7 @@ ROW = {
     "usd": 0.42,
     "host": "MacBook-Pro-de-Vincenzo-2.local",
     "denials": 0,
+    "commits": 1,
 }
 
 
@@ -93,6 +94,20 @@ def test_a_row_says_whether_anything_was_refused() -> None:
     the moment it joins the tuple.
     """
     assert "denials" in ledger.REQUIRED
+
+
+def test_a_row_says_how_much_work_survived_the_run() -> None:
+    """Issue `#106`, found by the fire drill of 2026-12-22.
+
+    The drill's agent wrote its logbook entry, nobody committed it, and `close_workspace` removed
+    the worktree with the file inside: the branch carried no commits and the row could not say so.
+    A run that produced nothing and a run whose work was thrown away read the same, and `#105` had
+    to recover the file from a transcript the repository does not version.
+
+    Zero is a claim here too - the run produced nothing - and absence is not. The refusal of a row
+    without this key is covered by the parametrised control above, which reads `REQUIRED`.
+    """
+    assert "commits" in ledger.REQUIRED
 
 
 def test_an_unknown_outcome_is_refused(tmp_path: Path) -> None:

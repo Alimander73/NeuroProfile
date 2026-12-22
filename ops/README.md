@@ -10,7 +10,7 @@ One file per month, `YYYY-MM.jsonl`, append-only, one JSON object per line. One 
 the same reason the logbook has one file per entry: two runs must never contend for the same path.
 
 Every row carries `run_id`, `agent`, `task`, `branch`, `started`, `finished`, `outcome`, `turns`,
-`usd`, `host` and `denials`. `../factory/ledger.py` refuses to write a row that is missing any of
+`usd`, `host`, `denials` and `commits`. `../factory/ledger.py` refuses to write a row that is missing any of
 them, because the ledger exists so that **no metric is reported without the run that produced it**,
 and a row missing its cost is exactly the row somebody would later quote as evidence.
 
@@ -52,6 +52,19 @@ and `cli_permission_denials: 3`, and the trace carries the CLI's three entries w
 `permission_denials` in Claude Code 2.1.346.** The two fields are a cross-check from here on, not an
 open question; keeping both is still right, for the reason `#101` gave — the count this repository
 owns is the one it writes.
+
+`commits` is the twelfth and it arrived with issue `#106`, which the fire drill of 2026-12-22
+found: the agent wrote the logbook entry it was asked for, nobody committed it, and the run's
+worktree was removed with the file inside. The branch carried no commits, `pull_request` was empty
+because `gh pr create` had nothing to open, and **the row could not say any of that** — a run that
+produced nothing and a run whose work was thrown away read exactly the same. The field counts
+`origin/main..<branch>`, so it is the work that survived rather than the work that was attempted.
+Zero is a claim and absence is not, as for `denials` above.
+
+Since the same issue the orchestrator commits what an agent leaves behind, before the worktree
+goes, and the message of such a commit says so. So `commits: 1` on a row whose branch holds one
+rescue commit is a run that did the work and forgot to save it; the row gives the count and the
+branch gives which of the two happened.
 
 `outcome` is one of `finished`, `failed`, `cut_by_budget`, `cut_by_turns`, `rate_limited` or
 `stopped`.
