@@ -199,6 +199,8 @@ def _window_admits(moment: datetime) -> bool:
         rows=[],
         stopped=False,
         runs_in_flight=0,
+        launching_commit="da3b29755499e3bb6fbf760c24b18b0aa66af436",
+        run_commit="da3b29755499e3bb6fbf760c24b18b0aa66af436",
     )
     return not [reason for reason in verdict.reasons if "allowed_hours" in reason]
 
