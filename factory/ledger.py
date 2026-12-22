@@ -45,6 +45,8 @@ REQUIRED: tuple[str, ...] = (
     "usd",  # cost, or USD-equivalent while billing.mode is "subscription"
     "host",  # platform.node() of the machine it ran on (ADR-0005, points 1 and 3)
     "denials",  # how many tool calls the guard refused (ADR-0004, "What to watch"; issue #101)
+    "commits",  # how many commits the run's branch carries, so a run that produced nothing and a
+    # run whose work was thrown away cannot read the same (issue #106)
 )
 
 OUTCOMES: frozenset[str] = frozenset(

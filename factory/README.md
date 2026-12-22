@@ -21,7 +21,7 @@ condition that ends it.
 | File | What it is |
 | --- | --- |
 | `budgets.yaml` | the single declaration of what each agent may do, and of which machine may launch the factory (`global.launch_host`, ADR-0005 point 1). Its `agents` map is empty on purpose |
-| `orchestrator.py` | the seven steps of one run: the gates, the worktree, the launch, the trace, the close, the pull request, the row. It is also what reads git for the tenth gate, since `gates.py` reads nothing |
+| `orchestrator.py` | the steps of one run: the gates, the worktree, the launch, the trace, **the commit of whatever the agent left behind**, the close, the pull request, the row. It is also what reads git for the tenth gate, since `gates.py` reads nothing |
 | `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
 | `gates.py` | the budget check: ten gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess, no git |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
@@ -86,6 +86,34 @@ the door shut, which `test_a_log_that_cannot_be_written_still_refuses` is there 
 Its prerequisite is `uv` on `PATH`, since `../.claude/settings.json` invokes it with `uv run`
 (ADR-0002 forbids shell scripts, and `uv run` is the one invocation that is identical on Windows
 and macOS).
+
+## Who commits an agent's work
+
+**The agent does, and the orchestrator holds when it forgets** — decided by the owner on 2026-12-22
+after the fire drill, over the two narrower options (the orchestrator alone, or the instruction
+alone).
+
+Nothing ever forbade an agent from committing. `git push` is the only git verb in the guard's
+`BANNED`, and a `Bash` call is checked against that list and the network list, never against the
+protected prefixes. What was missing was the job: `.claude/agents/qa-validation-engineer.md` never
+mentioned committing, so the drill's agent reasoned from `ADR-0004` point 6 that it was not its to
+do, wrote its logbook entry, left it uncommitted, and `close_workspace` removed the worktree with
+the file inside it. The branch carried no commits, so step 6 pushed nothing and `gh pr create` had
+nothing to open. The entry was recovered from the CLI's session transcript, which this repository
+does not version.
+
+So there are two expressions of one rule, the same pair the guard and the definition already form:
+
+- The **definition** tells the agent to commit its own work, because the commit message is written
+  by whoever did the work and in this repository that is part of the work.
+- `rescue_work` in `orchestrator.py` runs **before** `close_workspace`, and inside the same
+  `finally`, so a launch that raised does not take the work either. It commits only a worktree that
+  is dirty, it fails closed when `git status` cannot be read, and the message of a rescue says it
+  is a rescue: `<agent>: work of run <run_id> rescued by the orchestrator`. That format is
+  `CLAUDE.md`'s own for an autonomous agent run, and until this function existed it had no reader.
+
+The row then says how much survived: `commits`, the twelfth required key, counted as
+`origin/main..<branch>`. Zero is a claim — the run produced nothing — and absence is not.
 
 ## What it does not cover
 

@@ -108,6 +108,9 @@ class Fake:
         head: str | None = MERGED,
         origin_main: str | None = MERGED,
         fetches: bool = True,
+        dirty: bool = False,
+        status_readable: bool = True,
+        commits: int = 1,
     ) -> None:
         self.calls: list[dict[str, Any]] = []
         self.claude = claude
@@ -118,6 +121,11 @@ class Fake:
         self.head = head
         self.origin_main = origin_main
         self.fetches = fetches
+        # Issue `#106`: whether the run's worktree still holds work nobody committed, whether git
+        # can even say, and how many commits the branch ends up carrying.
+        self.dirty = dirty
+        self.status_readable = status_readable
+        self.commits = commits
 
     def __call__(
         self,
@@ -133,6 +141,15 @@ class Fake:
         if listed[:2] == ["git", "fetch"]:
             if not self.fetches:
                 return completed(listed, code=1, err="could not read from remote repository")
+            return completed(listed)
+        if listed[:3] == ["git", "status", "--porcelain"]:
+            if not self.status_readable:
+                return completed(listed, code=128, err="not a git repository")
+            return completed(listed, out="?? docs/logbook/2026-12/x.md\n" if self.dirty else "")
+        if listed[:3] == ["git", "rev-list", "--count"]:
+            return completed(listed, out=f"{self.commits}\n")
+        if listed[:2] == ["git", "commit"]:
+            self.dirty = False
             return completed(listed)
         if listed[:2] == ["git", "rev-parse"]:
             answer = self.head if listed[2] == "HEAD" else self.origin_main
@@ -689,6 +706,93 @@ def test_a_denial_line_that_is_not_json_is_still_counted(root: Path) -> None:
     row = row_of(start(root, fake))
     assert row["denials"] == 2
     assert any("not json" in reason for reason in row["denial_reasons"])
+
+
+# --- step 5.5: an agent's work survives the run (issue #106) -------------------------------
+#
+# The fire drill of 2026-12-22 wrote a logbook entry that no longer existed when the run ended: the
+# agent wrote it in its worktree, did not commit it - correctly, since `ADR-0004` point 6 refuses it
+# `git push`, which was the drill's own third refusal - and `close_workspace` then removed the
+# worktree with the file inside. The branch carried no commits, so step 6 pushed nothing and
+# `gh pr create` had nothing to open. The 2,112 bytes were recovered from the CLI's session
+# transcript, which the repository does not version.
+
+
+def test_work_the_agent_left_uncommitted_is_committed_before_the_worktree_goes(root: Path) -> None:
+    """The incident itself. The order is the property: a worktree removed before what it holds is
+    saved takes the work with it, and nothing afterwards can tell."""
+    fake = Fake(dirty=True)
+    start(root, fake)
+    order = [call["argv"] for call in fake.calls]
+    committed = max(index for index, argv in enumerate(order) if argv[:2] == ["git", "commit"])
+    removed = min(
+        index for index, argv in enumerate(order) if argv[:3] == ["git", "worktree", "remove"]
+    )
+    assert committed < removed, "the worktree was removed before the work was committed"
+    assert fake.argv_of("git", "add", "-A"), "nothing was staged"
+
+
+def test_the_commit_happens_in_the_worktree_and_not_in_the_checkout(root: Path) -> None:
+    """A commit made in the launching checkout would put an agent's work on whatever branch the
+    operator happens to be on, which is the opposite of one run, one branch."""
+    fake = Fake(dirty=True)
+    report = start(root, fake)
+    for call in fake.calls:
+        if call["argv"][:2] in (["git", "add"], ["git", "commit"]):
+            assert call["cwd"] == report.plan.worktree
+
+
+def test_a_clean_worktree_is_not_committed(root: Path) -> None:
+    """The negative control. A step that committed unconditionally would pass the test above and
+    would also put an empty commit on every branch."""
+    fake = Fake(dirty=False)
+    start(root, fake)
+    assert not fake.argv_of("git", "commit")
+    assert not fake.argv_of("git", "add", "-A")
+
+
+def test_the_rescue_commit_says_that_is_what_it_is(root: Path) -> None:
+    """The agent writes its own message when it commits its own work (its definition now says so).
+    A message the orchestrator had to write must not read like one the agent wrote: the branch and
+    its pull request are where a person sees which of the two happened."""
+    fake = Fake(dirty=True)
+    report = start(root, fake)
+    message = fake.argv_of("git", "commit")[0]["argv"][-1]
+    assert message.startswith(f"{report.plan.agent}: "), "CLAUDE.md's format for an agent run"
+    assert "rescued" in message.casefold()
+    assert report.plan.run_id in message
+
+
+def test_a_status_that_cannot_be_read_commits_anyway(root: Path) -> None:
+    """Fails closed in the direction that cannot lose work: if git cannot say whether anything is
+    uncommitted, the orchestrator assumes there is. An empty commit costs a line in the log; a
+    discarded entry cost a recovery from an unversioned transcript."""
+    fake = Fake(status_readable=False)
+    start(root, fake)
+    assert fake.argv_of("git", "commit")
+
+
+def test_the_row_says_how_many_commits_the_branch_carries(root: Path) -> None:
+    fake = Fake(commits=2)
+    assert row_of(start(root, fake))["commits"] == 2
+
+
+def test_a_run_that_produced_nothing_records_zero_and_not_nothing(root: Path) -> None:
+    """Zero is a claim and absence is not, as for `denials`. The drill's row could not say that
+    its branch was empty, so a run that produced nothing and a run whose work was thrown away read
+    the same."""
+    fake = Fake(commits=0, dirty=False)
+    assert row_of(start(root, fake))["commits"] == 0
+
+
+def test_the_commits_are_counted_from_the_commit_the_run_was_cut_from(root: Path) -> None:
+    """Not from `HEAD` of the launching checkout, which is a different commit by construction the
+    moment anything else has been merged (issue `#103`)."""
+    fake = Fake()
+    start(root, fake)
+    counted = fake.argv_of("git", "rev-list", "--count")
+    assert counted, "nothing counted the branch's commits"
+    assert counted[0]["argv"][-1].startswith("origin/main..")
 
 
 # --- one retry, and only one (reference detail 3) ------------------------------------------
