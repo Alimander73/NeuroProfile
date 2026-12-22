@@ -21,6 +21,17 @@ being the only launcher, so a run from the wrong machine has to be **visible aft
 refused beforehand. A ledger that could not say where a row came from would leave the budget
 undercounting silently, which is the failure that ADR describes.
 
+There is a second reason a row can be missing, and it is not a gap in the record: **a refused run
+writes no row at all.** The ledger records runs, and a run that never started is not one. Ten gates
+can refuse — the `STOP` file, an undeclared agent, the wrong machine, the hours, the runs today, the
+spend this period, the runs in flight, and since issue `#103` **the commit of the checkout that is
+launching**. That last one is the one with no trace here by design: `../factory/run.py` imports the
+orchestrator from the checkout the file sits in while the run's worktree is cut from `origin/main`,
+so a launching checkout on another commit decides a run it is not the code for. On 2026-12-22 that
+would have written a row reading `finished`, with `denials` filled in by a `ledger` whose `REQUIRED`
+did not yet have the key and a guard that had never been told where to record anything. The row
+would have looked right. It is refused beforehand instead, and the refusal names both commits.
+
 `denials` is the eleventh and it arrived with issue `#101`, for the reason named in
 [ADR-0004](../docs/architecture/adr/0004-the-agent-factory.md)'s *What to watch*: *a guard with no
 proof that it refuses is decoration*. It counts the tool calls `../.claude/hooks/guard_paths.py`

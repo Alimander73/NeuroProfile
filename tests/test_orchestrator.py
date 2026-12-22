@@ -39,6 +39,11 @@ from factory import orchestrator, run  # noqa: E402 - the factory is not an inst
 NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
 HOST = "the-declared-machine.local"
 
+# The two commits of the dry run of 2026-12-22 at 19:22 (issue `#103`): the merge of `#102`, which
+# `origin/main` pointed at, and the commit the launching checkout's working tree was still on.
+MERGED = "da3b29755499e3bb6fbf760c24b18b0aa66af436"
+BEHIND = "787ea5fb416bb47881821e106db43a57b728d0d5"
+
 BUDGETS: dict[str, Any] = {
     "billing": {"mode": "subscription"},
     "global": {
@@ -96,12 +101,23 @@ class Fake:
     """Records every child process the orchestrator would start, and starts none of them."""
 
     def __init__(
-        self, *, claude: subprocess.CompletedProcess[str] | None = None, worktrees: str = ""
+        self,
+        *,
+        claude: subprocess.CompletedProcess[str] | None = None,
+        worktrees: str = "",
+        head: str | None = MERGED,
+        origin_main: str | None = MERGED,
+        fetches: bool = True,
     ) -> None:
         self.calls: list[dict[str, Any]] = []
         self.claude = claude
         self.worktrees = worktrees
         self.claude_results: list[subprocess.CompletedProcess[str]] = []
+        # Issue `#103`: what the two sides of the tenth gate are in this run, and whether the
+        # remote ref could be refreshed at all.
+        self.head = head
+        self.origin_main = origin_main
+        self.fetches = fetches
 
     def __call__(
         self,
@@ -114,6 +130,15 @@ class Fake:
         self.calls.append({"argv": listed, "cwd": cwd, "env": None if env is None else dict(env)})
         if listed[:3] == ["git", "worktree", "list"]:
             return completed(listed, out=self.worktrees)
+        if listed[:2] == ["git", "fetch"]:
+            if not self.fetches:
+                return completed(listed, code=1, err="could not read from remote repository")
+            return completed(listed)
+        if listed[:2] == ["git", "rev-parse"]:
+            answer = self.head if listed[2] == "HEAD" else self.origin_main
+            if answer is None:
+                return completed(listed, code=128, err=f"unknown revision {listed[2]}")
+            return completed(listed, out=answer + "\n")
         if listed[0] == "claude":
             if self.claude_results:
                 return self.claude_results.pop(0)
@@ -374,6 +399,88 @@ def test_a_run_in_flight_refuses_the_next_one(root: Path) -> None:
     with pytest.raises(orchestrator.Refused, match="max_concurrent_runs"):
         start(root, fake)
     assert not fake.launched
+
+
+# --- the tenth gate: the checkout that launches is the commit the run is cut from ----------
+#
+# Issue `#103`, found by a dry run on 2026-12-22 at 19:22. `factory/run.py` imports the orchestrator
+# from the checkout the file sits in, and `open_workspace` cuts the run's worktree from
+# `origin/main`. When those two commits differ, the code deciding the run is not the code the agent
+# gets - and nothing said so: both `--status` and `--dry-run` answered `allowed`.
+
+
+def test_a_launching_checkout_behind_the_run_s_commit_refuses_the_run(root: Path) -> None:
+    """The incident itself. Nothing is launched, no worktree is opened and no row is written: a
+    row for this run is the row somebody would later quote as evidence that the drill happened."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    with pytest.raises(orchestrator.Refused, match="origin/main"):
+        start(root, fake)
+    assert not fake.launched
+    assert not fake.argv_of("git", "worktree", "add")
+    assert not (root / "ops").exists()
+
+
+def test_the_remote_ref_is_refreshed_before_the_two_commits_are_compared(root: Path) -> None:
+    """The gate's whole truth depends on this order.
+
+    At 19:22 the launching checkout and its local `origin/main` were **both** at `787ea5f`, because
+    nobody had fetched. A gate comparing those two would have called them equal and allowed the run,
+    which is the lie it exists to stop. So the fetch happens in step 1, before the comparison, and
+    not in step 2 where it used to live.
+    """
+    fake = Fake()
+    start(root, fake)
+    order = [call["argv"] for call in fake.calls]
+    fetched = order.index(["git", "fetch", "origin", "main"])
+    compared = order.index(["git", "rev-parse", "origin/main"])
+    assert fetched < compared, "the ref was read before it was refreshed"
+    launched = min(index for index, argv in enumerate(order) if argv[0] == "claude")
+    assert compared < launched
+
+
+def test_a_fetch_that_fails_refuses_rather_than_trusting_the_local_ref(root: Path) -> None:
+    """Fails closed in the only direction that is safe: an unrefreshed ref is indistinguishable
+    from a correct one, and that is precisely the state the incident happened in."""
+    fake = Fake(fetches=False)
+    with pytest.raises(orchestrator.Refused, match="origin/main"):
+        start(root, fake)
+    assert not fake.launched
+
+
+def test_a_head_that_cannot_be_read_refuses(root: Path) -> None:
+    fake = Fake(head=None)
+    with pytest.raises(orchestrator.Refused, match="launching"):
+        start(root, fake)
+    assert not fake.launched
+
+
+def test_a_dry_run_reports_the_mismatch_instead_of_hiding_it(root: Path) -> None:
+    """`--dry-run` launches nothing, so for it a refusal is an answer (`ADR-0005` point 4). It is
+    also the rehearsal of a run, so it refreshes the ref first and compares the same two commits a
+    run would: a dry run that said `allowed` here is exactly what sent the operator to bed."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    report = start(root, fake, dry_run=True)
+    assert not fake.launched
+    assert not report.verdict.allowed
+    assert any(BEHIND[:12] in reason for reason in report.verdict.reasons)
+
+
+def test_status_answers_without_reaching_the_network(root: Path) -> None:
+    """`ADR-0005` point 4 keeps the other machine able to ask, and that machine may have no
+    network. `--status` reports on the world this checkout already knows; the refresh belongs to
+    the two invocations that rehearse or perform a `git worktree add`."""
+    fake = Fake()
+    orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    assert not fake.argv_of("git", "fetch")
+
+
+def test_status_still_compares_the_commits_it_can_see(root: Path) -> None:
+    """Not fetching is not the same as not looking: a checkout whose own `origin/main` is already
+    ahead of its working tree is caught by `--status` too."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    verdict, _ = orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    assert not verdict.allowed
+    assert any("origin/main" in reason for reason in verdict.reasons)
 
 
 # --- a refused run does nothing at all -----------------------------------------------------

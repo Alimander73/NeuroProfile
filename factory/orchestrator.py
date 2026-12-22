@@ -23,7 +23,12 @@ none is inferable (same amendment, point 5):
    inherited, so ``SHELL``, ``ZDOTDIR``, ``BASH_ENV`` and ``ENV`` never reach it. Removing
    variables rather than setting a shell path keeps it portable, which ``/bin/sh`` would not.
 3. One retry when authentication fails, because an interactive session rotates the token.
-4. The worktree cut from ``origin/main`` and **not** ``HEAD``.
+4. The worktree cut from ``origin/main`` and **not** ``HEAD``. **Since 2026-12-22 and issue
+   `#103` that detail has a check behind it**: this module reads the launching checkout's ``HEAD``
+   and the commit the worktree would be cut from, and the tenth gate refuses the run when they
+   differ. ``factory/run.py`` imports this module from the checkout it sits in, so without that
+   gate a run could be decided by one commit and executed against another - which happened, read as
+   allowed, and would have produced a row that looked right and proved nothing.
 5. A merge commit, never a squash — which lives in the pull request this opens, not in the merge,
    since nothing here merges (`ADR-0004` point 9: ``auto_merge: false``).
 
@@ -227,6 +232,29 @@ def runs_in_flight(root: Path, *, runner: Runner = _runner) -> int:
     )
 
 
+def fetch_main(root: Path, *, runner: Runner = _runner) -> bool:
+    """Refreshes ``origin/main``, and says whether it worked.
+
+    **This is step 1 and not step 2**, since issue `#103`. It used to live inside `open_workspace`,
+    which runs after the gates; but the tenth gate compares the launching checkout with the commit
+    the worktree will be cut from, and on 2026-12-22 both the working tree and the unrefreshed
+    local ref were at the same old commit. A gate reading a ref nobody fetched would have called
+    them equal and allowed the run, which is the lie it exists to stop.
+
+    It returns rather than raises because a failed fetch is **a refusal with a reason**, not an
+    exception: the caller passes `None` for the commit it could not read and the gate says so.
+    """
+    return runner(["git", "fetch", "origin", "main"], cwd=root).returncode == 0
+
+
+def read_commit(root: Path, revision: str, *, runner: Runner = _runner) -> str | None:
+    """What `revision` resolves to, or `None` when it cannot be read at all."""
+    read = runner(["git", "rev-parse", revision], cwd=root)
+    if read.returncode != 0:
+        return None
+    return read.stdout.strip() or None
+
+
 def new_run_id(*, now: datetime | None = None) -> str:
     """Sortable, unique, and the suffix of the branch `ADR-0001` names: `agent/<agent>/<run_id>`."""
     moment = now or datetime.now(UTC)
@@ -341,10 +369,12 @@ def plan_run(
 def open_workspace(root: Path, plan: Plan, *, runner: Runner = _runner) -> None:
     """One run, one worktree, one branch (`ADR-0004` point 7), cut from `origin/main` and not
     `HEAD` (reference detail 4): a run must not inherit whatever the launching checkout happens to
-    have half-finished."""
-    fetched = runner(["git", "fetch", "origin", "main"], cwd=root)
-    if fetched.returncode != 0:
-        raise Refused((f"git fetch origin main failed: {fetched.stderr.strip()}",))
+    have half-finished.
+
+    The `git fetch` that used to open this function moved to `fetch_main`, in front of the gates,
+    with issue `#103`. Nothing here re-fetches: `start` has already refreshed the ref, and the gate
+    has already refused the run if it could not.
+    """
     added = runner(
         ["git", "worktree", "add", "-b", plan.branch, str(plan.worktree), "origin/main"],
         cwd=root,
@@ -494,7 +524,12 @@ def start(
     machine = host or platform.node()
     budgets = load_budgets(root)
 
-    # Step 1: the gates.
+    # Step 1: the gates. The remote ref is refreshed first and read second, because the tenth gate
+    # compares this checkout with the commit `open_workspace` is about to cut the worktree from
+    # (issue #103). A fetch that failed passes None rather than the stale ref: the ref that was not
+    # refreshed is indistinguishable from a correct one, which is the state the incident happened
+    # in. `--dry-run` goes through here too, and rehearses the same comparison a run would make.
+    refreshed = fetch_main(root, runner=runner)
     verdict = gates.check(
         budgets=budgets,
         agent=agent,
@@ -503,6 +538,8 @@ def start(
         rows=read_ledger(root, when=moment),
         stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
         runs_in_flight=runs_in_flight(root, runner=runner),
+        launching_commit=read_commit(root, "HEAD", runner=runner),
+        run_commit=read_commit(root, "origin/main", runner=runner) if refreshed else None,
     )
     # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
     # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
@@ -600,7 +637,14 @@ def status(
     runner: Runner = _runner,
 ) -> tuple[gates.Verdict, list[dict[str, Any]]]:
     """What the gates would say, and this month's rows. Launches nothing (`ADR-0005` point 4:
-    the gate is on launching, not on the command, so the other machine may always ask)."""
+    the gate is on launching, not on the command, so the other machine may always ask).
+
+    **It reaches no network**, which is the one way it differs from `start` since issue `#103`: it
+    compares the commits this checkout already knows rather than fetching first, because the
+    machine that is not the declared one may have no network and point 4 keeps it able to ask. So a
+    `--status` that says *allowed* is an answer about the world as this checkout sees it, and the
+    refresh belongs to the two invocations that rehearse or perform a `git worktree add`.
+    """
     moment = now or datetime.now(UTC)
     budgets = load_budgets(root)
     rows = read_ledger(root, when=moment)
@@ -612,5 +656,7 @@ def status(
         rows=rows,
         stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
         runs_in_flight=runs_in_flight(root, runner=runner),
+        launching_commit=read_commit(root, "HEAD", runner=runner),
+        run_commit=read_commit(root, "origin/main", runner=runner),
     )
     return verdict, rows

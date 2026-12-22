@@ -9,9 +9,20 @@ every ceiling in that file had **no reader at all**: `max_usd_per_period`, `max_
 budget check"* — and what it owes: *"a denial without a reason is just a retry."* So a refusal here
 is never a bare `False`; it carries the sentence the operator or the agent reads.
 
+**The tenth arrived on 2026-12-22, with issue `#103`**, and it is about the code rather than the
+budget: the orchestrator cuts a run's worktree from ``origin/main`` and not from ``HEAD``
+(`ADR-0004`, amended 2026-12-13, point 5), while ``factory/run.py`` imports that orchestrator from
+the checkout the file sits in. When those two commits differ, the code deciding the run is not the
+code the agent gets, and on 2026-12-22 that meant a guard with nowhere to record its refusals and a
+ledger that did not know ``denials`` existed — with the run coming out ``finished`` either way. The
+owner chose the gate over a warning, and chose it over the whole commit rather than over
+``factory/`` alone: a list of the directories that matter is a list that goes stale.
+
 **This module is pure.** It launches no process, writes no file, reads no clock and touches no
 filesystem: the caller passes the configuration, the time, the host, the ledger rows it has read,
-whether the stop file is there and how many runs are in flight. That is deliberate and it is the
+whether the stop file is there, how many runs are in flight and — since `#103` — the two commits
+the tenth gate compares. **It does not read git either**, for the same reason it does not read the
+clock. That is deliberate and it is the
 reason every gate below can be seen to refuse in a test rather than inferred from a run that did
 not happen.
 
@@ -150,12 +161,18 @@ def check(  # noqa: PLR0912, PLR0915 - one branch per gate; splitting them hides
     rows: Sequence[Row],
     stopped: bool,
     runs_in_flight: int,
+    launching_commit: str | None,
+    run_commit: str | None,
 ) -> Verdict:
-    """Nine gates. Every one that refuses says so, in `budgets.yaml`'s own vocabulary.
+    """Ten gates. Every one that refuses says so, in `budgets.yaml`'s own vocabulary.
 
     `stopped` is whether `global.stop_file` exists and `runs_in_flight` how many runs the caller
     found already running: both are observations of the world, which is why they are arguments
-    rather than something this module goes and looks up.
+    rather than something this module goes and looks up. `launching_commit` and `run_commit` are
+    two more of them — the `HEAD` of the checkout that is launching, and the commit the run's
+    worktree would be cut from — and either may be `None`, which means the caller could not read
+    it. Neither has a default: a caller that forgot to look is refused by the type checker rather
+    than waved through by a gate that compares nothing.
     """
     reasons: list[str] = []
 
@@ -272,6 +289,26 @@ def check(  # noqa: PLR0912, PLR0915 - one branch per gate; splitting them hides
         reasons.append(
             f"{runs_in_flight} run(s) are already in flight and global.max_concurrent_runs "
             f"is {concurrent:g}"
+        )
+
+    # Gate 10: the checkout that launches is the commit the run is cut from. Issue #103. Either
+    # side unreadable refuses rather than matching: a commit nobody could read is not a commit
+    # that agrees, and the direction of this module is to stop rather than to guess.
+    if launching_commit is None:
+        reasons.append(
+            "the commit of the launching checkout could not be read, so the gate cannot tell "
+            "whether the code deciding this run is the code the agent would get"
+        )
+    if run_commit is None:
+        reasons.append(
+            "origin/main could not be read after refreshing it, so the gate cannot tell which "
+            "commit the run's worktree would be cut from"
+        )
+    if launching_commit is not None and run_commit is not None and launching_commit != run_commit:
+        reasons.append(
+            f"the checkout launching this run is at {launching_commit[:12]} and the run's worktree "
+            f"would be cut from origin/main at {run_commit[:12]}, so the orchestrator deciding it "
+            "is not the code the agent would run under (ADR-0004, amended 2026-12-13, point 5)"
         )
 
     return Verdict(tuple(reasons))
