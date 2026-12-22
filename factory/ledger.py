@@ -9,6 +9,15 @@ is only as strong as the orchestrator being the only launcher — the same limit
 about the guard — so a violation has to be visible **after** the fact as well as refused before it.
 A row that cannot say where it ran cannot answer that question.
 
+`ADR-0004`'s "What to watch" requires the eleventh, added 2026-12-22 by issue ``#101``: ``denials``,
+how many tool calls the guard refused during the run. The reason is the one that brought ``host`` in
+as the tenth. *A guard with no proof that it refuses is decoration*, and before that field no row
+could say whether this run had been refused anything at all - the refusal lived in the hook's stderr
+and, at best, in ``ops/traces/``, which ``.gitignore`` excludes on purpose. **Zero is a claim and
+absence is not**, so the field is required rather than written only when it is non-zero: otherwise a
+quiet run and an unmeasured one would look the same, which is this project's recurring defect in a
+new place.
+
 Why it refuses an incomplete row instead of writing what it has: the ledger exists so that no
 metric is reported without the run that produced it (``CLAUDE.md``, "nothing is invented"). A row
 missing its cost or its outcome is exactly the row somebody would later quote as evidence.
@@ -35,6 +44,7 @@ REQUIRED: tuple[str, ...] = (
     "turns",  # how many turns it took
     "usd",  # cost, or USD-equivalent while billing.mode is "subscription"
     "host",  # platform.node() of the machine it ran on (ADR-0005, points 1 and 3)
+    "denials",  # how many tool calls the guard refused (ADR-0004, "What to watch"; issue #101)
 )
 
 OUTCOMES: frozenset[str] = frozenset(

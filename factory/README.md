@@ -25,7 +25,7 @@ condition that ends it.
 | `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
 | `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
-| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80`. Its network gate names `gh` whole since issue `#89` |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80`. Its network gate names `gh` whole since issue `#89`, and since issue `#101` every refusal is appended to the log named by `FACTORY_DENIAL_LOG` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
@@ -46,6 +46,12 @@ mean stop rather than carry on with a smaller total.
 It **fails closed**: any error inside the guard denies the call. A guard that allows whatever it
 failed to understand is decoration, which is why `tests/test_guard_paths.py` asserts the denials
 rather than describing them.
+
+Since issue `#101` it also **leaves a record a run outlives**: one JSON line per refusal in the file
+`FACTORY_DENIAL_LOG` names, which `orchestrator.py` counts into the ledger row. The record is
+subordinate to the refusal and the order says so — the reason reaches the agent first, the line is
+written second, and the write can fail without changing anything: a log that cannot be opened leaves
+the door shut, which `test_a_log_that_cannot_be_written_still_refuses` is there to prove.
 
 Its prerequisite is `uv` on `PATH`, since `../.claude/settings.json` invokes it with `uv run`
 (ADR-0002 forbids shell scripts, and `uv run` is the one invocation that is identical on Windows

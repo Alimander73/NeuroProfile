@@ -13,6 +13,13 @@ Four properties this file exists for, in order of importance:
 3. **When it cannot be sure, it refuses.** Case-insensitive prefix matching, resolved symlinks and
    no tilde expansion all err towards denial.
 4. **Every refusal states its reason.** A denial an agent cannot act on just gets retried.
+5. **Every refusal leaves a record the run outlives.** Added 2026-12-22, issue ``#101``, citing
+   ADR-0004's "What to watch": a guard with no proof that it refuses is decoration, and until that
+   day nothing outside ``ops/traces/`` - which ``.gitignore`` excludes on purpose - could say that
+   this file had ever refused anything. ``deny`` appends one line to ``FACTORY_DENIAL_LOG`` and
+   ``factory/orchestrator.py`` counts those lines into the run's ledger row. **The record is
+   subordinate to the refusal**: it is written after the reason has already reached the agent, it
+   never raises, and a log that cannot be opened leaves the door shut all the same.
 
 What it does **not** cover, written down so that nobody mistakes silence for safety: shell
 redirection (``> path``, ``tee path``) is not parsed, so a write performed by the shell is checked
@@ -30,6 +37,11 @@ Environment, set by the orchestrator from ``factory/budgets.yaml``:
     every write: an agent with no declared paths has no paths.
 ``FACTORY_NETWORK``
     ``"true"`` if the budget grants this agent the network. Anything else denies it.
+``FACTORY_RUN_ID``
+    The run this refusal belongs to, so a line in the log can be tied to a row in ``ops/runs/``.
+``FACTORY_DENIAL_LOG``
+    Where to append one JSON object per refusal. Absent means nothing is recorded, which is what
+    every call outside a factory run does anyway; it is never a licence to allow.
 """
 
 from __future__ import annotations
@@ -38,6 +50,7 @@ import json
 import os
 import re
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -111,6 +124,54 @@ NETWORK = re.compile(
 WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 
 
+WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
+
+# What the call being judged was, for the record a denial leaves. Filled in `main` once the payload
+# has parsed, so a denial raised *before* that - the fail-closed ones - records an empty tool and
+# detail rather than a wrong one. Module state because `deny` is called from nine places and a
+# reason is all any of them has to say.
+CONTEXT: dict[str, str] = {}
+
+# A command is quoted in the record, not stored whole: the trace already holds the console output,
+# and this file exists to be counted and read, not to grow.
+DETAIL_LIMIT = 200
+
+
+def record_denial(reason: str) -> None:
+    """Append one line to this run's denial log. Never raises, and never decides anything.
+
+    By the time this runs the refusal has already been written to stderr and the caller is one
+    statement from exiting 2, which is the order the fifth property above depends on. Everything
+    here is bookkeeping, so every failure in it is swallowed: a guard that crashed because it could
+    not write its own record would refuse the action for the wrong reason, and a guard that let the
+    action through would be no guard at all.
+    """
+    destination = os.environ.get("FACTORY_DENIAL_LOG")
+    if not destination:
+        return
+    try:
+        line = json.dumps(
+            {
+                "at": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+                "agent": os.environ.get("FACTORY_AGENT", ""),
+                "run_id": os.environ.get("FACTORY_RUN_ID", ""),
+                "tool": CONTEXT.get("tool", ""),
+                "detail": CONTEXT.get("detail", "")[:DETAIL_LIMIT],
+                "reason": reason,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        path = Path(destination)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # newline="\n" so the orchestrator reads this file identically on Windows and macOS
+        # (ADR-0002, point 2), like the ledger it feeds.
+        with path.open("a", encoding="utf-8", newline="\n") as handle:
+            handle.write(line + "\n")
+    except Exception:  # noqa: BLE001, S110 - the refusal is the mechanism; this is only its record
+        return
+
+
 def deny(reason: str) -> NoReturn:
     """Refuse the call. Exit code 2 is what Claude Code reads as "blocked".
 
@@ -120,6 +181,7 @@ def deny(reason: str) -> NoReturn:
     """
     agent = os.environ.get("FACTORY_AGENT", "an agent")
     sys.stderr.write(f"{agent} was refused by ADR-0004: {reason}\n")
+    record_denial(reason)
     raise SystemExit(2)
 
 
@@ -192,6 +254,15 @@ def main() -> None:
             raise TypeError(f"the hook payload is {type(payload).__name__}, not an object")
         tool = payload.get("tool_name") or ""
         repo = Path(os.environ.get("FACTORY_REPO") or payload.get("cwd") or ".").resolve()
+        tool_input = payload.get("tool_input") or {}
+        CONTEXT["tool"] = str(tool)
+        CONTEXT["detail"] = str(
+            tool_input.get("file_path")
+            or tool_input.get("notebook_path")
+            or tool_input.get("path")
+            or tool_input.get("command")
+            or ""
+        )
         allowed: list[str] = json.loads(os.environ.get("FACTORY_WRITE_PATHS") or "[]")
         if not isinstance(allowed, list) or any(not isinstance(p, str) for p in allowed):
             raise TypeError("FACTORY_WRITE_PATHS is not a list of strings")
