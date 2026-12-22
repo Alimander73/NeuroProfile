@@ -1242,8 +1242,94 @@ beside every result: **this project makes no claim about delta on `DS-003`.**
 
 ## Q-014 — Which bands may be computed on a 2-40 Hz signal?
 
-**Status:** open · opened 2026-12-11 by `Q-013`'s closure · blocks **the feature-extraction PRD**,
-which does not exist yet · **does not block `PRD-002`**, which extracts no features
+**Status:** **closed 2026-12-22** — the eleventh question in this file to close · opened 2026-12-11
+by `Q-013`'s closure and closed before the PRD it blocks was written · it never blocked `PRD-002`,
+which extracts no features
+
+### The decision
+
+**Option D, taken by the owner on 2026-12-22** on the agent's recommendation, from four labelled
+options — the three this question was opened with and a fourth the agent proposed the same day:
+
+> **All five of the referent's bands are computed, `delta` (1-4 Hz) and `highbeta` (30-40 Hz)
+> included, and every band-power feature carries the measured attenuation of its own band under the
+> filter that produced it** — so a table that omits the caveat is **detectable** rather than merely
+> reprehensible.
+
+**What D is, against C, which it contains.** C and D state the same truth and differ in what holds it
+up: C's caveat is prose beside a table and depends on somebody remembering to write it, D's travels
+with the feature. The argument is not new here — it is **`Q-015`'s**, where option E beat option A
+because it was *checkable over the output* rather than dependent on a report being read later. The
+repository has two precedents that the prose does not hold on its own: `RF-7` made the filter
+parameters **not an argument any caller passes**, and story `#63` made the forbidden normalisation a
+**refusal** rather than a recommendation.
+
+**What is attenuated, measured rather than computed** — story `#61`, 2026-12-13, which replaced
+`Q-013`'s arithmetic about a lone third-order stage:
+
+| Band, as the referent defines it | Under `RF-7`'s zero-phase application |
+| --- | --- |
+| `delta` 1-4 Hz | **0.02 %** of the power survives at 1 Hz |
+| `theta` 4-8 Hz | clean |
+| `alpha` 8-13 Hz | clean |
+| `beta` 13-30 Hz | clean |
+| `highbeta` 30-40 Hz | **25.00 %** at 40 Hz — a **-6 dB** edge, not the -3 dB this question assumed when it was opened |
+
+Stated precisely, because the loose version is wrong in a way that matters: a `delta` feature on this
+signal is **not noise**. It is **a measurement of 2-4 Hz wearing a 1-4 Hz label**, and `highbeta`'s
+upper half is present but attenuated, with residual 50 Hz mains at **2.03 %** living just beyond its
+edge. Three of the five bands are unaffected.
+
+**Why not the rest.**
+
+- **A**, the five bands unchanged and nothing said about them, was live and is the cheapest to
+  maintain. Discarded because it leaves exactly the gap this repository exists to refuse: a number
+  computed over 1-4 Hz, read as evidence about delta, is *"an inference presented as a
+  measurement"* in its cheapest form.
+- **B**, compute only inside the passband — drop `delta`, cap at 35 Hz — was live and is the only
+  option where every feature measures signal alone. Discarded for the reason its own trade-off column
+  gave when the question was opened: it **breaks comparability with the published 0.269 as surely as
+  changing the filter would, and does it less visibly**, because the filter still matches. If it is
+  ever wanted it is a **sensitivity experiment reported beside a result**, which is where `Q-013`'s
+  option B and `Q-009`'s option B both went, and never the rule.
+- **C**, all five with the attenuation reported beside them, was live and is what D contains. It is
+  not wrong; it is unenforceable, and this project has already paid twice for the difference.
+
+**What this closure does not license.**
+
+- It is **not a feature list**. It says which of the referent's bands may be computed and what each
+  must carry; it does not say that band power is the feature set, which is the feature PRD's and
+  `Q-005`'s business.
+- It does **not** reopen the filter. `Q-013`'s four values and their zero-phase application are
+  settled, and this question was only ever about what is computed on top of them.
+- It permits **no claim about delta**. The cost `Q-013` recorded stands word for word: on a 2-40 Hz
+  signal `delta` and `highbeta` are in part a measure of the filter, and a result on either is not
+  evidence about the brain.
+- It settles nothing about **normalisation**, which `Q-012` left to the feature PRD, nor about the
+  RMS-by-difficulty gradient `Q-007` recorded as an observation. Separating the hypotheses behind
+  that gradient needs band-resolved power, which this closure makes computable and does not
+  interpret.
+
+**The obligation it creates, and it is deliberately not implemented.** No feature exists in this
+repository, so nothing carries anything yet. **`PRD-003` is not written by this closure** — writing
+it is its own piece of work, and moving a PRD to `ready` is [`workflow.md`](../process/workflow.md)
+step 3 and the owner's alone. What is written down for whoever writes it:
+
+1. The five bands are the referent's, named as the referent names them.
+2. A band-power feature carries the **measured** attenuation of its band under the filter that
+   produced it — measured, as `MEASURED_RESPONSE` in `signal/filters.py` already is, never computed
+   from the nominal parameters, because that arithmetic was wrong twice.
+3. A test asserts it, in the shape `RF-7`'s *declared equals applied* and `#63`'s refusal both took:
+   the obligation holds by construction, not by discipline.
+
+The reporting half is in [`validation-protocol.md`](validation-protocol.md) from today, beside the
+rule `Q-007`'s closure put there the same day.
+
+**What would reopen it:** a change to the filter, which would change every number in the table above;
+a dataset filtered differently; or a decision to compute a band the referent does not define, which
+is a new question rather than this one biting harder.
+
+### The evidence it was closed on, kept as it was written
 
 `Q-013` adopted the referent's filter, 2-40 Hz. The referent then computes band power over
 `delta: (1.0, 4.0)` and `highbeta: (30.0, 40.0)`, both of which straddle that filter's own rolloff:
@@ -1268,12 +1354,23 @@ before it does:
 | **B** | Compute only bands inside the passband, e.g. drop `delta` and cap at 35 Hz | Every feature then measures signal. Breaks comparability with 0.269 as surely as changing the filter would, and the break is **less visible** because the filter still matches |
 | **C** | Compute all five, and report `delta` and `highbeta` with their attenuation beside them | Keeps the comparison and states the defect. Costs a caveat on every table for as long as the project runs |
 
+> **`D` was added on 2026-12-22**, the day the question was put to the owner, and is the option he
+> took: **C made checkable over the output** — each feature carries its band's measured attenuation,
+> so an omitted caveat is detectable. The three rows above are kept as they were written on
+> 2026-12-11, and the decision is at the top of this question.
+
 **What is already decided and does not need re-deciding:** the filter is `Q-013`'s and is settled.
 This question is only about what is computed **on top of** it.
 
 **What would settle it:** the owner's decision, when a PRD first needs a feature. Not before - the
 alternatives are cheap to hold open and expensive to decide blind, and `Q-005` (which metric) is
 open too.
+
+> ***Settled 2026-12-22 with option D***, eleven days after it was opened and **before** the PRD that
+> needs a feature exists. The sentence above is left standing because its reasoning was sound and was
+> overtaken rather than refuted: what made deciding it cheap today is that `#61` replaced every
+> figure in this question with a measurement, so nothing had to be decided blind. `Q-005` is still
+> open and this closure does not touch it.
 
 **A collision of words to keep apart, again:** the `baseline` in this question is nothing. `Q-004`'s
 baseline is a trivial score to beat and `DS-003`'s is a rest condition; neither appears here.

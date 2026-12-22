@@ -102,11 +102,12 @@ versioned while the bytes are not. **18 participants, no session level.**
 **`Q-009`–`Q-012` closed on 2026-12-11**: the **cue** is the underscored row and the calc window is
 `[cue − 6 s, cue)`; tutorial items are **in**, 70 primary and 63 beside it; the baseline is **not a
 class** but the 60 s window after `started_tutorial_artihmetic`.
-`Q-013` closed the same day: Butterworth order 3, **2-40 Hz**; `Q-014` is open, which bands that
-signal allows. **`Q-015` closed**: a reference and a labelled window **share no sample**, so the
-baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic `#57` is **closed**. **`ADR-0006`**: MNE is a **tool at two
-call sites** - reading and filtering - never the architecture, and a test keeps its objects out of
-`signal/`. The referent applies `RF-7`'s values **zero-phase**, which squares the response; `#61`
+`Q-013` closed the same day: Butterworth order 3, **2-40 Hz**; `Q-014` closed 2026-12-22: five
+bands, two carrying their attenuation. **`Q-015` closed**: a reference and a labelled window **share
+no sample**, so the baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic
+`#57` is **closed**. **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering -
+never the architecture, and a test keeps its objects out of `signal/`.
+The referent applies `RF-7`'s values **zero-phase**, which squares the response; `#61`
 filters the **19 EEG channels** only.
 `#63` discharged what `Q-012` and the protocol both said they owed: fitting a per-participant
 transform on labelled trials is **refused with its reason**; the footing is the fixation window;

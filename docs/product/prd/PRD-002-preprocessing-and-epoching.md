@@ -124,6 +124,13 @@ Written so that nobody builds it by inference:
   attenuated rather than excluded. **Which bands may be computed on this signal is `Q-014`** and
   belongs to the feature-extraction PRD; this layer computes none.
 
+  *`Q-014` closed 2026-12-22, option D, and this requirement is unchanged.* All five of the
+  referent's bands may be computed, and each band-power feature must carry **the measured
+  attenuation of its band under the filter that produced it**. That obligation falls on the
+  feature-extraction PRD, which does not exist; what it rests on is here, because `RF-7`'s parameters
+  and phase already travel with the output and `MEASURED_RESPONSE` in `signal/filters.py` is where
+  the attenuation is measured rather than computed.
+
   *Amended 2026-12-13 by story `#61`, which applied the filter and measured it.* Two things the
   four values above do not say, and both change what the filter is:
 
@@ -246,7 +253,7 @@ Each one points at a decision already written, and the last two are the owner's.
 | `Q-007` — what rejects a recording | **closed 2026-12-22** | **No, and it did not block it while open either, only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed, and they are unchanged by the closure: the thresholds option B adopted are applied one layer later |
 | `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
 | **`Q-013`** — the filter band and method | **closed 2026-12-11** | **No longer.** `RF-7` carries its four values and `CA-9` is ticked |
-| `Q-014` — which bands may be computed on a 2-40 Hz signal | **open**, opened by `Q-013`'s closure | **No.** This PRD computes no features; it is the feature-extraction PRD's to answer |
+| `Q-014` — which bands may be computed on a 2-40 Hz signal | **closed 2026-12-22**, opened by `Q-013`'s closure | **No**, and it never did: this PRD computes no features. Option D leaves an obligation on the feature-extraction PRD, and the thing that obligation reads — the filter's measured response, travelling with the output — already exists here |
 | **`Q-015`** — may the reference window share samples with a labelled trial | **closed 2026-12-13**, opened the same day by `#59`'s `CA-8` walk | No. It **is** `RF-10` and `CA-10`, and story `#60` applies them |
 
 A collision of words this PRD inherits and must not blur: `Q-004`'s **baseline** is a trivial score
@@ -332,6 +339,7 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-22 | `Q-014` closed; **no requirement or criterion of this PRD changed** | The owner took option D: all five of the referent's bands are computed and **each band-power feature carries the measured attenuation of its band under the filter that produced it**, so an omitted caveat is detectable. Recorded here because `RF-7` names this question and §7's table carried it as open. The obligation falls on the feature-extraction PRD, which does not exist and which **this closure does not write**; what it will read is already here, since `RF-7`'s parameters and phase travel with the output and `MEASURED_RESPONSE` measures the response instead of computing it |
 | 2026-12-22 | `Q-007` closed; **no requirement or criterion of this PRD changed** | The owner took option B — an epoch is rejected above **35 dropped samples** or above **100 µV RMS** over the 19 EEG channels, **13 trials of 1,260, 1.03 %**, in six participants. Recorded here because §3's *no rejection* exclusion and §7's question table both named this question, and both are now annotated rather than left stale. `RF-6` and `CA-6` stand: this layer still rejects nothing, and its per-window counts are what make the criterion applicable one layer later. The reporting half of the decision — the proportion rejected per condition, beside any result — went into `validation-protocol.md`, not here |
 | 2026-12-13 | **`CA-8` ticked by the owner and this PRD moved to `done`** | The owner ran the layer against the real downloaded copy and read 18 participants, 70 trials each, 7 tutorial and 63 main, and one 60.000 s baseline window per participant. With the six stories of epic `#57` closed and both owner-only criteria ticked — `CA-9` on 2026-12-11, `CA-8` today — every criterion of this PRD is met. The epic is closed with it |
 | 2026-12-13 | Story `#63` implemented: a transform fitted on labelled trials is refused | `CA-5`, and the part of `RF-5` that makes the admissible option reachable. Closes the last story of epic `#57`. Two halves: `signal/normalisation.py` refuses to hand labelled trials to a fit, naming `Q-012` and the protocol; `validation.normalisation_violations` judges a declaration without touching an array, so the rule holds with `data/raw/` absent. Both documents that said they were owed this assertion — `Q-012`'s *"owes the test that enforces it"* and the protocol's *"this rule is prose and nothing asserts it"* — are updated rather than left stale. Open and flagged: the rule is written under `C-1` only, and the checker's extension of it to `C-2` and `C-3` is the module's reading, awaiting the owner |

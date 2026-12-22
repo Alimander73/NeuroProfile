@@ -160,6 +160,27 @@ the two criteria together reject **13 trials of 1,260 — 1.03 %** — spread 3,
 the easiest difficulty band to the hardest, in six participants. **No participant is rejected**:
 `Q-007` adopted no participant-level criterion, and the referent's own has never been measured here.
 
+## What a band-power figure obliges
+
+**Added 2026-12-22, on the owner's decision closing `Q-014`.** The filter is `Q-013`'s, 2-40 Hz
+zero-phase, and two of the five bands the comparable pipeline computes straddle its own rolloff. The
+owner took option **D**: all five bands are computed, and **each band-power feature carries the
+measured attenuation of its own band under the filter that produced it**, so that an omitted caveat
+is detectable instead of merely reprehensible. What belongs here is the reporting half:
+
+> **A reported band-power figure carries the attenuation of its band under the filter that produced
+> it.** Measured, not computed from the nominal parameters — that arithmetic has been wrong twice —
+> and beside the figure, not in a footnote somewhere else.
+
+Under `RF-7`'s zero-phase application, measured by story `#61` on 2026-12-13: `theta`, `alpha` and
+`beta` are clean; **`delta` (1-4 Hz) retains 0.02 % of the power at 1 Hz**, which makes a feature
+labelled 1-4 Hz a measurement of 2-4 Hz; **`highbeta` (30-40 Hz) ends on a -6 dB edge**, 25.00 % at
+40 Hz, with residual 50 Hz mains at 2.03 % just beyond it.
+
+**So no result on `delta` or `highbeta` is evidence about the brain on this signal**, and that
+sentence travels with any such figure. Nothing in this repository computes a feature yet, so this is
+a rule waiting for its first number rather than one being kept.
+
 ## The part that makes it real
 
 `../../src/neuroprofile/validation.py` executes the rules; `../../tests/test_validation.py` asserts
