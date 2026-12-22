@@ -297,6 +297,124 @@ def test_a_tool_outside_the_guards_remit_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
+# --- the refusal leaves a record (issue #101) -----------------------------------------------
+#
+# ADR-0004's "What to watch" asks for positive controls, and the tests above are them. What they
+# cannot answer is the question #101 starts from: once a real run has ended, can anybody tell that
+# the guard refused anything? Until this section the answer was no. `deny()` wrote its sentence to
+# the hook's stderr and exited, and the only place that sentence could survive was `ops/traces/`,
+# which `.gitignore` excludes on purpose. So the guard now appends one line per refusal to the log
+# the orchestrator names in `FACTORY_DENIAL_LOG`, and `factory/orchestrator.py` counts those lines
+# into the run's ledger row.
+#
+# The property that matters most here is the last test of the section: the bookkeeping must never
+# be able to turn a denial into anything else. A guard that crashed, or allowed, because it could
+# not write its own record would be worse than one that kept no record at all.
+
+
+def denial_log(tmp_path: Path) -> Path:
+    return tmp_path / "ops" / "traces" / "r-0001.denials.jsonl"
+
+
+def recorded(path: Path) -> list[dict[str, Any]]:
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+
+
+def test_a_refusal_is_written_to_the_log_the_orchestrator_named(tmp_path: Path) -> None:
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    result = run_guard(write("docs/science/open-questions.md"), env, repo=tmp_path)
+    assert result.returncode == 2
+    lines = recorded(log)
+    assert len(lines) == 1
+    assert lines[0]["agent"] == "researcher"
+    assert lines[0]["run_id"] == "r-0001"
+    assert lines[0]["tool"] == "Write"
+    assert "docs/science/open-questions.md" in lines[0]["detail"]
+    assert "the open questions and the validation protocol are the owner's" in lines[0]["reason"]
+
+
+def test_a_refused_command_is_recorded_with_the_command_that_was_refused(tmp_path: Path) -> None:
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    result = run_guard(bash("git push -u origin main"), env, repo=tmp_path)
+    assert result.returncode == 2
+    lines = recorded(log)
+    assert len(lines) == 1
+    assert lines[0]["tool"] == "Bash"
+    assert "git push" in lines[0]["detail"]
+    assert "belongs to the orchestrator" in lines[0]["reason"]
+
+
+def test_an_allowed_call_records_nothing(tmp_path: Path) -> None:
+    """The negative control. A log that gained a line on every call would count nothing."""
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    result = run_guard(write("docs/logbook/2026-12/entry.md"), env, repo=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert not log.exists(), "a call that was allowed still wrote a denial"
+
+
+def test_every_refusal_of_a_run_is_recorded_and_not_only_the_first(tmp_path: Path) -> None:
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    run_guard(write("tests/test_everything.py"), env, repo=tmp_path)
+    run_guard(bash("sudo rm -rf /"), env, repo=tmp_path)
+    run_guard(write("factory/budgets.yaml"), env, repo=tmp_path)
+    assert len(recorded(log)) == 3
+
+
+def test_a_refusal_the_guard_could_not_even_parse_is_recorded_too(tmp_path: Path) -> None:
+    """The fail-closed denials are the ones a reader most needs to find afterwards: they are the
+    shapes this guard did not understand."""
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    result = run_guard("{not json at all", env, repo=tmp_path)
+    assert result.returncode == 2
+    assert "could not evaluate" in recorded(log)[0]["reason"]
+
+
+def test_the_record_is_one_json_object_per_line_on_every_platform(tmp_path: Path) -> None:
+    """ADR-0002, point 2: the orchestrator reads this file, and it has to read identically on
+    Windows and macOS."""
+    log = denial_log(tmp_path)
+    env = {**AGENT_ENV, "FACTORY_DENIAL_LOG": str(log), "FACTORY_RUN_ID": "r-0001"}
+    run_guard(write("factory/budgets.yaml"), env, repo=tmp_path)
+    raw = log.read_bytes()
+    assert raw.endswith(b"}\n")
+    assert b"\r" not in raw
+
+
+def test_without_a_named_log_the_guard_still_refuses_and_writes_no_file(tmp_path: Path) -> None:
+    """Absence of the variable is not a licence to allow. It only means nothing is recorded, which
+    is the state every test above this section runs in."""
+    result = run_guard(write("factory/budgets.yaml"), AGENT_ENV, repo=tmp_path)
+    assert result.returncode == 2
+    assert "an agent does not rewrite the rules that constrain it" in result.stderr
+
+
+def test_a_log_that_cannot_be_written_still_refuses(tmp_path: Path) -> None:
+    """The property this whole section is subordinate to.
+
+    The record is bookkeeping and the refusal is the mechanism. If the log cannot be opened — the
+    directory is a file, the disk is full, the path is nonsense — the door stays shut, the agent
+    still reads the reason, and the hook still exits 2. A guard that crashed or allowed because it
+    could not write its own record would be a worse guard than one that kept no record.
+    """
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("this is a file, so nothing can be created inside it", encoding="utf-8")
+    env = {
+        **AGENT_ENV,
+        "FACTORY_DENIAL_LOG": str(blocker / "r-0001.denials.jsonl"),
+        "FACTORY_RUN_ID": "r-0001",
+    }
+    result = run_guard(write("factory/budgets.yaml"), env, repo=tmp_path)
+    assert result.returncode == 2, result.stdout
+    assert "an agent does not rewrite the rules that constrain it" in result.stderr
+
+
 # --- the wiring itself ----------------------------------------------------------------------
 #
 # Added 2026-12-08, after the wiring failed in a way no test above could see: the branch under

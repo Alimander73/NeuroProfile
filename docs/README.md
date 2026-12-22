@@ -41,7 +41,8 @@ Outside `docs/`, two directories the factory owns:
 track — no PRD and no `PRD-` number, one issue per piece citing the `ADR` point it implements.
 `#77` declared the launching machine (`ADR-0005` point 1) and put the host in every ledger row;
 `#78` gave `factory/budgets.yaml`'s ceilings their first reader, **nine gates** that each deny with
-a reason; `#80` put `.github/` on the guard's protected list, which `ADR-0004`'s 2026-12-13
+a reason, and `#103` added a tenth that is not about the budget at all — the commit of the checkout
+that is launching; `#80` put `.github/` on the guard's protected list, which `ADR-0004`'s 2026-12-13
 amendment had recorded and left for an issue; `#79` is the orchestrator — Python with uv, seven
 steps, a wrapper around the Claude Code CLI in headless mode — and **the only thing in this
 repository that sets `FACTORY_AGENT`**, which is what the guard wakes on, so until it existed every

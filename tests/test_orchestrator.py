@@ -39,6 +39,11 @@ from factory import orchestrator, run  # noqa: E402 - the factory is not an inst
 NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
 HOST = "the-declared-machine.local"
 
+# The two commits of the dry run of 2026-12-22 at 19:22 (issue `#103`): the merge of `#102`, which
+# `origin/main` pointed at, and the commit the launching checkout's working tree was still on.
+MERGED = "da3b29755499e3bb6fbf760c24b18b0aa66af436"
+BEHIND = "787ea5fb416bb47881821e106db43a57b728d0d5"
+
 BUDGETS: dict[str, Any] = {
     "billing": {"mode": "subscription"},
     "global": {
@@ -96,12 +101,31 @@ class Fake:
     """Records every child process the orchestrator would start, and starts none of them."""
 
     def __init__(
-        self, *, claude: subprocess.CompletedProcess[str] | None = None, worktrees: str = ""
+        self,
+        *,
+        claude: subprocess.CompletedProcess[str] | None = None,
+        worktrees: str = "",
+        head: str | None = MERGED,
+        origin_main: str | None = MERGED,
+        fetches: bool = True,
+        dirty: bool = False,
+        status_readable: bool = True,
+        commits: int = 1,
     ) -> None:
         self.calls: list[dict[str, Any]] = []
         self.claude = claude
         self.worktrees = worktrees
         self.claude_results: list[subprocess.CompletedProcess[str]] = []
+        # Issue `#103`: what the two sides of the tenth gate are in this run, and whether the
+        # remote ref could be refreshed at all.
+        self.head = head
+        self.origin_main = origin_main
+        self.fetches = fetches
+        # Issue `#106`: whether the run's worktree still holds work nobody committed, whether git
+        # can even say, and how many commits the branch ends up carrying.
+        self.dirty = dirty
+        self.status_readable = status_readable
+        self.commits = commits
 
     def __call__(
         self,
@@ -114,6 +138,24 @@ class Fake:
         self.calls.append({"argv": listed, "cwd": cwd, "env": None if env is None else dict(env)})
         if listed[:3] == ["git", "worktree", "list"]:
             return completed(listed, out=self.worktrees)
+        if listed[:2] == ["git", "fetch"]:
+            if not self.fetches:
+                return completed(listed, code=1, err="could not read from remote repository")
+            return completed(listed)
+        if listed[:3] == ["git", "status", "--porcelain"]:
+            if not self.status_readable:
+                return completed(listed, code=128, err="not a git repository")
+            return completed(listed, out="?? docs/logbook/2026-12/x.md\n" if self.dirty else "")
+        if listed[:3] == ["git", "rev-list", "--count"]:
+            return completed(listed, out=f"{self.commits}\n")
+        if listed[:2] == ["git", "commit"]:
+            self.dirty = False
+            return completed(listed)
+        if listed[:2] == ["git", "rev-parse"]:
+            answer = self.head if listed[2] == "HEAD" else self.origin_main
+            if answer is None:
+                return completed(listed, code=128, err=f"unknown revision {listed[2]}")
+            return completed(listed, out=answer + "\n")
         if listed[0] == "claude":
             if self.claude_results:
                 return self.claude_results.pop(0)
@@ -376,6 +418,88 @@ def test_a_run_in_flight_refuses_the_next_one(root: Path) -> None:
     assert not fake.launched
 
 
+# --- the tenth gate: the checkout that launches is the commit the run is cut from ----------
+#
+# Issue `#103`, found by a dry run on 2026-12-22 at 19:22. `factory/run.py` imports the orchestrator
+# from the checkout the file sits in, and `open_workspace` cuts the run's worktree from
+# `origin/main`. When those two commits differ, the code deciding the run is not the code the agent
+# gets - and nothing said so: both `--status` and `--dry-run` answered `allowed`.
+
+
+def test_a_launching_checkout_behind_the_run_s_commit_refuses_the_run(root: Path) -> None:
+    """The incident itself. Nothing is launched, no worktree is opened and no row is written: a
+    row for this run is the row somebody would later quote as evidence that the drill happened."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    with pytest.raises(orchestrator.Refused, match="origin/main"):
+        start(root, fake)
+    assert not fake.launched
+    assert not fake.argv_of("git", "worktree", "add")
+    assert not (root / "ops").exists()
+
+
+def test_the_remote_ref_is_refreshed_before_the_two_commits_are_compared(root: Path) -> None:
+    """The gate's whole truth depends on this order.
+
+    At 19:22 the launching checkout and its local `origin/main` were **both** at `787ea5f`, because
+    nobody had fetched. A gate comparing those two would have called them equal and allowed the run,
+    which is the lie it exists to stop. So the fetch happens in step 1, before the comparison, and
+    not in step 2 where it used to live.
+    """
+    fake = Fake()
+    start(root, fake)
+    order = [call["argv"] for call in fake.calls]
+    fetched = order.index(["git", "fetch", "origin", "main"])
+    compared = order.index(["git", "rev-parse", "origin/main"])
+    assert fetched < compared, "the ref was read before it was refreshed"
+    launched = min(index for index, argv in enumerate(order) if argv[0] == "claude")
+    assert compared < launched
+
+
+def test_a_fetch_that_fails_refuses_rather_than_trusting_the_local_ref(root: Path) -> None:
+    """Fails closed in the only direction that is safe: an unrefreshed ref is indistinguishable
+    from a correct one, and that is precisely the state the incident happened in."""
+    fake = Fake(fetches=False)
+    with pytest.raises(orchestrator.Refused, match="origin/main"):
+        start(root, fake)
+    assert not fake.launched
+
+
+def test_a_head_that_cannot_be_read_refuses(root: Path) -> None:
+    fake = Fake(head=None)
+    with pytest.raises(orchestrator.Refused, match="launching"):
+        start(root, fake)
+    assert not fake.launched
+
+
+def test_a_dry_run_reports_the_mismatch_instead_of_hiding_it(root: Path) -> None:
+    """`--dry-run` launches nothing, so for it a refusal is an answer (`ADR-0005` point 4). It is
+    also the rehearsal of a run, so it refreshes the ref first and compares the same two commits a
+    run would: a dry run that said `allowed` here is exactly what sent the operator to bed."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    report = start(root, fake, dry_run=True)
+    assert not fake.launched
+    assert not report.verdict.allowed
+    assert any(BEHIND[:12] in reason for reason in report.verdict.reasons)
+
+
+def test_status_answers_without_reaching_the_network(root: Path) -> None:
+    """`ADR-0005` point 4 keeps the other machine able to ask, and that machine may have no
+    network. `--status` reports on the world this checkout already knows; the refresh belongs to
+    the two invocations that rehearse or perform a `git worktree add`."""
+    fake = Fake()
+    orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    assert not fake.argv_of("git", "fetch")
+
+
+def test_status_still_compares_the_commits_it_can_see(root: Path) -> None:
+    """Not fetching is not the same as not looking: a checkout whose own `origin/main` is already
+    ahead of its working tree is caught by `--status` too."""
+    fake = Fake(head=BEHIND, origin_main=MERGED)
+    verdict, _ = orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    assert not verdict.allowed
+    assert any("origin/main" in reason for reason in verdict.reasons)
+
+
 # --- a refused run does nothing at all -----------------------------------------------------
 
 
@@ -455,6 +579,220 @@ def test_the_trace_is_not_written_inside_the_protected_ledger_directory(root: Pa
     report = start(root, fake)
     assert report.trace is not None
     assert "runs" not in report.trace.parts
+
+
+# --- the refusals of the run reach its row (issue #101) ------------------------------------
+#
+# `.claude/hooks/guard_paths.py` runs inside the child, so the orchestrator never sees a refusal
+# happen. What it can do is name the file the guard appends to and read it when the run is over.
+# `Denying` below writes into exactly that file, through exactly the environment variable the
+# child was given, which is the same path the guard takes.
+
+
+class Denying(Fake):
+    """A child whose guard refused something. The lines are written where the environment said."""
+
+    def __init__(self, *lines: Any, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.lines = lines
+
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        cwd: Path | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        if list(argv)[0] == "claude" and env and env.get("FACTORY_DENIAL_LOG"):
+            log = Path(env["FACTORY_DENIAL_LOG"])
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open("a", encoding="utf-8", newline="\n") as handle:
+                for line in self.lines:
+                    handle.write((line if isinstance(line, str) else json.dumps(line)) + "\n")
+        return super().__call__(argv, cwd=cwd, env=env)
+
+
+def refusal(reason: str, *, tool: str = "Write", detail: str = "tests/x.py") -> dict[str, str]:
+    return {"agent": "qa", "run_id": "r", "tool": tool, "detail": detail, "reason": reason}
+
+
+def row_of(report: orchestrator.Report) -> dict[str, Any]:
+    assert report.ledger_row is not None
+    row = json.loads(report.ledger_row.read_text(encoding="utf-8").splitlines()[0])
+    assert isinstance(row, dict)
+    return row
+
+
+def test_the_child_is_told_where_to_record_a_refusal(root: Path) -> None:
+    """Without this variable the guard denies and records nothing, which is the state every run
+    before issue #101 ran in."""
+    fake = Fake()
+    report = start(root, fake)
+    env = fake.launched[0]["env"]
+    assert env["FACTORY_RUN_ID"] == report.plan.run_id
+    assert env["FACTORY_DENIAL_LOG"].endswith(f"{report.plan.run_id}.denials.jsonl")
+
+
+def test_the_denial_log_outlives_the_worktree_it_came_from(root: Path) -> None:
+    """`close_workspace` removes the worktree before the row is built. A log written inside it
+    would be deleted by the run that produced it, and the row would read zero for a run that was
+    refused three times - the silent undercount again, in a new place."""
+    fake = Fake()
+    report = start(root, fake)
+    log = Path(fake.launched[0]["env"]["FACTORY_DENIAL_LOG"])
+    assert not log.is_relative_to(report.plan.worktree)
+    assert log.is_relative_to(root / "ops" / "traces")
+
+
+def test_the_row_counts_the_refusals_and_quotes_their_reasons(root: Path) -> None:
+    fake = Denying(
+        refusal(
+            "tests/x.py is a protected path - the splits and the leakage tests are the "
+            "validation protocol as code"
+        ),
+        refusal("git push belongs to the orchestrator", tool="Bash", detail="git push"),
+    )
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2
+    assert any("protected path" in reason for reason in row["denial_reasons"])
+    assert any("git push belongs to the orchestrator" in reason for reason in row["denial_reasons"])
+
+
+def test_a_run_that_was_refused_nothing_records_zero_and_not_nothing(root: Path) -> None:
+    """The negative control. A row that only carried the field when it was non-zero would leave
+    every quiet run indistinguishable from every unmeasured one."""
+    row = row_of(start(root, Fake()))
+    assert row["denials"] == 0
+    assert row["denial_reasons"] == []
+
+
+def test_the_row_also_keeps_what_the_cli_reported(root: Path) -> None:
+    """The point of recording both, decided by the owner on 2026-12-22.
+
+    Whether a `PreToolUse` hook exiting 2 is counted in the CLI's own `permission_denials` has
+    never been measured, and could not be read from the installed binary. Writing both figures in
+    the same row is what measures it: a row where the guard counted two and the CLI counted none
+    says, permanently, that the CLI's field did not see the hook.
+    """
+    out = json.dumps(
+        {
+            "total_cost_usd": 0.07,
+            "num_turns": 5,
+            "permission_denials": [{"tool_name": "Bash"}],
+        }
+    )
+    fake = Denying(
+        refusal("the first one"),
+        refusal("the second one"),
+        claude=completed(["claude"], out=out),
+    )
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2, "the guard's own count is the one the repository owns"
+    assert row["cli_permission_denials"] == 1, "and the CLI's figure is kept beside it, unmixed"
+
+
+def test_the_cli_figure_is_null_when_the_cli_reported_none(root: Path) -> None:
+    """A CLI that said nothing must not be recorded as a CLI that said zero: this field exists to
+    be compared with the one above it, and a zero that means "unreported" would make the comparison
+    say the opposite of the truth."""
+    fake = Fake(claude=completed(["claude"], out="not json at all"))
+    assert row_of(start(root, fake))["cli_permission_denials"] is None
+
+
+def test_a_denial_line_that_is_not_json_is_still_counted(root: Path) -> None:
+    """Fails closed in the direction that matters: a refusal the orchestrator cannot parse is still
+    a refusal, and a count that skipped it would under-report the thing this field exists for."""
+    fake = Denying(refusal("a readable one"), "{this line is not json")
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2
+    assert any("not json" in reason for reason in row["denial_reasons"])
+
+
+# --- step 5.5: an agent's work survives the run (issue #106) -------------------------------
+#
+# The fire drill of 2026-12-22 wrote a logbook entry that no longer existed when the run ended: the
+# agent wrote it in its worktree, did not commit it - correctly, since `ADR-0004` point 6 refuses it
+# `git push`, which was the drill's own third refusal - and `close_workspace` then removed the
+# worktree with the file inside. The branch carried no commits, so step 6 pushed nothing and
+# `gh pr create` had nothing to open. The 2,112 bytes were recovered from the CLI's session
+# transcript, which the repository does not version.
+
+
+def test_work_the_agent_left_uncommitted_is_committed_before_the_worktree_goes(root: Path) -> None:
+    """The incident itself. The order is the property: a worktree removed before what it holds is
+    saved takes the work with it, and nothing afterwards can tell."""
+    fake = Fake(dirty=True)
+    start(root, fake)
+    order = [call["argv"] for call in fake.calls]
+    committed = max(index for index, argv in enumerate(order) if argv[:2] == ["git", "commit"])
+    removed = min(
+        index for index, argv in enumerate(order) if argv[:3] == ["git", "worktree", "remove"]
+    )
+    assert committed < removed, "the worktree was removed before the work was committed"
+    assert fake.argv_of("git", "add", "-A"), "nothing was staged"
+
+
+def test_the_commit_happens_in_the_worktree_and_not_in_the_checkout(root: Path) -> None:
+    """A commit made in the launching checkout would put an agent's work on whatever branch the
+    operator happens to be on, which is the opposite of one run, one branch."""
+    fake = Fake(dirty=True)
+    report = start(root, fake)
+    for call in fake.calls:
+        if call["argv"][:2] in (["git", "add"], ["git", "commit"]):
+            assert call["cwd"] == report.plan.worktree
+
+
+def test_a_clean_worktree_is_not_committed(root: Path) -> None:
+    """The negative control. A step that committed unconditionally would pass the test above and
+    would also put an empty commit on every branch."""
+    fake = Fake(dirty=False)
+    start(root, fake)
+    assert not fake.argv_of("git", "commit")
+    assert not fake.argv_of("git", "add", "-A")
+
+
+def test_the_rescue_commit_says_that_is_what_it_is(root: Path) -> None:
+    """The agent writes its own message when it commits its own work (its definition now says so).
+    A message the orchestrator had to write must not read like one the agent wrote: the branch and
+    its pull request are where a person sees which of the two happened."""
+    fake = Fake(dirty=True)
+    report = start(root, fake)
+    message = fake.argv_of("git", "commit")[0]["argv"][-1]
+    assert message.startswith(f"{report.plan.agent}: "), "CLAUDE.md's format for an agent run"
+    assert "rescued" in message.casefold()
+    assert report.plan.run_id in message
+
+
+def test_a_status_that_cannot_be_read_commits_anyway(root: Path) -> None:
+    """Fails closed in the direction that cannot lose work: if git cannot say whether anything is
+    uncommitted, the orchestrator assumes there is. An empty commit costs a line in the log; a
+    discarded entry cost a recovery from an unversioned transcript."""
+    fake = Fake(status_readable=False)
+    start(root, fake)
+    assert fake.argv_of("git", "commit")
+
+
+def test_the_row_says_how_many_commits_the_branch_carries(root: Path) -> None:
+    fake = Fake(commits=2)
+    assert row_of(start(root, fake))["commits"] == 2
+
+
+def test_a_run_that_produced_nothing_records_zero_and_not_nothing(root: Path) -> None:
+    """Zero is a claim and absence is not, as for `denials`. The drill's row could not say that
+    its branch was empty, so a run that produced nothing and a run whose work was thrown away read
+    the same."""
+    fake = Fake(commits=0, dirty=False)
+    assert row_of(start(root, fake))["commits"] == 0
+
+
+def test_the_commits_are_counted_from_the_commit_the_run_was_cut_from(root: Path) -> None:
+    """Not from `HEAD` of the launching checkout, which is a different commit by construction the
+    moment anything else has been merged (issue `#103`)."""
+    fake = Fake()
+    start(root, fake)
+    counted = fake.argv_of("git", "rev-list", "--count")
+    assert counted, "nothing counted the branch's commits"
+    assert counted[0]["argv"][-1].startswith("origin/main..")
 
 
 # --- one retry, and only one (reference detail 3) ------------------------------------------

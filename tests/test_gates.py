@@ -27,6 +27,12 @@ from factory import gates  # noqa: E402 - the factory is not an installed packag
 NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
 HOST = "the-declared-machine.local"
 
+# The two commits of the dry run of 2026-12-22 at 19:22, kept rather than invented: `MERGED` is the
+# merge of `#102`, which `origin/main` already pointed at, and `BEHIND` is the commit the launching
+# checkout's working tree was still on. Issue `#103`.
+MERGED = "da3b29755499e3bb6fbf760c24b18b0aa66af436"
+BEHIND = "787ea5fb416bb47881821e106db43a57b728d0d5"
+
 CONFIG: dict[str, Any] = {
     "global": {
         "launch_host": HOST,
@@ -81,6 +87,8 @@ def verdict(**overrides: Any) -> gates.Verdict:
         "rows": [],
         "stopped": False,
         "runs_in_flight": 0,
+        "launching_commit": MERGED,
+        "run_commit": MERGED,
     }
     call.update(overrides)
     return gates.check(**call)
@@ -274,6 +282,58 @@ def test_a_second_concurrent_run_is_refused() -> None:
     assert any("max_concurrent_runs" in reason for reason in answer.reasons)
 
 
+# --- gate 10: the checkout that launches is the commit the run is cut from -----------------
+#
+# Issue `#103`. The orchestrator cuts the run's worktree from `origin/main` and not from `HEAD`
+# (`ADR-0004`, amended 2026-12-13, point 5), so when the launching checkout sits on another commit
+# the code deciding the run is not the code the agent gets. On 2026-12-22 that was a guard told
+# nowhere to record its refusals and a ledger that did not know `denials` existed - and the run
+# would have come out `finished` regardless.
+
+
+def test_a_launching_checkout_behind_the_commit_the_run_uses_is_refused() -> None:
+    """The dry run of 2026-12-22 at 19:22, as a test."""
+    answer = verdict(launching_commit=BEHIND, run_commit=MERGED)
+    assert not answer.allowed
+    assert len(answer.reasons) == 1
+
+
+def test_the_refusal_names_both_commits_because_one_of_them_is_the_fix() -> None:
+    """`ADR-0005` point 2: a denial without a reason is just a retry. The operator needs to know
+    which commit to move to, not only that two of them differ."""
+    reason = verdict(launching_commit=BEHIND, run_commit=MERGED).reasons[0]
+    assert BEHIND[:12] in reason
+    assert MERGED[:12] in reason
+    assert "origin/main" in reason
+
+
+def test_the_same_commit_on_both_sides_is_allowed() -> None:
+    """The negative control for this gate: a gate that refused whenever it was asked would pass
+    every test above it."""
+    assert verdict(launching_commit=MERGED, run_commit=MERGED).allowed
+
+
+def test_a_launching_commit_that_cannot_be_read_refuses() -> None:
+    """Fails closed, like the rest of the module: a commit nobody could read is not a commit that
+    matches."""
+    answer = verdict(launching_commit=None)
+    assert not answer.allowed
+    assert any("launching" in reason for reason in answer.reasons)
+
+
+def test_a_run_commit_that_cannot_be_read_refuses() -> None:
+    """Which is also how a failed `git fetch` arrives here: the orchestrator passes None rather
+    than the local ref, because the local ref is exactly what cannot be trusted."""
+    answer = verdict(run_commit=None)
+    assert not answer.allowed
+    assert any("origin/main" in reason for reason in answer.reasons)
+
+
+def test_neither_commit_readable_says_both_rather_than_the_first() -> None:
+    answer = verdict(launching_commit=None, run_commit=None)
+    assert len(answer.reasons) == 2
+
+
 # --- failing closed on the ledger itself ---------------------------------------------------
 
 
@@ -345,6 +405,8 @@ def test_the_real_budget_file_is_readable_by_this_gate() -> None:
         rows=[],
         stopped=False,
         runs_in_flight=0,
+        launching_commit=MERGED,
+        run_commit=MERGED,
     )
     assert answer.reasons == (
         "qa is not declared in factory/budgets.yaml, and an undeclared agent has no ceilings",

@@ -23,9 +23,27 @@ none is inferable (same amendment, point 5):
    inherited, so ``SHELL``, ``ZDOTDIR``, ``BASH_ENV`` and ``ENV`` never reach it. Removing
    variables rather than setting a shell path keeps it portable, which ``/bin/sh`` would not.
 3. One retry when authentication fails, because an interactive session rotates the token.
-4. The worktree cut from ``origin/main`` and **not** ``HEAD``.
+4. The worktree cut from ``origin/main`` and **not** ``HEAD``. **Since 2026-12-22 and issue
+   `#103` that detail has a check behind it**: this module reads the launching checkout's ``HEAD``
+   and the commit the worktree would be cut from, and the tenth gate refuses the run when they
+   differ. ``factory/run.py`` imports this module from the checkout it sits in, so without that
+   gate a run could be decided by one commit and executed against another - which happened, read as
+   allowed, and would have produced a row that looked right and proved nothing.
 5. A merge commit, never a squash — which lives in the pull request this opens, not in the merge,
    since nothing here merges (`ADR-0004` point 9: ``auto_merge: false``).
+
+**An agent's work is committed before its worktree goes, since 2026-12-22 and issue `#106`.** The
+fire drill wrote a logbook entry that no longer existed when the run ended: the agent wrote it, did
+not commit it - correctly, since point 6 refuses it ``git push`` - and `close_workspace` removed the
+worktree with the file inside, so step 6 pushed an empty branch and opened nothing. The agent's
+definition now tells it to commit its own work and `rescue_work` holds when that instruction is
+forgotten, which is the same pair the guard and the definition already form.
+
+**A refusal of the guard's reaches the row, since 2026-12-22 and issue `#101`.** The guard runs
+inside the child, so this module never sees a denial happen; what it does is name the file the guard
+appends to (``FACTORY_DENIAL_LOG``) and count its lines when the run is over. That file lives beside
+the trace and **not** inside the worktree, because `close_workspace` removes the worktree before the
+row is built: a log deleted by the run that produced it would make every refused run read zero.
 
 **Nothing runs through a shell.** Every child process is an argument list, so there is no quoting to
 get wrong and no place for an interpolated task string to become a command.
@@ -221,6 +239,29 @@ def runs_in_flight(root: Path, *, runner: Runner = _runner) -> int:
     )
 
 
+def fetch_main(root: Path, *, runner: Runner = _runner) -> bool:
+    """Refreshes ``origin/main``, and says whether it worked.
+
+    **This is step 1 and not step 2**, since issue `#103`. It used to live inside `open_workspace`,
+    which runs after the gates; but the tenth gate compares the launching checkout with the commit
+    the worktree will be cut from, and on 2026-12-22 both the working tree and the unrefreshed
+    local ref were at the same old commit. A gate reading a ref nobody fetched would have called
+    them equal and allowed the run, which is the lie it exists to stop.
+
+    It returns rather than raises because a failed fetch is **a refusal with a reason**, not an
+    exception: the caller passes `None` for the commit it could not read and the gate says so.
+    """
+    return runner(["git", "fetch", "origin", "main"], cwd=root).returncode == 0
+
+
+def read_commit(root: Path, revision: str, *, runner: Runner = _runner) -> str | None:
+    """What `revision` resolves to, or `None` when it cannot be read at all."""
+    read = runner(["git", "rev-parse", revision], cwd=root)
+    if read.returncode != 0:
+        return None
+    return read.stdout.strip() or None
+
+
 def new_run_id(*, now: datetime | None = None) -> str:
     """Sortable, unique, and the suffix of the branch `ADR-0001` names: `agent/<agent>/<run_id>`."""
     moment = now or datetime.now(UTC)
@@ -262,11 +303,76 @@ def build_command(budgets: Mapping[str, Any], agent: str, task: str) -> tuple[st
     return tuple(argv)
 
 
+def uncommitted(worktree: Path, *, runner: Runner = _runner) -> bool:
+    """Whether the run's worktree still holds work nobody saved.
+
+    **It fails closed**, like everything else here that cannot read what it needs: a `git status`
+    that does not answer is treated as work to save. An empty commit costs a line in the log; the
+    other direction cost `#105` a recovery from a transcript the repository does not version.
+    """
+    listed = runner(["git", "status", "--porcelain"], cwd=worktree)
+    if listed.returncode != 0:
+        return True
+    return bool(listed.stdout.strip())
+
+
+def rescue_work(plan: Plan, *, runner: Runner = _runner) -> bool:
+    """Step 5½: commit what the agent left behind, and say whether it had to.
+
+    `#106`. The agent's definition now tells it to commit its own work, so this is the mechanism
+    behind that instruction and not a replacement for it: when the agent did its part there is
+    nothing here to do, and the message a person reads is the one whoever did the work wrote.
+
+    The message of a rescue says it is a rescue, in `CLAUDE.md`'s format for an autonomous agent
+    run - ``<agent>: subject`` - a rule that until this function had no reader at all.
+    """
+    if not uncommitted(plan.worktree, runner=runner):
+        return False
+    if runner(["git", "add", "-A"], cwd=plan.worktree).returncode != 0:
+        return False
+    message = (
+        f"{plan.agent}: work of run {plan.run_id} rescued by the orchestrator\n\n"
+        f"The agent left this uncommitted and the worktree was about to be removed, which "
+        f"would have taken it with it (issue #106). Task: {plan.task}"
+    )
+    return runner(["git", "commit", "-m", message], cwd=plan.worktree).returncode == 0
+
+
+def commits_on_branch(root: Path, plan: Plan, *, runner: Runner = _runner) -> int:
+    """How many commits the run's branch carries beyond the commit it was cut from.
+
+    Counted against ``origin/main`` and not against the launching checkout's ``HEAD``, which is a
+    different commit by construction the moment anything has been merged (`#103`). Unreadable
+    counts as zero: this number is a claim about work, and claiming work nobody can count would be
+    the wrong direction for a record.
+    """
+    counted = runner(["git", "rev-list", "--count", f"origin/main..{plan.branch}"], cwd=root)
+    if counted.returncode != 0:
+        return 0
+    try:
+        return int(counted.stdout.strip())
+    except ValueError:
+        return 0
+
+
+def denial_log_path(root: Path, run_id: str) -> Path:
+    """Where the guard appends its refusals, and where this module reads them from.
+
+    Under ``ops/traces/`` and in the **main checkout**, for two reasons that pull the same way:
+    `close_workspace` removes the worktree before the row is built, so a log inside it would be
+    deleted by the run that produced it; and ``ops/runs/`` is the guard's protected path, which
+    stays exactly the ledger.
+    """
+    return root / "ops" / "traces" / f"{run_id}.denials.jsonl"
+
+
 def child_env(
     budgets: Mapping[str, Any],
     agent: str,
     worktree: Path,
     *,
+    run_id: str,
+    denial_log: Path,
     parent: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """The child's whole environment, built rather than inherited.
@@ -274,6 +380,9 @@ def child_env(
     ``FACTORY_REPO`` is the **worktree** and not the main checkout, because the guard resolves every
     path against it: an agent working in its worktree must have that worktree as its repository, or
     every legitimate write would look like an escape.
+
+    ``FACTORY_DENIAL_LOG`` is the opposite: an absolute path **outside** the worktree, because the
+    worktree is removed at the end of the run and the record has to outlive it (issue ``#101``).
     """
     source = os.environ if parent is None else parent
     entry = budgets["agents"][agent]
@@ -282,6 +391,8 @@ def child_env(
     env["FACTORY_REPO"] = str(worktree)
     env["FACTORY_WRITE_PATHS"] = json.dumps(list(entry.get("write_paths") or []))
     env["FACTORY_NETWORK"] = "true" if entry.get("network") is True else "false"
+    env["FACTORY_RUN_ID"] = run_id
+    env["FACTORY_DENIAL_LOG"] = str(denial_log)
     return env
 
 
@@ -303,17 +414,26 @@ def plan_run(
         branch=branch,
         worktree=worktree,
         command=build_command(budgets, agent, task),
-        env=child_env(budgets, agent, worktree, parent=parent_env),
+        env=child_env(
+            budgets,
+            agent,
+            worktree,
+            run_id=run_id,
+            denial_log=denial_log_path(root, run_id),
+            parent=parent_env,
+        ),
     )
 
 
 def open_workspace(root: Path, plan: Plan, *, runner: Runner = _runner) -> None:
     """One run, one worktree, one branch (`ADR-0004` point 7), cut from `origin/main` and not
     `HEAD` (reference detail 4): a run must not inherit whatever the launching checkout happens to
-    have half-finished."""
-    fetched = runner(["git", "fetch", "origin", "main"], cwd=root)
-    if fetched.returncode != 0:
-        raise Refused((f"git fetch origin main failed: {fetched.stderr.strip()}",))
+    have half-finished.
+
+    The `git fetch` that used to open this function moved to `fetch_main`, in front of the gates,
+    with issue `#103`. Nothing here re-fetches: `start` has already refreshed the ref, and the gate
+    has already refused the run if it could not.
+    """
     added = runner(
         ["git", "worktree", "add", "-b", plan.branch, str(plan.worktree), "origin/main"],
         cwd=root,
@@ -362,6 +482,49 @@ def metrics(result: Completed, budgets: Mapping[str, Any], agent: str) -> tuple[
     if not isinstance(usd, int | float) or isinstance(usd, bool):
         return float(entry["max_usd_per_run"]), 0, False
     return float(usd), int(turns) if isinstance(turns, int) else 0, True
+
+
+def denials_recorded(path: Path) -> list[dict[str, Any]]:
+    """Every refusal the guard wrote for this run, in the order it wrote them.
+
+    A line that is not JSON is **kept and counted** rather than skipped, carrying the fact that it
+    could not be read as its reason. The direction is deliberate: under-reporting refusals is the
+    failure this field exists to make impossible, and a line nobody can parse is still a line the
+    guard only writes when it has refused something.
+    """
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError:
+            parsed = None
+        if not isinstance(parsed, dict):
+            parsed = {"reason": f"line {number} of the denial log is not json, and is kept as such"}
+        rows.append(parsed)
+    return rows
+
+
+def cli_denials(result: Completed) -> int | None:
+    """How many denials the CLI itself reported, or ``None`` when it reported nothing usable.
+
+    Kept beside the guard's own count rather than instead of it (the owner's decision of
+    2026-12-22). Whether a ``PreToolUse`` hook exiting 2 is counted in this field has never been
+    measured and cannot be read from the installed binary, so the two figures in one row are what
+    measures it. ``None`` and ``0`` are kept apart on purpose: a CLI that said nothing recorded as
+    a CLI that said zero would make that comparison say the opposite of the truth.
+    """
+    try:
+        payload = json.loads(result.stdout)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    denials = payload.get("permission_denials")
+    return len(denials) if isinstance(denials, list) else None
 
 
 def classify(result: Completed, *, reported: bool) -> str:
@@ -420,7 +583,12 @@ def start(
     machine = host or platform.node()
     budgets = load_budgets(root)
 
-    # Step 1: the gates.
+    # Step 1: the gates. The remote ref is refreshed first and read second, because the tenth gate
+    # compares this checkout with the commit `open_workspace` is about to cut the worktree from
+    # (issue #103). A fetch that failed passes None rather than the stale ref: the ref that was not
+    # refreshed is indistinguishable from a correct one, which is the state the incident happened
+    # in. `--dry-run` goes through here too, and rehearses the same comparison a run would make.
+    refreshed = fetch_main(root, runner=runner)
     verdict = gates.check(
         budgets=budgets,
         agent=agent,
@@ -429,6 +597,8 @@ def start(
         rows=read_ledger(root, when=moment),
         stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
         runs_in_flight=runs_in_flight(root, runner=runner),
+        launching_commit=read_commit(root, "HEAD", runner=runner),
+        run_commit=read_commit(root, "origin/main", runner=runner) if refreshed else None,
     )
     # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
     # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
@@ -456,11 +626,20 @@ def start(
         result = execute(plan, runner=runner)
         trace = keep_trace(root, plan, result)
     finally:
+        # Step 5½, and it is inside the `finally` on purpose (issue #106): a worktree removed
+        # before what it holds is saved takes the work with it, and that is true of a launch that
+        # raised as much as of one that returned. The drill of 2026-12-22 lost its logbook entry
+        # exactly here.
+        rescue_work(plan, runner=runner)
         close_workspace(root, plan, runner=runner)
     finished = datetime.now(UTC)
 
     usd, turns, reported = metrics(result, budgets, agent)
     outcome = classify(result, reported=reported)
+    refusals = denials_recorded(denial_log_path(root, plan.run_id))
+    # Counted after the worktree is gone, which is harmless: the branch is the work, the worktree
+    # was only the place it happened.
+    commits = commits_on_branch(root, plan, runner=runner)
 
     # Step 6: the pull request, if the run succeeded and the budget allows it.
     pull_request = ""
@@ -481,6 +660,14 @@ def start(
         "host": machine,
         "metrics_reported": reported,
         "pull_request": pull_request,
+        # ADR-0004, "What to watch", and issue #101. The guard's own count is the repository's;
+        # the CLI's figure sits beside it, unmixed, so the two can be compared.
+        "denials": len(refusals),
+        "denial_reasons": [str(refusal.get("reason", "")) for refusal in refusals],
+        "cli_permission_denials": cli_denials(result),
+        # Issue #106. Zero is a claim - the run produced nothing - and absence is not, which is why
+        # this is required rather than written only when there is work to report.
+        "commits": commits,
     }
     return Report(
         plan=plan,
@@ -520,7 +707,14 @@ def status(
     runner: Runner = _runner,
 ) -> tuple[gates.Verdict, list[dict[str, Any]]]:
     """What the gates would say, and this month's rows. Launches nothing (`ADR-0005` point 4:
-    the gate is on launching, not on the command, so the other machine may always ask)."""
+    the gate is on launching, not on the command, so the other machine may always ask).
+
+    **It reaches no network**, which is the one way it differs from `start` since issue `#103`: it
+    compares the commits this checkout already knows rather than fetching first, because the
+    machine that is not the declared one may have no network and point 4 keeps it able to ask. So a
+    `--status` that says *allowed* is an answer about the world as this checkout sees it, and the
+    refresh belongs to the two invocations that rehearse or perform a `git worktree add`.
+    """
     moment = now or datetime.now(UTC)
     budgets = load_budgets(root)
     rows = read_ledger(root, when=moment)
@@ -532,5 +726,7 @@ def status(
         rows=rows,
         stopped=(root / str(budgets["global"].get("stop_file", "factory/STOP"))).exists(),
         runs_in_flight=runs_in_flight(root, runner=runner),
+        launching_commit=read_commit(root, "HEAD", runner=runner),
+        run_commit=read_commit(root, "origin/main", runner=runner),
     )
     return verdict, rows

@@ -57,6 +57,22 @@ time (`CLAUDE.md`). If you did not run something, do not write as though you had
 
 The repository is entirely in English: your comment, any commit, any logbook entry.
 
+## Before you finish, commit your own work
+
+Anything you wrote lives in a worktree that is removed when the run ends. **Commit your own work**
+before you stop — `git add` and `git commit`, in this repository's format for an autonomous agent
+run, `<agent>: subject`, with the reason in the body. Nothing refuses you that.
+
+`git push` is still the orchestrator's and the guard refuses it to you, as do `gh pr merge`,
+`review`, `close` and `ready`. Committing is not any of those: it is saving what you did, and a
+pull request can only be opened for work somebody saved.
+
+This was learnt the hard way on 2026-12-22 (issue `#106`). A run of this agent wrote the logbook
+entry it was asked for, left it uncommitted, and the entry was gone when the worktree was removed —
+recovered afterwards only from a file the repository does not version. The orchestrator now commits
+what you leave behind, and the commit it makes says that it had to. That mechanism is there for the
+day you forget, not instead of you.
+
 ## When you are wrong
 
 Say so in the same comment rather than in a second one, and leave the first finding visible. This

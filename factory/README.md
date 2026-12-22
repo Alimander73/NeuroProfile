@@ -21,11 +21,11 @@ condition that ends it.
 | File | What it is |
 | --- | --- |
 | `budgets.yaml` | the single declaration of what each agent may do, and of which machine may launch the factory (`global.launch_host`, ADR-0005 point 1). Its `agents` map is empty on purpose |
-| `orchestrator.py` | the seven steps of one run: the gates, the worktree, the launch, the trace, the close, the pull request, the row |
+| `orchestrator.py` | the steps of one run: the gates, the worktree, the launch, the trace, **the commit of whatever the agent left behind**, the close, the pull request, the row. It is also what reads git for the tenth gate, since `gates.py` reads nothing |
 | `run.py` | the command - `uv run python -m factory.run --agent <name> --task <text>`, plus `--status` and `--dry-run`, which launch nothing |
-| `gates.py` | the budget check: nine gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess |
+| `gates.py` | the budget check: ten gates, every one that refuses says why. Pure - no clock, no filesystem, no subprocess, no git |
 | `ledger.py` | the only writer of `../ops/runs/YYYY-MM.jsonl`; refuses incomplete rows |
-| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80`. Its network gate names `gh` whole since issue `#89` |
+| `../.claude/hooks/guard_paths.py` | the `PreToolUse` guard that refuses what ADR-0004 forbids, over nine protected prefixes: the eight of point 5 and `.github/`, added by issue `#80`. Its network gate names `gh` whole since issue `#89`, and since issue `#101` every refusal is appended to the log named by `FACTORY_DENIAL_LOG` |
 | `../.claude/settings.json` | wires the guard on `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `../.claude/agents/` | one definition file per agent. Its name, the key in `budgets.yaml` and the `--agent` the orchestrator passes are **one string**, which a test asserts |
 | `STOP` | not in the repository, and gitignored. While the file exists, no new run starts |
@@ -43,13 +43,77 @@ cannot be placed in a day each **refuse the run** and say which one it was. `ADR
 failure being avoided — a budget that stops counting **silently** — so anything unreadable has to
 mean stop rather than carry on with a smaller total.
 
+## What refuses a run
+
+Ten gates, and the tenth is not about the budget. In order: the `STOP` file; an agent that is not
+declared; a machine that is not `global.launch_host`; the hours; the runs recorded today, globally
+and for this agent; the spend this period, globally and for this agent; the runs already in flight;
+and — since 2026-12-22 and issue `#103` — **the commit of the checkout that is launching.**
+
+That last one exists because `run.py` imports the orchestrator from the checkout the file sits in
+while `orchestrator.py` cuts the run's worktree from `origin/main` (`ADR-0004`, amended 2026-12-13,
+point 5). When those two commits differ, the code deciding the run is not the code the agent gets.
+A dry run on 2026-12-22 at 19:22 was exactly that: `#102` merged, the launching working tree still
+at `787ea5f`, so the agent would have had the new guard and the orchestrator would have been the old
+one — a guard refusing and recording nothing because nobody told it where, and a row from a `ledger`
+whose `REQUIRED` had no `denials`. The run would have come out `finished` and proved nothing, and
+both `--status` and `--dry-run` said `allowed`.
+
+Three consequences worth knowing before reading the code:
+
+- **The `git fetch` is step 1, not step 2.** It moved out of `open_workspace` and in front of the
+  gates, because at 19:22 the working tree and the unrefreshed local `origin/main` were the same
+  commit: a gate comparing those two would have called them equal. A fetch that fails refuses the
+  run rather than trusting the ref it could not refresh.
+- **`--status` reaches no network, and so compares what this checkout already knows.** `ADR-0005`
+  point 4 keeps the other machine able to ask, and that machine may be offline. `--dry-run`
+  rehearses a run, so it refreshes first, like a run.
+- **The comparison is the whole commit**, not `factory/` alone. The owner chose that on 2026-12-22
+  over the narrower version: a list of the directories that matter is a list that goes stale, which
+  is this same defect in a new place. The cost is a refusal whenever the launching checkout is
+  behind on anything at all, and the refusal names both commits so that the fix is one `git pull`.
+
 It **fails closed**: any error inside the guard denies the call. A guard that allows whatever it
 failed to understand is decoration, which is why `tests/test_guard_paths.py` asserts the denials
 rather than describing them.
 
+Since issue `#101` it also **leaves a record a run outlives**: one JSON line per refusal in the file
+`FACTORY_DENIAL_LOG` names, which `orchestrator.py` counts into the ledger row. The record is
+subordinate to the refusal and the order says so — the reason reaches the agent first, the line is
+written second, and the write can fail without changing anything: a log that cannot be opened leaves
+the door shut, which `test_a_log_that_cannot_be_written_still_refuses` is there to prove.
+
 Its prerequisite is `uv` on `PATH`, since `../.claude/settings.json` invokes it with `uv run`
 (ADR-0002 forbids shell scripts, and `uv run` is the one invocation that is identical on Windows
 and macOS).
+
+## Who commits an agent's work
+
+**The agent does, and the orchestrator holds when it forgets** — decided by the owner on 2026-12-22
+after the fire drill, over the two narrower options (the orchestrator alone, or the instruction
+alone).
+
+Nothing ever forbade an agent from committing. `git push` is the only git verb in the guard's
+`BANNED`, and a `Bash` call is checked against that list and the network list, never against the
+protected prefixes. What was missing was the job: `.claude/agents/qa-validation-engineer.md` never
+mentioned committing, so the drill's agent reasoned from `ADR-0004` point 6 that it was not its to
+do, wrote its logbook entry, left it uncommitted, and `close_workspace` removed the worktree with
+the file inside it. The branch carried no commits, so step 6 pushed nothing and `gh pr create` had
+nothing to open. The entry was recovered from the CLI's session transcript, which this repository
+does not version.
+
+So there are two expressions of one rule, the same pair the guard and the definition already form:
+
+- The **definition** tells the agent to commit its own work, because the commit message is written
+  by whoever did the work and in this repository that is part of the work.
+- `rescue_work` in `orchestrator.py` runs **before** `close_workspace`, and inside the same
+  `finally`, so a launch that raised does not take the work either. It commits only a worktree that
+  is dirty, it fails closed when `git status` cannot be read, and the message of a rescue says it
+  is a rescue: `<agent>: work of run <run_id> rescued by the orchestrator`. That format is
+  `CLAUDE.md`'s own for an autonomous agent run, and until this function existed it had no reader.
+
+The row then says how much survived: `commits`, the twelfth required key, counted as
+`origin/main..<branch>`. Zero is a claim — the run produced nothing — and absence is not.
 
 ## What it does not cover
 

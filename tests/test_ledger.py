@@ -7,6 +7,11 @@ instead of writing what it has.
 ADR-0005, point 3 adds one field to that list and one reason for it: every row records the machine
 it ran on, because the one-launching-machine gate is only as strong as the orchestrator being the
 only launcher, so a violation has to be visible after the fact as well as refused before it.
+
+Issue #101 adds the eleventh for the same kind of reason: every row records how many tool calls the
+guard refused. `ADR-0004`'s "What to watch" says a guard with no proof that it refuses is
+decoration, and until that field existed no row could say whether anything had been refused at all
+- the only place a refusal survived was `ops/traces/`, which `.gitignore` excludes on purpose.
 """
 
 from __future__ import annotations
@@ -34,6 +39,8 @@ ROW = {
     "turns": 18,
     "usd": 0.42,
     "host": "MacBook-Pro-de-Vincenzo-2.local",
+    "denials": 0,
+    "commits": 1,
 }
 
 
@@ -75,6 +82,32 @@ def test_a_row_says_which_machine_it_ran_on() -> None:
     `REQUIRED` and therefore starts asserting this field the moment it joins the tuple.
     """
     assert "host" in ledger.REQUIRED
+
+
+def test_a_row_says_whether_anything_was_refused() -> None:
+    """Issue #101. A run whose row cannot say that it was refused nothing is a run nobody can tell
+    apart from a run that was never checked.
+
+    Zero is a claim and absence is not, which is why this is a required field and not one that
+    appears only when it is non-zero. The refusal of a row without it is covered by the
+    parametrised control above, which reads `REQUIRED` and therefore starts asserting this field
+    the moment it joins the tuple.
+    """
+    assert "denials" in ledger.REQUIRED
+
+
+def test_a_row_says_how_much_work_survived_the_run() -> None:
+    """Issue `#106`, found by the fire drill of 2026-12-22.
+
+    The drill's agent wrote its logbook entry, nobody committed it, and `close_workspace` removed
+    the worktree with the file inside: the branch carried no commits and the row could not say so.
+    A run that produced nothing and a run whose work was thrown away read the same, and `#105` had
+    to recover the file from a transcript the repository does not version.
+
+    Zero is a claim here too - the run produced nothing - and absence is not. The refusal of a row
+    without this key is covered by the parametrised control above, which reads `REQUIRED`.
+    """
+    assert "commits" in ledger.REQUIRED
 
 
 def test_an_unknown_outcome_is_refused(tmp_path: Path) -> None:
