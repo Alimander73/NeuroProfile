@@ -69,17 +69,11 @@ Bootstrap. The repository holds the contract, the checks that enforce it, and th
 enforcement: the canon, the vision, the process, ADR-0001 to ADR-0006, and the suite that asserts
 all of it.
 
-`src/neuroprofile/data/` exists: the manifest loader and
-verification (`#27`-`#28`, `python -m neuroprofile.data.checksums`), the BIDS table reader and the
-participant set that honours `analysis_included` (`#29`), sessions, channels and recordings (`#30`),
-the events table with the label carrying what it may not claim (`#31`, seven bands and a baseline,
-never eight), the registry that separates "not present" from "not verified" (`#32`), the acquisition
-command, the only one that may reach the network (`#33`), and the real table accepted without
-becoming lenient (`#50`). **`PRD-001` is `done`.** **`PRD-002` too, since 2026-12-13**, `CA-8`
-ticked by the owner: the trial table (`#59`), the sample reader (`#58`), the windows (`#60`), the
-filter (`#61`) and the dropout count (`#62`), so **`signal/` exists** and the real copy gives 1,260
-epochs of 1,500 samples. **Rows are not samples**: 9,032 annotations cover
-18,543, 8,137 inside the windows; nothing is rejected. Still absent: models, web.
+`src/neuroprofile/data/` and `signal/` exist: the readers of `PRD-001` and the epocher of
+`PRD-002`, **both `done`** — `PRD-002` since 2026-12-13, `CA-8` ticked by the owner — so the real
+copy gives **1,260 epochs of 1,500 samples**. The **acquisition command is the only module that may
+reach the network**. **Rows are not samples**: 9,032 annotations cover 18,543, 8,137 inside the
+windows; nothing is rejected. Still absent: models, web.
 
 `Q-001`-`Q-003` closed on 2026-12-08 and 2026-12-09: the datasets are chosen (`DS-003` first and
 alone; original COG-BCI second, its `DS-004` written; `DS-001` third and conditional), the split
@@ -89,8 +83,10 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another.
 
 `PRD-001` (dataset ingestion) is **`done`** since 2026-12-11, scope `DS-003` alone. Its scope ends
-where `Q-007` begins — **neither layer rejects anything**, and none does after it closed
-2026-12-22. `DS-004` gates ingestion from COG-BCI, a later PRD, not this one.
+where `Q-007` begins — **neither layer rejects anything**, and none does after it closed 2026-12-22.
+**`Q-007`'s rule**: above **35 dropped samples** or **100 µV RMS** an epoch is rejected, and the
+proportion rejected is reported per band. `DS-004` gates ingestion from COG-BCI, a later PRD, not
+this one.
 
 The owner approved the
 `ADR-0003` download on 2026-12-10, EEG only, and **widened it to every modality on 2026-12-11**:
