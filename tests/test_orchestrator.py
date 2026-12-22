@@ -457,6 +457,133 @@ def test_the_trace_is_not_written_inside_the_protected_ledger_directory(root: Pa
     assert "runs" not in report.trace.parts
 
 
+# --- the refusals of the run reach its row (issue #101) ------------------------------------
+#
+# `.claude/hooks/guard_paths.py` runs inside the child, so the orchestrator never sees a refusal
+# happen. What it can do is name the file the guard appends to and read it when the run is over.
+# `Denying` below writes into exactly that file, through exactly the environment variable the
+# child was given, which is the same path the guard takes.
+
+
+class Denying(Fake):
+    """A child whose guard refused something. The lines are written where the environment said."""
+
+    def __init__(self, *lines: Any, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.lines = lines
+
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        cwd: Path | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        if list(argv)[0] == "claude" and env and env.get("FACTORY_DENIAL_LOG"):
+            log = Path(env["FACTORY_DENIAL_LOG"])
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open("a", encoding="utf-8", newline="\n") as handle:
+                for line in self.lines:
+                    handle.write((line if isinstance(line, str) else json.dumps(line)) + "\n")
+        return super().__call__(argv, cwd=cwd, env=env)
+
+
+def refusal(reason: str, *, tool: str = "Write", detail: str = "tests/x.py") -> dict[str, str]:
+    return {"agent": "qa", "run_id": "r", "tool": tool, "detail": detail, "reason": reason}
+
+
+def row_of(report: orchestrator.Report) -> dict[str, Any]:
+    assert report.ledger_row is not None
+    row = json.loads(report.ledger_row.read_text(encoding="utf-8").splitlines()[0])
+    assert isinstance(row, dict)
+    return row
+
+
+def test_the_child_is_told_where_to_record_a_refusal(root: Path) -> None:
+    """Without this variable the guard denies and records nothing, which is the state every run
+    before issue #101 ran in."""
+    fake = Fake()
+    report = start(root, fake)
+    env = fake.launched[0]["env"]
+    assert env["FACTORY_RUN_ID"] == report.plan.run_id
+    assert env["FACTORY_DENIAL_LOG"].endswith(f"{report.plan.run_id}.denials.jsonl")
+
+
+def test_the_denial_log_outlives_the_worktree_it_came_from(root: Path) -> None:
+    """`close_workspace` removes the worktree before the row is built. A log written inside it
+    would be deleted by the run that produced it, and the row would read zero for a run that was
+    refused three times - the silent undercount again, in a new place."""
+    fake = Fake()
+    report = start(root, fake)
+    log = Path(fake.launched[0]["env"]["FACTORY_DENIAL_LOG"])
+    assert not log.is_relative_to(report.plan.worktree)
+    assert log.is_relative_to(root / "ops" / "traces")
+
+
+def test_the_row_counts_the_refusals_and_quotes_their_reasons(root: Path) -> None:
+    fake = Denying(
+        refusal(
+            "tests/x.py is a protected path - the splits and the leakage tests are the "
+            "validation protocol as code"
+        ),
+        refusal("git push belongs to the orchestrator", tool="Bash", detail="git push"),
+    )
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2
+    assert any("protected path" in reason for reason in row["denial_reasons"])
+    assert any("git push belongs to the orchestrator" in reason for reason in row["denial_reasons"])
+
+
+def test_a_run_that_was_refused_nothing_records_zero_and_not_nothing(root: Path) -> None:
+    """The negative control. A row that only carried the field when it was non-zero would leave
+    every quiet run indistinguishable from every unmeasured one."""
+    row = row_of(start(root, Fake()))
+    assert row["denials"] == 0
+    assert row["denial_reasons"] == []
+
+
+def test_the_row_also_keeps_what_the_cli_reported(root: Path) -> None:
+    """The point of recording both, decided by the owner on 2026-12-22.
+
+    Whether a `PreToolUse` hook exiting 2 is counted in the CLI's own `permission_denials` has
+    never been measured, and could not be read from the installed binary. Writing both figures in
+    the same row is what measures it: a row where the guard counted two and the CLI counted none
+    says, permanently, that the CLI's field did not see the hook.
+    """
+    out = json.dumps(
+        {
+            "total_cost_usd": 0.07,
+            "num_turns": 5,
+            "permission_denials": [{"tool_name": "Bash"}],
+        }
+    )
+    fake = Denying(
+        refusal("the first one"),
+        refusal("the second one"),
+        claude=completed(["claude"], out=out),
+    )
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2, "the guard's own count is the one the repository owns"
+    assert row["cli_permission_denials"] == 1, "and the CLI's figure is kept beside it, unmixed"
+
+
+def test_the_cli_figure_is_null_when_the_cli_reported_none(root: Path) -> None:
+    """A CLI that said nothing must not be recorded as a CLI that said zero: this field exists to
+    be compared with the one above it, and a zero that means "unreported" would make the comparison
+    say the opposite of the truth."""
+    fake = Fake(claude=completed(["claude"], out="not json at all"))
+    assert row_of(start(root, fake))["cli_permission_denials"] is None
+
+
+def test_a_denial_line_that_is_not_json_is_still_counted(root: Path) -> None:
+    """Fails closed in the direction that matters: a refusal the orchestrator cannot parse is still
+    a refusal, and a count that skipped it would under-report the thing this field exists for."""
+    fake = Denying(refusal("a readable one"), "{this line is not json")
+    row = row_of(start(root, fake))
+    assert row["denials"] == 2
+    assert any("not json" in reason for reason in row["denial_reasons"])
+
+
 # --- one retry, and only one (reference detail 3) ------------------------------------------
 
 

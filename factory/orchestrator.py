@@ -27,6 +27,12 @@ none is inferable (same amendment, point 5):
 5. A merge commit, never a squash — which lives in the pull request this opens, not in the merge,
    since nothing here merges (`ADR-0004` point 9: ``auto_merge: false``).
 
+**A refusal of the guard's reaches the row, since 2026-12-22 and issue `#101`.** The guard runs
+inside the child, so this module never sees a denial happen; what it does is name the file the guard
+appends to (``FACTORY_DENIAL_LOG``) and count its lines when the run is over. That file lives beside
+the trace and **not** inside the worktree, because `close_workspace` removes the worktree before the
+row is built: a log deleted by the run that produced it would make every refused run read zero.
+
 **Nothing runs through a shell.** Every child process is an argument list, so there is no quoting to
 get wrong and no place for an interpolated task string to become a command.
 
@@ -262,11 +268,24 @@ def build_command(budgets: Mapping[str, Any], agent: str, task: str) -> tuple[st
     return tuple(argv)
 
 
+def denial_log_path(root: Path, run_id: str) -> Path:
+    """Where the guard appends its refusals, and where this module reads them from.
+
+    Under ``ops/traces/`` and in the **main checkout**, for two reasons that pull the same way:
+    `close_workspace` removes the worktree before the row is built, so a log inside it would be
+    deleted by the run that produced it; and ``ops/runs/`` is the guard's protected path, which
+    stays exactly the ledger.
+    """
+    return root / "ops" / "traces" / f"{run_id}.denials.jsonl"
+
+
 def child_env(
     budgets: Mapping[str, Any],
     agent: str,
     worktree: Path,
     *,
+    run_id: str,
+    denial_log: Path,
     parent: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """The child's whole environment, built rather than inherited.
@@ -274,6 +293,9 @@ def child_env(
     ``FACTORY_REPO`` is the **worktree** and not the main checkout, because the guard resolves every
     path against it: an agent working in its worktree must have that worktree as its repository, or
     every legitimate write would look like an escape.
+
+    ``FACTORY_DENIAL_LOG`` is the opposite: an absolute path **outside** the worktree, because the
+    worktree is removed at the end of the run and the record has to outlive it (issue ``#101``).
     """
     source = os.environ if parent is None else parent
     entry = budgets["agents"][agent]
@@ -282,6 +304,8 @@ def child_env(
     env["FACTORY_REPO"] = str(worktree)
     env["FACTORY_WRITE_PATHS"] = json.dumps(list(entry.get("write_paths") or []))
     env["FACTORY_NETWORK"] = "true" if entry.get("network") is True else "false"
+    env["FACTORY_RUN_ID"] = run_id
+    env["FACTORY_DENIAL_LOG"] = str(denial_log)
     return env
 
 
@@ -303,7 +327,14 @@ def plan_run(
         branch=branch,
         worktree=worktree,
         command=build_command(budgets, agent, task),
-        env=child_env(budgets, agent, worktree, parent=parent_env),
+        env=child_env(
+            budgets,
+            agent,
+            worktree,
+            run_id=run_id,
+            denial_log=denial_log_path(root, run_id),
+            parent=parent_env,
+        ),
     )
 
 
@@ -362,6 +393,49 @@ def metrics(result: Completed, budgets: Mapping[str, Any], agent: str) -> tuple[
     if not isinstance(usd, int | float) or isinstance(usd, bool):
         return float(entry["max_usd_per_run"]), 0, False
     return float(usd), int(turns) if isinstance(turns, int) else 0, True
+
+
+def denials_recorded(path: Path) -> list[dict[str, Any]]:
+    """Every refusal the guard wrote for this run, in the order it wrote them.
+
+    A line that is not JSON is **kept and counted** rather than skipped, carrying the fact that it
+    could not be read as its reason. The direction is deliberate: under-reporting refusals is the
+    failure this field exists to make impossible, and a line nobody can parse is still a line the
+    guard only writes when it has refused something.
+    """
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError:
+            parsed = None
+        if not isinstance(parsed, dict):
+            parsed = {"reason": f"line {number} of the denial log is not json, and is kept as such"}
+        rows.append(parsed)
+    return rows
+
+
+def cli_denials(result: Completed) -> int | None:
+    """How many denials the CLI itself reported, or ``None`` when it reported nothing usable.
+
+    Kept beside the guard's own count rather than instead of it (the owner's decision of
+    2026-12-22). Whether a ``PreToolUse`` hook exiting 2 is counted in this field has never been
+    measured and cannot be read from the installed binary, so the two figures in one row are what
+    measures it. ``None`` and ``0`` are kept apart on purpose: a CLI that said nothing recorded as
+    a CLI that said zero would make that comparison say the opposite of the truth.
+    """
+    try:
+        payload = json.loads(result.stdout)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    denials = payload.get("permission_denials")
+    return len(denials) if isinstance(denials, list) else None
 
 
 def classify(result: Completed, *, reported: bool) -> str:
@@ -461,6 +535,7 @@ def start(
 
     usd, turns, reported = metrics(result, budgets, agent)
     outcome = classify(result, reported=reported)
+    refusals = denials_recorded(denial_log_path(root, plan.run_id))
 
     # Step 6: the pull request, if the run succeeded and the budget allows it.
     pull_request = ""
@@ -481,6 +556,11 @@ def start(
         "host": machine,
         "metrics_reported": reported,
         "pull_request": pull_request,
+        # ADR-0004, "What to watch", and issue #101. The guard's own count is the repository's;
+        # the CLI's figure sits beside it, unmixed, so the two can be compared.
+        "denials": len(refusals),
+        "denial_reasons": [str(refusal.get("reason", "")) for refusal in refusals],
+        "cli_permission_denials": cli_denials(result),
     }
     return Report(
         plan=plan,
