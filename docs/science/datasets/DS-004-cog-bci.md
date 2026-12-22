@@ -334,6 +334,13 @@ a defect of either side.
 
 - **The data is raw.** The paper is explicit that no preprocessing was applied and users must bring
   their own pipeline. Everything `Q-007` governs is still ahead.
+
+  *`Q-007` closed 2026-12-22, and it does not reach this dataset.* Option B's two criteria — above
+  35 dropped samples, above 100 µV RMS — are written over quantities any recording has, but **their
+  cost was measured on `DS-003` and nowhere else**, and the closure says so in terms. For this
+  dataset the two rows below are the warning that matters: its artefact load is itself correlated
+  with the condition, so what these thresholds would cost here is an open measurement, not an
+  inherited number.
 - **What the authors' own preprocessing cost**, as a measure of how dirty the raw data is: an
   average of 0.34 channels interpolated per task, about 16 epochs (8 seconds) rejected per task at a
   2-SD criterion, and **about 7 ICA components rejected per participant per session**.

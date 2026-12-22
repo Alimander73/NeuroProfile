@@ -132,6 +132,34 @@ a claim about sessions, not about participants.
   result. Validation needs more than one.
 - **A mean without its dispersion**, for any claim (`Q-005`).
 
+## What a rejection obliges
+
+**Added 2026-12-22, on the owner's decision closing `Q-007`.** That question closed with option B:
+an epoch is rejected if **more than 35 of its samples are dropped** or if its **RMS over the 19 EEG
+channels exceeds 100 µV**, applied identically to every condition. The decision, what each number
+is, what it costs on `DS-003` and the three alternatives that were live are in
+[`open-questions.md`](open-questions.md). What belongs **here** is the half of it that is a
+reporting rule, because this is the file that says what a reported number must carry:
+
+> **A metric computed on a set that anything was rejected from carries the proportion rejected per
+> condition.** Not the total, and not a sentence saying that fixed criteria were applied: the
+> proportion **per class**, so that an asymmetry is visible without anybody being asked to trust
+> that there is none.
+
+Three things it means, stated so they are not read as narrower than they are:
+
+- **It holds whatever the criteria are.** The rule is written over *rejection*, not over `Q-007`'s
+  two thresholds. A criterion added later, or a repair, is covered the day it is added.
+- **Zero is reported as zero.** A layer that rejects nothing says so with a number, which is what
+  lets `PRD-001` and `PRD-002` be checked rather than believed.
+- **It is a reporting rule and not a floor.** `C-1` stays the floor. A result that publishes its
+  rejection proportions and crosses a split it does not license is still not a result.
+
+Measured on `DS-003`, the only dataset on disk, and recorded here so the rule arrives with its cost:
+the two criteria together reject **13 trials of 1,260 — 1.03 %** — spread 3, 2, 2, 2, 2, 2, 0 from
+the easiest difficulty band to the hardest, in six participants. **No participant is rejected**:
+`Q-007` adopted no participant-level criterion, and the referent's own has never been measured here.
+
 ## The part that makes it real
 
 `../../src/neuroprofile/validation.py` executes the rules; `../../tests/test_validation.py` asserts
@@ -176,9 +204,10 @@ costs nothing while it waits.
 
 ## What this protocol does not cover yet
 
-- **The baseline** each result must beat (`Q-004`), the metric and how uncertainty is expressed
-  (`Q-005`), and what rejects a recording (`Q-007`). A split licenses a sentence; it does not say
-  whether the number in it is any good.
+- **The baseline** each result must beat (`Q-004`) and the metric and how uncertainty is expressed
+  (`Q-005`). A split licenses a sentence; it does not say whether the number in it is any good.
+  *(What rejects a recording stood here until 2026-12-22, when `Q-007` closed; the reporting half of
+  that decision is now the section **What a rejection obliges** above.)*
 - **Dependence inside the training side.** Epochs adjacent in time are correlated even when no unit
   crosses the split. That inflates the *confidence* in a score rather than the score itself, so it
   belongs with `Q-005`, but it is written here so nobody reads C-1 as a guarantee of independence.

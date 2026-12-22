@@ -89,8 +89,8 @@ label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never expe
 result on one label is never reported as evidence about another.
 
 `PRD-001` (dataset ingestion) is **`done`** since 2026-12-11, scope `DS-003` alone. Its scope ends
-where `Q-007` begins — **neither layer rejects anything**, and that is the condition under which
-both may run with `Q-007` open. `DS-004` gates ingestion from COG-BCI, a later PRD, not this one.
+where `Q-007` begins — **neither layer rejects anything**, and none does after it closed
+2026-12-22. `DS-004` gates ingestion from COG-BCI, a later PRD, not this one.
 
 The owner approved the
 `ADR-0003` download on 2026-12-10, EEG only, and **widened it to every modality on 2026-12-11**:

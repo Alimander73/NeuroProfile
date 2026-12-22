@@ -384,13 +384,100 @@ comes out. A negative result here is a finding, not a failure.
 
 ## Q-007 — What rejects a recording?
 
-**Status:** open · blocks preprocessing
+**Status:** **closed 2026-12-22** — the tenth question in this file to close · open since bootstrap ·
+it blocked preprocessing, and the two layers that shipped while it was open did so only because
+**neither rejects anything**
 
 Artifact handling is where a pipeline can quietly manufacture a result: aggressive rejection that
 correlates with condition will produce a classifier that detects the rejection, not the workload.
 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
+
+### The decision
+
+**Option B, taken by the owner on 2026-12-22** on the agent's recommendation, from four labelled
+options. The rule, applied identically to every condition:
+
+> **An epoch is rejected if more than 35 of its samples are dropped, or if its RMS over the 19 EEG
+> channels exceeds 100 µV.** The proportion rejected is reported **per difficulty band** beside any
+> result computed on what survived.
+
+Both halves are there because the two criteria are **disjoint, measured rather than assumed**: on
+`DS-003` the eleven trials the first half rejects and the two the second half rejects share no trial.
+Together they cost **13 trials of 1,260 — 1.03 %**, in six participants, spread 3, 2, 2, 2, 2, 2, 0
+from the easiest band to the hardest.
+
+**Where each number comes from, because they do not come from the same place.**
+
+- `dropped_samples > 35` is **the referent's own per-trial threshold** — `max_dropped_samples_eeg: 35.0`,
+  stage 3 — adopted for the reason `Q-010` and `Q-013` adopted theirs: the one candidate that arrived
+  with a comparable `C-1` figure arrived with its preprocessing published, and spending that
+  comparability on a parameter nobody here has a measured preference for is spending the reason this
+  dataset was chosen. 35 samples is **2.3 %** of a 1,500-sample window.
+- `RMS > 100 µV` is **not the referent's**: it has no voltage criterion at all, which is why this
+  closure states the criterion's provenance wherever it is reported. It is a conventional figure for
+  filtered EEG, which lives in tens of µV, and it was chosen **with `DS-003`'s distribution in
+  sight** — a cost this closure does not hide, because between 80 and 100 µV there are **seven**
+  further epochs, so the threshold sits on a slope and not on a chasm. What it buys is the one thing
+  a dropped-sample count cannot see: `sub-005`'s epoch at **position 1** of the recording,
+  **1,390.9 µV RMS with a peak of 14,887.6 µV** — an electrode settling, not a brain — whose dropped
+  count is **7** and which therefore passes the referent's threshold untouched.
+
+**Why B and not the rest.** All four options were live and none was dissolved by measurement.
+
+- **A**, the referent's dropped-sample threshold alone — 11 trials, 0.87 %, and maximum
+  comparability. Discarded for one measured reason: it leaves the 14,887.6 µV peak in the set,
+  because a dropped-sample count does not see amplitude at all. **Two criteria that see different
+  things are not redundancy**, and the disjointness is now a measurement.
+- **C**, reject nothing ever and report the counts — the stance `PRD-001` and `PRD-002` both took,
+  and the only option that cannot possibly manufacture a classifier of the rejection. Discarded
+  because it does not close this question, it **moves** it: whoever first computes a number would
+  face the same decision with no layer having written the criteria down, which is the drift this
+  file exists to prevent.
+- **D**, write the procedure now and choose the thresholds when a metric exists — an **advance
+  rather than a closure**, and legitimate if the numbers were missing. Discarded because they are
+  not: the asymmetry is measured on both axes and the cost of every candidate threshold is known, so
+  waiting would buy nothing this question has not already been given.
+
+**What is conservative here is the measurement and not a preference.** At `> 45 µV` the amplitude
+half would discard 166 epochs split **91 easy against 55 hard**, and the median RMS per band falls
+monotonically with difficulty. So **tightening the amplitude half reopens this question**, and that
+91/55 split is the number anybody proposing to tighten it has to answer. Loosening the dropped-sample
+half does not: its flatness is carried down to `> 5`, where 564 events split **239 against 239**.
+
+**What this closure does not license.**
+
+- It says nothing about **any dataset other than `DS-003`**. Both thresholds are written over
+  quantities every dataset has, but their cost was measured here and nowhere else.
+- It does **not** adopt the referent's **stage-1 participant QC**
+  (`max_dropped_samples_main_trial_mean: 20.0`, `max_dropped_samples_main_trial_p95: 35.0`): those
+  have **never been measured on `DS-003`**, and adopting a threshold whose cost is unknown is the
+  thing this question exists to refuse. **No participant is rejected by this closure** — the rule is
+  per epoch, and `sub-008` keeps 69 of its 70 trials.
+- It does not exclude `sub-008`, which `PRD-002` §8 refused on its own reasoning and which
+  `data_quality_overall` calls `pass` in all 18.
+- It draws **no inference** from the RMS gradient. What that gradient *is* needs band-resolved
+  power, which is `Q-014`'s subject.
+- It is **not an artifact-handling decision**: no ICA, no interpolation, no channel repair.
+  Rejecting an epoch and repairing one are different things, and only the first is decided.
+- It licenses no statistical claim about the eleven or the two. Thirteen events across seven bands
+  support none, and the flatness that justifies the first half rests on the low thresholds where
+  there are hundreds.
+
+**The obligation it creates, and it is not implemented.** `PRD-002` is `done` and **still rejects
+nothing**: `RF-6` and `CA-6` are unchanged, and the per-window counts they emit are exactly what
+makes this rule applicable one layer later. Until a PRD carries the criterion, **this is
+documentation, and documentation is not enforcement** — the sentence `Q-009` and `Q-015` each needed
+first. The reporting half is in [`validation-protocol.md`](validation-protocol.md) as a rule from
+today, because a rejection proportion that is not published is precisely the asymmetry nobody can
+see.
+
+**What would reopen it:** a tightening of either threshold; a dataset whose loss or amplitude profile
+is not `DS-003`'s; or the arrival of any artifact handling, which changes what the amplitude
+criterion is measuring.
+
+### The evidence it was closed on, kept as it was measured
 
 **A referent appeared on 2026-12-10, and was not adopted.** The reference pipeline's default profile
 (`LMBooth/Arithmetic_Workload_Estimation`,
@@ -433,7 +520,7 @@ trials:
 > closes `Q-012`'s normalisation as much as to this question.
 
 So the choice this question faces is cheaper than the 92.3% suggests: **dropouts are nearly
-universal and nearly always trivial** — 35 samples is 2.3% of a window and 125 is 8.3% — and
+universal and nearly always trivial** — 35 samples is 2.3% of a window and 113 is 7.5% — and
 adopting the referent's per-trial threshold would reject **eleven trials**, not hundreds. The
 asymmetry this question asks about is still unmeasured: the eleven have not been broken down by
 difficulty band, and they should be before any threshold is adopted. `PRD-002` still rejects
@@ -520,6 +607,11 @@ split **239 against 239**. It does **not** license a statistical test on the ele
 across seven bands support none, and reading 3-2-2-1-1-2-0 as evidence of symmetry would be
 inventing a conclusion. The flatness is carried by the low thresholds, not by the eleven. And it
 decides nothing: **no threshold is adopted, and nothing is rejected in any layer.**
+
+> ***Settled 2026-12-22 with option B***, nine days after this evidence was gathered. See the
+> decision at the top of this question. The second sentence above is still true of every layer that
+> exists: `PRD-002` is `done` and rejects nothing, so until a PRD carries the criterion the threshold
+> is adopted on paper and applied nowhere.
 
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 

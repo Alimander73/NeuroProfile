@@ -162,11 +162,29 @@ labelled window **share no sample**, the baseline is truncated in **samples** wh
 the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
 shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
-applies it. **Nine of sixteen questions are closed**, `Q-016` being the newest and the only one
+applies it. **Nine of sixteen questions are closed** *(ten since 2026-12-22, when `Q-007` closed —
+see the paragraph below)*, `Q-016` being the newest and the only one
 raised by an implementation rather than by a reading: story `#63` had to apply `C-1`'s normalisation
 rule to three claims that the protocol writes for one, and the owner chose to give that reading a
 number rather than confirm it. Nothing can run under the claims it concerns, so it waits without
 costing anything.
+
+***And on 2026-12-22, `Q-007` closed — the oldest question in the file, open since bootstrap.*** The
+owner took option **B**: an epoch is rejected if **more than 35 of its samples are dropped** or if
+its **RMS over the 19 EEG channels exceeds 100 µV**, applied identically to every condition, with the
+proportion rejected **per difficulty band** reported beside any result — the obligation the question
+itself asked for, now a rule in
+[`science/validation-protocol.md`](science/validation-protocol.md). The two criteria are **disjoint,
+and that is measured**: the eleven trials the first rejects and the two the second rejects share
+none, and together they cost **13 trials of 1,260 — 1.03 %**, in six participants. What discarded
+the alternatives was measurement in both directions — the referent's threshold alone leaves
+`sub-005`'s epoch at position 1 in the set, **1,390.9 µV RMS with a 14,887.6 µV peak**, because a
+dropped-sample count cannot see amplitude at all; and an **aggressive** amplitude threshold is the
+one thing this question exists to forbid, since at `> 45 µV` the 166 epochs lost split **91 easy
+against 55 hard**. **No participant is rejected**: the referent's stage-1 participant QC is not
+adopted and has never been measured here. And **no layer rejects anything yet** — `PRD-002` is `done`
+with `CA-6` intact, so the threshold is adopted on paper and applied nowhere. **Ten of sixteen
+questions are closed.**
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:
