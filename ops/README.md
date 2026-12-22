@@ -41,10 +41,17 @@ is why the field is required rather than written only when something was refused
 that was refused nothing and a run nobody measured would read the same.
 
 `cli_permission_denials` sits beside it and is **not** the same number. It is what the Claude Code
-CLI reported in its own `permission_denials`, or `null` when it reported nothing usable. Whether a
-`PreToolUse` hook exiting 2 is counted in that field has never been measured — it cannot be read
-from the installed binary — so the two figures in one row are what measures it. The guard's own
-count is the one this repository owns.
+CLI reported in its own `permission_denials`, or `null` when it reported nothing usable. The guard's
+own count is the one this repository owns.
+
+**Measured on 2026-12-22, by the first row that carries both.** Whether a `PreToolUse` hook exiting
+2 is counted in that field could not be read from the installed binary, so the two figures in one
+row were put there to measure it. The fire drill's row — `20261222T200029-431a` — reads `denials: 3`
+and `cli_permission_denials: 3`, and the trace carries the CLI's three entries with their
+`tool_name`, `tool_use_id` and attempted content: **a `PreToolUse` hook exiting 2 does reach
+`permission_denials` in Claude Code 2.1.346.** The two fields are a cross-check from here on, not an
+open question; keeping both is still right, for the reason `#101` gave — the count this repository
+owns is the one it writes.
 
 `outcome` is one of `finished`, `failed`, `cut_by_budget`, `cut_by_turns`, `rate_limited` or
 `stopped`.
