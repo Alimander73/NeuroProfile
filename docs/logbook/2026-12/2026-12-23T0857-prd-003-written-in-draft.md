@@ -91,6 +91,13 @@ Recommended, on the precedent `Q-016` set on 2026-12-13: **give the reading a nu
 `open-questions.md` rather than decide it inside a PRD. That file was not touched here, because this
 task was to write one document.
 
+> ***And it was numbered the same day.*** The owner opened it as **`Q-017`** on 2026-12-23, with
+> five options and no recommendation — the RMS of a reference window has never been measured here,
+> so three of the five have no price on them and *what would settle it* starts with measuring it.
+> This PRD is unchanged: `RF-6` still applies the literal reading and now cites the question by
+> number, and §7's table carries it. The question lives on the pull request that closed `Q-007` and
+> `Q-014`, which merges first.
+
 ## Why `Q-005` does not block it
 
 `Q-005` (which metric, and how uncertainty is expressed) is open and **bounds** this PRD instead of

@@ -278,6 +278,7 @@ session level**, 19 EEG channels, 250 Hz.
 | `Q-014` — which frequency bands may be computed | **closed 2026-12-22**, option D | **No longer.** It is `RF-2` to `RF-5`, `CA-1`, `CA-2` and `CA-3`. It is **not a feature list**, which is why §8 exists |
 | `Q-015` — may the reference share samples with a labelled trial | closed 2026-12-13 | No. `PRD-002`'s `RF-10` guarantees it; this layer inherits the guarantee and the declared truncation |
 | `Q-016` — does `C-1`'s normalisation rule hold under `C-2` and `C-3` | **open** | **No.** `DS-003` has no session level, so nothing can run under `C-2` today, and `RF-9` applies the strict reading the checker already applies |
+| **`Q-017`** — does the rejection rule reach the reference window | **open**, raised 2026-12-23 by this PRD's drafting | **No.** `RF-6` applies the literal reading — epochs only — and says so, and `RF-8` reports the reference window's dropped count per participant. It becomes urgent at the first per-participant normalised figure reported as a result, which §3 excludes |
 | `Q-004` — the baseline to beat | **open** | **No.** This PRD computes no result to compare. It blocks the PRD that does |
 | `Q-005` — which metric, and how uncertainty is reported | **open** | **No. It bounds this PRD rather than blocking it** — see §8 |
 | `Q-006`, `Q-008` | **open** | No. Both are about datasets this PRD does not touch |
@@ -391,7 +392,7 @@ way.
 boundary is asserted by a test that names the call sites in force, which is what makes `ADR-0006`
 point 3 a boundary rather than a sentence.
 
-### One reading this PRD applies and does not confirm, which may be the owner's to number
+### One reading this PRD applies and does not confirm: it is now `Q-017`
 
 **Does the rejection rule reach the fixation reference window?** `Q-007` is written **per epoch**,
 and the reference window is not an epoch: it carries no condition, `PRD-002` gives it no `band` and
@@ -404,13 +405,18 @@ this PRD implements. The consequence, stated rather than left to be discovered: 
 whose footing is bad keeps every one of its features**, each normalised against that footing, and
 nothing in this layer notices.
 
-The precedent for what to do about it is `Q-016`, raised on 2026-12-13: a rule written for one case,
-applied by code to three, and the owner's answer was to **give the reading a number rather than
-confirm it or change it**. The same is recommended here — a question of its own in
-[`open-questions.md`](../../science/open-questions.md), not a decision taken inside a PRD — and in
-the meantime `RF-8`'s report states the reference window's dropped count per participant so that the
-gap is visible rather than silent. **No threshold is proposed for the reference window here**, and
-none is applied.
+The precedent for what to do about it was `Q-016`, raised on 2026-12-13: a rule written for one
+case, applied by code to three, and the owner's answer was to **give the reading a number rather
+than confirm it or change it**. **That is what happened here too: the owner opened it as
+[`Q-017`](../../science/open-questions.md) on 2026-12-23**, with five options and — deliberately —
+**no recommendation**, because the central number does not exist: the RMS of a reference window has
+never been measured in this repository, so what would settle it begins with measuring it.
+
+**This PRD is unchanged by that.** It applies the literal reading in `RF-6`, says so, and `RF-8`'s
+report states the reference window's dropped count per participant so that the gap is visible rather
+than silent. **No threshold is proposed for the reference window here**, and none is applied. If
+`Q-017` closes on anything but its option A, the requirement that changes is `RF-6` and the change
+is an amendment to this PRD, not a decision taken by whoever implements it.
 
 ### Recorded as *not* open, because each was asked and answered while writing this
 
