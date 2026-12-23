@@ -210,8 +210,14 @@ sensitivity experiment beside a result rather than as the rule; **C**, the same 
 prose, which this project has twice paid to learn does not hold on its own. **Nothing is implemented
 and `PRD-003` is not written** — no feature exists here, so this is an obligation recorded for
 whoever writes that PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's.
-**Eleven of sixteen questions are closed**, and the five that remain are `Q-004`, `Q-005`, `Q-006`,
-`Q-008` and `Q-016`.
+**Eleven of seventeen questions are closed**, and the six that remain are `Q-004`, `Q-005`,
+`Q-006`, `Q-008`, `Q-016` and **`Q-017`, raised 2026-12-23** while `PRD-003` was being drafted and
+given its number by the owner the same day: `Q-007`'s rule is written **per epoch**, and the
+reference window every per-participant feature is divided by **is not an epoch**. The measured facts
+are that those 18 windows carry **1,207 dropped samples** between them and that **their RMS has
+never been computed** — so three of its five options have no price on them, **no option is
+recommended**, and what would settle it starts with that measurement. Nothing depends on the answer
+until the first per-participant normalised figure is reported, which is why it blocks nothing.
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:

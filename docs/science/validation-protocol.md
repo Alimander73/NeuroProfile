@@ -160,6 +160,12 @@ the two criteria together reject **13 trials of 1,260 — 1.03 %** — spread 3,
 the easiest difficulty band to the hardest, in six participants. **No participant is rejected**:
 `Q-007` adopted no participant-level criterion, and the referent's own has never been measured here.
 
+**The rule is written per epoch, and the reference window is not an epoch.** Whether the same two
+thresholds reach the window every per-participant feature is divided by is
+[`Q-017`](open-questions.md), raised 2026-12-23 and open. Until it is answered the literal reading
+holds — a reference window is never rejected — and the proportion rule above still applies to
+whatever was rejected, which today is epochs only.
+
 ## What a band-power figure obliges
 
 **Added 2026-12-22, on the owner's decision closing `Q-014`.** The filter is `Q-013`'s, 2-40 Hz

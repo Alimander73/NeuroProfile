@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-017`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-018`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -1555,3 +1555,61 @@ nothing can run under those claims.
 deferred under `C-1`, decided by the owner on 2026-12-11. It does not decide whether `C-2` is
 available in any dataset — the files decide that, and today they say no. And it does not touch
 `violations`, which enforces `C-1`'s original rule about what the training side may have seen.
+
+
+---
+
+## Q-017 — Does what rejects an epoch also reject the reference window?
+
+**Status:** **open — raised 2026-12-23** while `PRD-003` was being drafted, and given its number by
+the owner the same day · downstream of `Q-007` and `Q-012` · **does not block `PRD-003`**, which
+applies the literal reading and says so in `RF-6`
+
+**The question, in one sentence.** `Q-007`'s rule is written **per epoch** — above 35 dropped
+samples or 100 µV RMS — and the **reference window is not an epoch**: it carries no condition, no
+band and no label, by construction (`Q-011`, and `PRD-002`'s `Reference` has no class field at all).
+It is also the thing **every per-participant feature is divided by** (`Q-012`). So either the rule
+reaches it or nothing judges the divisor.
+
+**Why it is a question and not an oversight.** `Q-007` was closed on the evidence of 2026-12-13,
+which measured epochs. The same evidence recorded, in passing, that the reference windows are not
+pristine either: **1,207 dropped samples across the 18**, which is **0.447 %** of their 270,000
+samples. What it did **not** measure, and what nobody in this repository has measured since, is
+**the RMS of a reference window**. The amplitude axis — the one that caught `sub-005`'s electrode
+settling at 1,390.9 µV and that a dropped-sample count cannot see — has never been run over the
+footings.
+
+**The consequence, stated so it is not discovered later.** Under the literal reading, **a
+participant whose footing is bad keeps every one of its features**, each normalised against that
+footing, and no layer notices. That is the shape of `Q-007`'s own risk — a quantity nobody judged
+entering every number — arrived at through the divisor instead of through the dividend.
+
+**What is already decided and is not reopened here:** what the footing **is** (`Q-012`: the 60 s
+fixation window, and nothing fitted on labelled trials), the fact that a reference and a labelled
+window share no sample (`Q-015`, `RF-10`), and the two thresholds themselves (`Q-007`, option B).
+This question is only about **whether those thresholds reach that window, and what happens if one
+fails them.**
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | The rule is **per epoch only**, as written. A reference window is never rejected | What `PRD-003` implements today, and the only option that needs no new number. The divisor stays unjudged, and the gap is visible only because `RF-8` reports the reference window's dropped count per participant |
+| **B** | The **same two thresholds** apply to the reference window, and a participant whose footing fails falls back to `Q-012`'s floor — **no per-participant normalisation**, named per participant beside the figure | Judges the divisor without losing a participant, and the floor already exists and is already reportable (`RF-10`). Costs a set in which some participants are normalised and others are not, which is a difference every later comparison has to carry |
+| **C** | The same thresholds apply, and a participant whose footing fails is **excluded** | The cleanest set and the most expensive: it would be this project's **first participant-level rejection**, which `Q-007` deliberately declined to adopt because the referent's own participant QC has never been measured here |
+| **D** | A threshold **of its own**, proportionate to the window — 35 of 1,500 samples is 2.3 %, so 350 of 15,000 | Judges a 60 s window on 60 s terms rather than on an epoch's. **What it would cost is unmeasured**: the 1,207 has never been broken down per participant |
+| **E** | **Measure first**: the dropped count per reference window and the RMS of each, then decide among A-D with the numbers in hand | The cheapest thing nobody has done. It is one run of story `#61`'s and `#62`'s own commands over the 18 footings, and it decides nothing by itself |
+
+**No option is recommended, and that is deliberate.** Every other question in this file that was
+decided well was decided with its cost measured — `Q-007` on 13 of 1,260, `Q-015` on one sample of
+15,000, `Q-013` once `#61` replaced its arithmetic. Here the central number does not exist: **the
+RMS of the 18 reference windows has never been computed**, so three of the five options have no
+price on them. Recommending before that measurement would be the thing this file exists to prevent.
+
+**What would settle it:** the measurement of **E** first — dropped samples and RMS per reference
+window, over the 18, with the command — and then the owner's decision among the options above,
+recorded here. Nothing is implemented in the meantime: `PRD-003` applies **A**, says it applies it,
+and reports the reference window's dropped count per participant so that the gap is visible rather
+than silent.
+
+**What would make it urgent:** the first per-participant normalised figure reported as a result.
+Until then no number depends on the answer, which is why this question can be opened without
+blocking anything.
