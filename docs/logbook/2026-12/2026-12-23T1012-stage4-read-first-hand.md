@@ -26,13 +26,38 @@ from the default branch `main`. Two further files were fetched the same way and 
 they are used: `analysis_pipeline/config/pipeline_unified_classic_nn_baseline_preproc.yaml` (6,241 B)
 and `requirements.txt` (210 B). Line numbers below are this copy's.
 
+### How the quotations below are handled, and one thing the first push of this entry got wrong
+
+**Every block of the referent's code below is fenced ```text, not ```python, and was extracted
+literally** from the verified copy by line number rather than retyped — indentation included. Two
+reasons, and the second is the one that matters.
+
+`ruff format` **reformats Python code blocks inside Markdown**, and `src = ["src", "tests"]` in
+`pyproject.toml` does not spare `docs/`, so a ```python fence makes a quotation of somebody else's
+source a thing the formatter may silently rewrite. A quotation that the formatter can edit is not a
+quotation. A ```text fence is the smallest change that fixes that, and it is local to this entry.
+
+**Whether `docs/` should be excluded from the formatter repository-wide is not decided here.** It
+would cover every future entry that quotes source, which makes it a convention rather than a fix, and
+conventions are the owner's. This entry takes the local option and leaves the general one open.
+
+**And the thing worth recording rather than quietly fixing.** The first push of this entry presented
+the baseline-operator block as a quotation when it was a *condensation*: it dropped
+`roi_current = roi_abs.get(roi, {})`, removed the file's indentation, aligned `cur  =` with a space
+the referent does not have, and — the real fault — **replaced the referent's `if/else` with a
+ternary**. The conclusion drawn from it was right, and the code shown was not the code read. That is
+`CLAUDE.md`'s *nothing is invented* broken in the quietest way available: inside a document whose
+entire value is that a checksum sits beside it. All three blocks are now literal extractions, and the
+line below is why the change is visible at all — the formatter's complaint about an invented space is
+what exposed it.
+
 ## 1 — The PSD estimator, and every parameter it carries
 
-One call, at **line 370**, inside `_compute_eeg_roi_features` (line 358):
+One call, inside `_compute_eeg_roi_features` (line 358). **Lines 369-370, verbatim**:
 
-```python
-nperseg = min(n_samples, max(int(round(sfreq * 2.0)), 64))     # line 369
-freqs, psd = sp_signal.welch(data, fs=sfreq, nperseg=nperseg, axis=1)   # line 370
+```text
+    nperseg = min(n_samples, max(int(round(sfreq * 2.0)), 64))
+    freqs, psd = sp_signal.welch(data, fs=sfreq, nperseg=nperseg, axis=1)
 ```
 
 **Welch, with a segment of 2.0 seconds** — `sfreq * 2.0`, floored at 64 samples and capped at the
@@ -54,11 +79,20 @@ print(scipy.__version__, inspect.signature(sp.welch))"`):
 | `return_onesided` | **`True`** | `scipy` default |
 | `average` | **`mean`** across segments | `scipy` default |
 
-**What it integrates over to reach a band power** is `_band_power`, **lines 314-323**:
+**What it integrates over to reach a band power** is `_band_power`, **lines 314-323, whole and
+verbatim**:
 
-```python
-mask = (freqs >= fmin) & (freqs < fmax)      # line 315, half-open [fmin, fmax)
-band = np.trapezoid(psd[:, mask], freqs[mask], axis=1)   # line 320
+```text
+def _band_power(psd: np.ndarray, freqs: np.ndarray, fmin: float, fmax: float) -> np.ndarray:
+    mask = (freqs >= fmin) & (freqs < fmax)
+    if not np.any(mask):
+        return np.zeros(psd.shape[0], dtype=np.float64)
+    # NumPy <2.0 does not expose np.trapezoid.
+    if hasattr(np, "trapezoid"):
+        band = np.trapezoid(psd[:, mask], freqs[mask], axis=1)
+    else:
+        band = np.trapz(psd[:, mask], freqs[mask], axis=1)
+    return band.astype(np.float64, copy=False)
 ```
 
 A **trapezoidal integral of the density over a half-open interval**, with a `np.trapz` fallback for
@@ -137,16 +171,21 @@ PSD bins, per channel then averaged (lines 452-457, emitted at 465-466; `_spectr
 
 ## 3 — The operator against the per-participant baseline
 
-**Lines 871-881**, in `_extract_eeg_features_from_epoch` (defined at line 822):
+In `_extract_eeg_features_from_epoch` (defined at line 822). **Lines 871-881, whole and
+verbatim**:
 
-```python
-# Baseline deltas for key bands (theta/alpha/beta), by ROI.
-for roi, baseline_bands in baseline.eeg_band_abs_by_roi.items():
-    for band in ("theta", "alpha", "beta"):
-        cur  = roi_current.get(band)
-        base = baseline_bands.get(band)
-        key = f"eeg_abs_{band}_{roi}_delta_base"
-        out[key] = "n/a" if (cur is None or base is None) else _format_float(cur - base, 9)
+```text
+    # Baseline deltas for key bands (theta/alpha/beta), by ROI.
+    for roi, baseline_bands in baseline.eeg_band_abs_by_roi.items():
+        roi_current = roi_abs.get(roi, {})
+        for band in ("theta", "alpha", "beta"):
+            cur = roi_current.get(band)
+            base = baseline_bands.get(band)
+            key = f"eeg_abs_{band}_{roi}_delta_base"
+            if cur is None or base is None:
+                out[key] = "n/a"
+            else:
+                out[key] = _format_float(cur - base, 9)
 ```
 
 **It is a plain arithmetic difference, `cur - base`.** Not a ratio, not a log-ratio, not a z-score —
