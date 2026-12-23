@@ -60,7 +60,9 @@ is the owner's:
    reported **per difficulty band** (`Q-007`, option B, and
    [`validation-protocol.md`](../../science/validation-protocol.md)'s *What a rejection obliges*).
 4. **A per-participant feature is normalised against the fixation reference and nothing else**, with
-   the inadmissible fit refused where it is asked for rather than discouraged in prose (`Q-012`).
+   the inadmissible fit refused where it is asked for rather than discouraged in prose (`Q-012`) —
+   and **that reference is itself judged**, on its own terms, so the divisor is not the one quantity
+   nobody looked at (`Q-017`).
 5. **Every figure carries what it may not claim**: the label is nominal item difficulty (`Q-002`),
    and a `delta` or `highbeta` result on this signal is not evidence about the brain (`Q-014`).
 
@@ -90,7 +92,9 @@ while `Q-004` and `Q-005` are open:
   rather than an absence (`ADR-0006`, Consequences).
 - **No participant-level rejection.** `Q-007` adopted no participant criterion and the referent's
   stage-1 QC has **never been measured on `DS-003`**. `sub-008` keeps 69 of its 70 trials, and
-  excluding it stays refused on `PRD-002` §8's reasoning.
+  excluding it stays refused on `PRD-002` §8's reasoning. **`Q-017` kept it that way on
+  2026-12-23**: a participant whose reference window fails `RF-14` falls back to the floor, **named
+  per participant**, and exclusion — its option C — was discarded for `Q-007`'s own reason.
 - **No change to `PRD-002`.** That layer is `done` and still rejects nothing: `RF-6` and `CA-6` are
   unchanged, and its per-window dropped counts are exactly what makes the rule here applicable. The
   rejection is **not** retrofitted into `signal/windows.py`.
@@ -165,6 +169,14 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
     `DS-003` the eleven trials the first rejects and the two the second rejects **share no trial**,
     and the one the dropped count cannot see is `sub-005`'s epoch at position 1 — **1,390.9 µV RMS,
     peak 14,887.6 µV**, an electrode settling, whose dropped count is 7.
+
+  *Amended 2026-12-23 by `Q-017`'s closure, which this requirement's own wording raised.* **This
+  requirement governs epochs, and only epochs.** As drafted on 2026-12-23 it also carried the
+  reading that the **reference window is therefore judged by nothing** — `Q-007`'s rule is written
+  per epoch, and a reference window is not an epoch. That reading was given a number the same day,
+  measured, and **decided against**: `Q-017` closed with option **D**, and the divisor is now
+  judged by **`RF-14`**. Nothing here changes — the thresholds, the counting and the 13 of 1,260
+  are untouched — and what changes is that this is no longer the whole of the rule.
 - **RF-7 — A rejected epoch never reaches a feature.** Rejection happens before anything is
   computed, so a feature table has one row per **surviving** epoch and the denominator of every
   later number is the surviving set, stated. The rejection lives in this layer; `PRD-002` keeps
@@ -193,6 +205,11 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   beside the normalised figure (`Q-012`'s floor, which is also what the publication does inside each
   fold). Neither is a default nobody saw: naming which one a table is over is required the same way
   `PRD-002`'s `RF-4` requires naming 70 or 63.
+
+  *Amended 2026-12-23 by `Q-017`'s closure.* The floor is no longer only an option reported beside
+  the primary: it is also **where a participant lands when its footing fails `RF-14`**, named per
+  participant beside the figure. So this requirement now has two callers, and the second one is not
+  a choice anybody makes.
 - **RF-11 — Every feature carries its provenance**: participant, trial index, difficulty band,
   `istutorial`, window bounds in samples, the filter parameters **with their phase**, the
   attenuation of its frequency band, the normalisation footing (or its absence), the rejection
@@ -207,6 +224,41 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   is evidence about the brain on this signal** (`Q-014`): a `delta` figure here is a measurement of
   2-4 Hz wearing a 1-4 Hz label, and `highbeta` ends on a -6 dB edge with residual 50 Hz mains at
   2.03 % just beyond it. These sentences travel with the figures, not with the documentation.
+- **RF-14 — The reference window is judged too, and on its own terms.** Added 2026-12-23 by the
+  owner's closure of `Q-017`, option **D** with option **B**'s consequence, hours after the
+  measurement option **E** asked for was taken. A reference window **fails** if its RMS over the 19
+  EEG channels exceeds **100 µV**, or if more than **350 of its 15,000 samples** are dropped. A
+  participant whose footing fails **falls back to `RF-10`'s floor** — no per-participant
+  normalisation, **named per participant beside the figure** — and is **not excluded**.
+
+  **Why the two thresholds do not move together**, which is the whole of the question and the thing
+  an implementation gets wrong by being faithful: **100 µV RMS is a mean of squares and does not
+  grow with the window**, so it transfers unchanged; **35 dropped samples is a sum and does grow**,
+  so it rescales to the same **2.3 %** — 350 of 15,000. **`Q-017` does not contradict `Q-007`; it
+  translates it.** Carrying 35 onto a window ten times longer is not the same criterion applied
+  faithfully, it is a criterion **ten times stricter** applied by accident, and that is all the
+  measurement's *"14 of 18 footings clear 35"* ever meant: every one of the eighteen sits below
+  **1.1 %** of its own length.
+
+  **What it costs on `DS-003`: nothing, with margin on both axes.** Measured 2026-12-23 over all 18
+  footings — the command and its raw output are in
+  `docs/logbook/2026-12/2026-12-23T0929-q-017-the-eighteen-footings-measured.md`, the figures under
+  `Q-017`'s own evidence section. Worst footing `sub-004`, **158 dropped samples — 1.053 %** against
+  a 2.3 % limit; loudest `sub-005`, **50.57 µV** against 100; RMS across the eighteen **19.25 to
+  50.57 µV**, median 38.61. **No participant changes and none is named today.**
+
+  **One reading this requirement applies and marks as one**, in the shape `RF-6`'s RMS reading is
+  marked: the threshold is written as the **absolute 350** the owner wrote, and `RF-10` of `PRD-002`
+  truncates `sub-003`'s reference to **14,999 samples**, where the same 2.3 % is 349.98. The two
+  readings differ by **at most one sample** and every footing is below half the limit on either, so
+  this PRD applies the absolute figure and says so rather than rescaling per window behind the
+  owner's sentence.
+
+  **What this requirement does not claim**, carried from the closure word for word: **zero of
+  eighteen over a threshold is not a quality certificate.** An RMS is one number for a whole 60 s
+  window and for all 19 channels at once, so it cannot see a brief artefact or one bad channel
+  diluted by eighteen good ones — which is exactly how a 1,390.9 µV epoch lives inside a recording
+  whose footing reads 50.57 µV.
 
 ## 5. Non-functional requirements
 
@@ -261,6 +313,14 @@ an agent.
 - **CA-10 — *Owner only.* The owner answered §8's questions**, so that the estimator, the
   aggregation, the normalisation operator and the library are decisions and not defaults. Until he
   has, this PRD stays `draft` and no story is cut.
+- **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
+  Four things fail a test: a reference window above either threshold that is not failed; **a failed
+  footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
+  against a failed footing at all; and a table that does not **name per participant** which of the
+  two footings a figure is over. The fifth is the one this criterion exists for: **carrying
+  `Q-007`'s 35 onto the 15,000-sample window fails a test**, with the number written against it —
+  on `DS-003` that error fails **14 of 18** footings while the rule fails **none**, so the test can
+  tell the unit error from the rule by its cost.
 
 ## 7. Scientific dependencies
 
@@ -278,7 +338,7 @@ session level**, 19 EEG channels, 250 Hz.
 | `Q-014` — which frequency bands may be computed | **closed 2026-12-22**, option D | **No longer.** It is `RF-2` to `RF-5`, `CA-1`, `CA-2` and `CA-3`. It is **not a feature list**, which is why §8 exists |
 | `Q-015` — may the reference share samples with a labelled trial | closed 2026-12-13 | No. `PRD-002`'s `RF-10` guarantees it; this layer inherits the guarantee and the declared truncation |
 | `Q-016` — does `C-1`'s normalisation rule hold under `C-2` and `C-3` | **open** | **No.** `DS-003` has no session level, so nothing can run under `C-2` today, and `RF-9` applies the strict reading the checker already applies |
-| **`Q-017`** — does the rejection rule reach the reference window | **open**, raised 2026-12-23 by this PRD's drafting | **No.** `RF-6` applies the literal reading — epochs only — and says so, and `RF-8` reports the reference window's dropped count per participant. It becomes urgent at the first per-participant normalised figure reported as a result, which §3 excludes |
+| **`Q-017`** — does the rejection rule reach the reference window | **closed 2026-12-23**, option D with option B's consequence — raised, measured and decided the same day, by this PRD's drafting | **No longer.** It is **`RF-14`** and **`CA-11`**, and it amended `RF-6` and `RF-10`. The divisor is judged on its own terms: 100 µV transfers, 35 rescales to 350 of 15,000, and a failed footing falls to the floor rather than out of the set |
 | `Q-004` — the baseline to beat | **open** | **No.** This PRD computes no result to compare. It blocks the PRD that does |
 | `Q-005` — which metric, and how uncertainty is reported | **open** | **No. It bounds this PRD rather than blocking it** — see §8 |
 | `Q-006`, `Q-008` | **open** | No. Both are about datasets this PRD does not touch |
@@ -392,31 +452,37 @@ way.
 boundary is asserted by a test that names the call sites in force, which is what makes `ADR-0006`
 point 3 a boundary rather than a sentence.
 
-### One reading this PRD applies and does not confirm: it is now `Q-017`
+### The reading this PRD applied, and that closed against it the same day: `Q-017`
 
 **Does the rejection rule reach the fixation reference window?** `Q-007` is written **per epoch**,
 and the reference window is not an epoch: it carries no condition, `PRD-002` gives it no `band` and
-no label by construction, and it is what every per-participant feature is divided by. The measured
-fact is that it is not pristine either — **1,207 dropped samples across the 18 reference windows**,
-recorded in `Q-007`'s own evidence, and this repository has **never measured their RMS**.
+no label by construction, and it is what every per-participant feature is divided by. So either the
+rule reaches it or **nothing judges the divisor**.
 
-The literal reading is that the rule applies to epochs only, and that is what `RF-6` says and what
-this PRD implements. The consequence, stated rather than left to be discovered: **a participant
-whose footing is bad keeps every one of its features**, each normalised against that footing, and
-nothing in this layer notices.
+This PRD was drafted on the literal reading — epochs only, `RF-6` — and said so. The whole of that
+reading's life was one day, and it is worth keeping because of how it ended:
 
-The precedent for what to do about it was `Q-016`, raised on 2026-12-13: a rule written for one
-case, applied by code to three, and the owner's answer was to **give the reading a number rather
-than confirm it or change it**. **That is what happened here too: the owner opened it as
-[`Q-017`](../../science/open-questions.md) on 2026-12-23**, with five options and — deliberately —
-**no recommendation**, because the central number does not exist: the RMS of a reference window has
-never been measured in this repository, so what would settle it begins with measuring it.
+1. **It was raised rather than applied in silence.** Drafting `RF-6` is what found it; §8 recorded
+   it and recommended giving it a number instead of deciding it here, on `Q-016`'s precedent.
+2. **The owner gave it one**, `Q-017`, with five options and **no recommendation**, because the
+   number that would price three of them did not exist: the RMS of a reference window had never been
+   computed in this repository.
+3. **It was measured**, which was option **E** — all 18 footings, dropped samples and RMS, with the
+   command and its raw output in the logbook and the figures under the question.
+4. **It closed against the reading this PRD applied**, option **D** with option **B**'s consequence,
+   the same day: the divisor **is** judged, the amplitude threshold transfers unchanged, the
+   dropped-sample threshold **rescales** to the same 2.3 %, and a failed footing falls back to the
+   floor rather than out of the set.
 
-**This PRD is unchanged by that.** It applies the literal reading in `RF-6`, says so, and `RF-8`'s
-report states the reference window's dropped count per participant so that the gap is visible rather
-than silent. **No threshold is proposed for the reference window here**, and none is applied. If
-`Q-017` closes on anything but its option A, the requirement that changes is `RF-6` and the change
-is an amendment to this PRD, not a decision taken by whoever implements it.
+**So this PRD changed.** `RF-14` and `CA-11` carry the rule, `RF-6` is amended to say that it
+governs epochs and no longer the whole of it, and `RF-10`'s floor has a second caller that is not a
+choice anybody makes. **Option A is not what this document applies any more**, and the sentence that
+said it does is amended rather than deleted, because *why* it said it is the useful part.
+
+**What the measurement did not buy, stated because it is the tempting misreading.** `D` costs
+nothing on `DS-003` — zero footings fail, with margin on both axes — and that is a fact about this
+dataset, not a verdict that the footings are clean. Zero of eighteen over a threshold is not a
+quality certificate, and `RF-14` carries that caveat into every table rather than leaving it here.
 
 ### Recorded as *not* open, because each was asked and answered while writing this
 
@@ -443,4 +509,5 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-23 | **`RF-14`** and **`CA-11`** added, `RF-6` and `RF-10` amended, §8 rewritten | `Q-017` closed the same day it was raised by this PRD's own drafting, with option **D** and option **B**'s consequence, and it closed **against the reading this document applied**: the reference window is judged, `100 µV` transfers unchanged because an RMS does not grow with the window, `35` rescales to **350 of 15,000** because a sum does, and a failed footing falls back to `RF-10`'s floor named per participant rather than out of the set. Measured first, which is what made closing it cheap: zero of eighteen footings fail, worst `sub-004` at 1.053 % against 2.3 %, loudest `sub-005` at 50.57 µV against 100. Requirements are never renumbered, so `RF-6` keeps its thresholds and gains a dated note saying it governs epochs. `main` itself asked for this: `Q-017`'s closure records that merging this PRD unchanged would put a contradiction into it |
 | 2026-12-23 | Created, `draft` | Written the day after `Q-007` and `Q-014` closed, so that the decisions precede the code (`workflow.md`). Both closures say in terms that they do not write this PRD and that their obligations are documentation until a PRD carries them: `RF-2` to `RF-8` are where they stop being documentation. `Q-012`'s unfinished half — the operator, not the footing — is raised in §8 rather than answered, as are the estimator, the aggregation and the library `ADR-0006` reserves to this PRD. Nothing here decides science: the frequency bands are `Q-014`'s, the thresholds are `Q-007`'s, the footing is `Q-012`'s, the filter is `Q-013`'s and the single dataset is `Q-001`'s |
