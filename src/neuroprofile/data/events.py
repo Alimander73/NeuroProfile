@@ -45,7 +45,8 @@ is how the two-row structure went unnoticed for a day.
 Acquisition dropouts are annotated rather than removed. Annotated is better than silent, and it is
 only better if somebody reads it, so dropout rows are separated into `annotations` and reach the
 consumer there — requirement `RF-10`. **Nothing is dropped**: this module does not reject a trial,
-repair anything or filter anything. That is preprocessing, and `Q-007` is open (`RF-9`).
+repair anything or filter anything. That is preprocessing (`RF-9`), and `Q-007`'s thresholds —
+closed 2026-12-22 — are applied by the layer that first computes a number, not here.
 
 ## 3. A proxy presented as a measurement
 
@@ -413,7 +414,9 @@ def dropouts(events: Events) -> Dropouts:
     across the 18 participants, from 159 rows (236 samples) in `sub-001` to 1,082 rows (2,897
     samples) in `sub-008` - measured 2026-12-13, when story `#62` found that earlier counts in this
     repository had reported the row count as if it were the sample count. Nothing is rejected here
-    and nothing is rejected downstream: `RF-6`, and `Q-007` is open.
+    and nothing is rejected in any layer that exists: `RF-6`. `Q-007` closed on 2026-12-22 with a
+    per-epoch threshold of 35 dropped samples, which is read from counts like these and applied
+    nowhere yet.
     """
     problems: list[str] = []
     parsed: list[Dropout] = []

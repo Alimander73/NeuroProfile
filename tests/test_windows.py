@@ -512,7 +512,8 @@ def test_a_participant_that_looks_unusable_keeps_every_epoch() -> None:
 
     The temptation is concrete and was refused once already — `sub-008` is an outlier on two axes
     at once and `data_quality_overall` says `pass` for all 18. Inheriting somebody else's
-    thresholds is the mistake `PRD-001` declined to make, and `Q-007` is still open.
+    thresholds is the mistake `PRD-001` declined to make. `Q-007` closed on 2026-12-22 and rejects
+    **epochs** and no participant, so this test's subject is unchanged.
     """
     trials = tuple(trial(index, 76.0 + 8.0 * index) for index in range(12))
     noisy = dropouts_at(*((70.5 + 8.0 * index, 120) for index in range(12)))
