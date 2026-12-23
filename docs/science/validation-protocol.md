@@ -161,10 +161,22 @@ the easiest difficulty band to the hardest, in six participants. **No participan
 `Q-007` adopted no participant-level criterion, and the referent's own has never been measured here.
 
 **The rule is written per epoch, and the reference window is not an epoch.** Whether the same two
-thresholds reach the window every per-participant feature is divided by is
-[`Q-017`](open-questions.md), raised 2026-12-23 and open. Until it is answered the literal reading
-holds — a reference window is never rejected — and the proportion rule above still applies to
-whatever was rejected, which today is epochs only.
+thresholds reach the window every per-participant feature is divided by was
+[`Q-017`](open-questions.md), raised 2026-12-23 and **closed the same day by the owner with option
+D**, on the measurement of its eighteen footings. The reference window **is** judged, and on its own
+terms:
+
+> **Above 100 µV RMS over the 19 EEG channels, or above 350 dropped samples of 15,000**, a
+> reference window fails. The amplitude threshold is `Q-007`'s, transferred unchanged because RMS
+> does not grow with the window; the dropped-sample threshold is `Q-007`'s 35 of 1,500 **rescaled**
+> to the same 2.3 %, because a count does. A participant whose reference window fails falls back to
+> `Q-012`'s floor — **no per-participant normalisation, named per participant beside the figure** —
+> and is **not excluded**.
+
+Measured on `DS-003` and recorded here so this criterion also arrives with its cost: **it rejects no
+participant.** The worst footing carries 1.053 % dropped against the 2.3 % limit, and the loudest is
+50.57 µV against 100 — both under half. The proportion rule above covers it the day a layer carries
+it; today it covers epochs only, because **nothing yet applies this**.
 
 ## What a band-power figure obliges
 
