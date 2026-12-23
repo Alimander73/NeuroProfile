@@ -1,0 +1,430 @@
+---
+id: PRD-003
+status: draft
+priority: high
+depends_on: [PRD-001, PRD-002]
+epic: null
+---
+
+# PRD-003 — Feature extraction: the first numbers this repository computes, each carrying what it may not claim
+
+## 1. Problem
+
+`PRD-002` delivers 1,260 epochs of 1,500 samples and 18 reference windows, filtered, labelled and
+leak-free — and **not one number is computed from them**. Step 3 of the
+[analysis cycle](../../architecture/overview.md) is `planned`, and so is everything after it.
+
+**This is the layer where three obligations fall due at once**, which is why it is written before any
+of its code exists. Each of the three was closed by the owner with the sentence *this is
+documentation, and documentation is not enforcement* attached to it:
+
+- **`Q-007`, closed 2026-12-22**, says what rejects an epoch — and says it *"is adopted on paper and
+  applied nowhere"*, because `PRD-002` is `done` with `CA-6` intact and rejects nothing. The rule
+  belongs to **the first layer that computes a number**, and that layer is this one.
+- **`Q-014`, closed 2026-12-22**, says which frequency bands may be computed on a 2-40 Hz signal and
+  what each band-power figure must carry — and says in terms that **`PRD-003` is not written by that
+  closure**.
+- **`Q-012`, closed 2026-12-11**, says what a per-participant feature is normalised against.
+  `PRD-002` built the refusal and the footing; nothing has yet **normalised a feature**, because no
+  feature exists.
+
+Three closures, three obligations, and a pattern this repository has already paid for twice: a rule
+that lives in prose is a rule nobody can check. `RF-7` made the filter parameters *not an argument
+any caller passes*; story `#63` made the forbidden normalisation a *refusal* rather than a
+recommendation; `Q-015`'s option E beat option A because it was checkable over the output. This PRD
+exists to apply that same shape to the three rules above **in the layer where breaking them would
+first produce a plausible number**.
+
+The reader served is the one decided on 2026-12-09, the researcher exploring datasets, one step
+further on again: from *what can legitimately be cut out of this dataset* to *what can legitimately
+be computed from it, and what the figure may not be read as saying*.
+
+**A collision of words this document keeps apart everywhere, because the code already carries
+both.** A **difficulty band** is `DS-003`'s `difficulty_range` — seven of them, 180 trials each, and
+it is what `Epoch.band` holds in `signal/windows.py`. A **frequency band** is `delta`, `theta`,
+`alpha`, `beta` or `highbeta`. Neither is ever written here as a bare *band*. The third collision
+`PRD-002` inherited still applies: `Q-004`'s **baseline** is a trivial score to beat, `DS-003`'s is
+a rest condition, and this document means the second one.
+
+## 2. Outcome
+
+From the epochs `PRD-002` emits, without inventing a parameter and without deciding a question that
+is the owner's:
+
+1. **A band-power feature exists**, over the referent's five frequency bands and no others, named as
+   the referent names them (`Q-014`).
+2. **Every band-power figure states the attenuation of its own frequency band** under the filter
+   that produced its samples — measured, never computed — so a table that omits the caveat is
+   **detectable** and not merely reprehensible (`Q-014`, option D).
+3. **The rejection rule is applied**, identically to every condition, and the proportion rejected is
+   reported **per difficulty band** (`Q-007`, option B, and
+   [`validation-protocol.md`](../../science/validation-protocol.md)'s *What a rejection obliges*).
+4. **A per-participant feature is normalised against the fixation reference and nothing else**, with
+   the inadmissible fit refused where it is asked for rather than discouraged in prose (`Q-012`).
+5. **Every figure carries what it may not claim**: the label is nominal item difficulty (`Q-002`),
+   and a `delta` or `highbeta` result on this signal is not evidence about the brain (`Q-014`).
+
+The owner can tell whether it happened by running it against the real copy and reading five numbers
+he already has from the evidence `Q-007` closed on: **1,260 epochs in**, **13 rejected** —
+spread **3, 2, 2, 2, 2, 2, 0** from the easiest difficulty band to the hardest, in six
+participants — **1,247 out**, **five frequency bands on each**, and **18 footings**, one per
+participant.
+
+## 3. Out of scope
+
+Written so that nobody builds it by inference, and two of these are the reason this PRD can exist
+while `Q-004` and `Q-005` are open:
+
+- **No metric, no model, no result.** Nothing here is trained, scored or compared against the
+  published 0.269. `Q-005` (which metric, and how uncertainty is reported) and `Q-004` (the baseline
+  to beat) are open, and this layer produces no number that either one governs. A feature is not a
+  metric; the moment a feature feeds a classifier, both questions block that work, which is a later
+  PRD and an experiment under [`workflow.md`](../../process/workflow.md)'s *Experiments are not
+  stories*.
+- **No split, no fold, no cross-validation.** `Q-003` is closed and `validation.py` already holds
+  the splitters; this layer builds no split. It only has to leave one buildable, which is what
+  `RF-11`'s provenance is for.
+- **No artifact handling.** No ICA, no interpolation, no re-referencing, no channel repair.
+  **Rejecting an epoch and repairing one are different things**, and `Q-007` decided only the first:
+  its closure says so in terms. `PRD-002` §3's exclusion holds here unchanged and stays a choice
+  rather than an absence (`ADR-0006`, Consequences).
+- **No participant-level rejection.** `Q-007` adopted no participant criterion and the referent's
+  stage-1 QC has **never been measured on `DS-003`**. `sub-008` keeps 69 of its 70 trials, and
+  excluding it stays refused on `PRD-002` §8's reasoning.
+- **No change to `PRD-002`.** That layer is `done` and still rejects nothing: `RF-6` and `CA-6` are
+  unchanged, and its per-window dropped counts are exactly what makes the rule here applicable. The
+  rejection is **not** retrofitted into `signal/windows.py`.
+- **No second dataset.** `DS-003` alone. `Q-007`'s thresholds were measured here and nowhere else,
+  and its closure says so; `DS-004` gates ingestion from COG-BCI and belongs to its own PRD.
+- **No second modality.** `ecg/` and `pupil/` are on disk and nothing reads them. A pupil-diameter
+  feature is `Q-004`'s business.
+- **No claim about what the RMS-by-difficulty gradient is.** `Q-007` recorded it as an observation —
+  median RMS falls 36.54 → 30.72 µV from the easiest difficulty band to the hardest — and refused to
+  interpret it. This layer makes band-resolved power computable, which is what separating the
+  hypotheses would need, and **interprets nothing**.
+
+## 4. Functional requirements
+
+Each is traceable to the decision that created it. Numbers are never renumbered.
+
+- **RF-1 — Features are computed from what `PRD-002` emits, through its types.** `Epochs`,
+  `Epoch`, `Reference` and `Footing` in, features out. No path is built here, no file is opened, and
+  `PRD-001`'s `CA-5` and `PRD-002`'s `RNF-1` both keep passing.
+- **RF-2 — The five frequency bands are the referent's, named as the referent names them**
+  (`Q-014`, option D): `delta` (1.0-4.0 Hz), `theta` (4.0-8.0 Hz), `alpha` (8.0-13.0 Hz), `beta`
+  (13.0-30.0 Hz), `highbeta` (30.0-40.0 Hz). A band this list does not contain is **not computable**
+  by the named path, because computing a band the referent does not define is a new question and not
+  this one biting harder.
+- **RF-3 — Every band-power figure carries the measured attenuation of its own frequency band under
+  the filter that produced its samples** (`Q-014`, obligation 2). The figure is read from
+  `MEASURED_RESPONSE` in [`src/neuroprofile/signal/filters.py`](../../../src/neuroprofile/signal/filters.py)
+  — measured on 2026-12-13 by story `#61` with the command quoted in that story's logbook entry —
+  and is **never computed from the nominal parameters**, because that arithmetic has been wrong
+  twice: `Q-013` recorded 1.5 % at 1 Hz and 20.8 % at 50 Hz from the response of a lone third-order
+  stage, and the measurement is 1.25 % and 14.25 % on one pass, 0.02 % and 2.03 % under the
+  zero-phase application `RF-7` actually applies.
+
+  **The attenuation of a frequency band is stated at both of its edges**, not as one number: `delta`
+  is 0.02 % at 1 Hz and 98.79 % at 4 Hz, and a single figure hides which end of the band is missing.
+  A band that is clean carries its figures too — **zero is reported as zero**, the same rule
+  `validation-protocol.md` writes for rejection proportions, because an absent caveat and a caveat
+  of zero are indistinguishable to a reader.
+- **RF-4 — `MEASURED_RESPONSE` is extended by measurement, not by interpolation.** Read on
+  2026-12-23, it holds seven frequencies — 1, 2, 4, 10, 20, 40 and 50 Hz — and **three of the ten
+  band edges `RF-2` names are absent from it: 8, 13 and 30 Hz.** They are measured with story
+  `#61`'s own command and added to that table in the same change that first needs them. Reading a
+  figure off the curve between two measured points, or off the analytic response, is the failure
+  `RF-3` exists to prevent, arrived at from inside.
+- **RF-5 — The attenuation is not an argument any caller passes.** It is derived from the
+  `FilterParameters` the samples already carry — `RF-7`'s *declared equals applied*, which
+  `signal/filtering.py` made hold by construction — so a feature computed from samples filtered any
+  other way either carries that filter's measured response or is refused. A caller cannot supply a
+  flattering number, and a feature cannot exist without one.
+- **RF-6 — An epoch is rejected if more than 35 of its samples are dropped, or if its RMS over the
+  19 EEG channels exceeds 100 µV** (`Q-007`, option B). Applied **identically to every condition**:
+  one rule, no per-band threshold, no per-participant threshold, no exception.
+  - The **dropped-sample count is `PRD-002`'s** — `RF-6` of that PRD, the intersection of the
+    dataset's own annotations with the window, in samples, under the same half-open rule. It is not
+    recounted here.
+  - The **RMS is computed on the filtered signal**, over all 19 EEG channels of the epoch together,
+    as the evidence `Q-007` closed on computed it:
+    `float(np.sqrt(np.mean(epoch.data.astype(np.float64) ** 2))) * 1e6`, the command in the logbook
+    entry `2026-12-13T2144-q-007-asymmetry-measured.md`. Applying the same threshold to unfiltered
+    samples would reject a different set and the 13 would not reproduce.
+  - **The two criteria are disjoint and both are needed**, which is measured and not assumed: on
+    `DS-003` the eleven trials the first rejects and the two the second rejects **share no trial**,
+    and the one the dropped count cannot see is `sub-005`'s epoch at position 1 — **1,390.9 µV RMS,
+    peak 14,887.6 µV**, an electrode settling, whose dropped count is 7.
+- **RF-7 — A rejected epoch never reaches a feature.** Rejection happens before anything is
+  computed, so a feature table has one row per **surviving** epoch and the denominator of every
+  later number is the surviving set, stated. The rejection lives in this layer; `PRD-002` keeps
+  rejecting nothing.
+- **RF-8 — The proportion rejected is reported per difficulty band**, and it travels with the
+  feature table rather than being computable from it on request
+  (`validation-protocol.md`, *What a rejection obliges*). Four things it states, because each one is
+  a way the figure could mislead:
+  1. The proportion **per difficulty band**, not only the total, so an asymmetry is visible without
+     anybody being asked to trust that there is none.
+  2. **Zero as zero.** A run that rejects nothing says so with a number.
+  3. **Which footing it is over** — 70 trials per participant or 63 (`PRD-002`'s `RF-4`). The
+     13-of-1,260 figure is over **70**, tutorial items included, and a proportion over 63 is a
+     different denominator.
+  4. **Each criterion's count separately**, so that a change to either is visible, and **each
+     criterion's provenance**: `dropped > 35` is the referent's own `max_dropped_samples_eeg: 35.0`,
+     and `RMS > 100 µV` is **not the referent's** — the reference pipeline has no voltage criterion
+     at all. `Q-007`'s closure requires that provenance wherever the criterion is reported.
+- **RF-9 — A per-participant feature is normalised against the fixation reference and nothing
+  else** (`Q-012`). The footing comes from `signal/normalisation.py`'s `footing_of`, which yields a
+  segment that carries no condition, and the transform's declaration is judged by
+  `validation.normalisation_violations`. Asking for a footing over labelled trials is **refused with
+  its reason**, as it already is; this PRD is where that refusal first stands in front of something
+  that would otherwise have been computed.
+- **RF-10 — The floor is reachable and named: no per-participant normalisation at all**, reported
+  beside the normalised figure (`Q-012`'s floor, which is also what the publication does inside each
+  fold). Neither is a default nobody saw: naming which one a table is over is required the same way
+  `PRD-002`'s `RF-4` requires naming 70 or 63.
+- **RF-11 — Every feature carries its provenance**: participant, trial index, difficulty band,
+  `istutorial`, window bounds in samples, the filter parameters **with their phase**, the
+  attenuation of its frequency band, the normalisation footing (or its absence), the rejection
+  criteria in force, and the dataset version from the manifest. A feature that cannot say where it
+  came from is not reportable under `CLAUDE.md`'s *nothing is invented*.
+- **RF-12 — It refuses, with the reason, rather than guessing:** samples whose declared filter is
+  not `RF-7`'s; an epoch whose length is not the 1,500 samples `PRD-002` guarantees; a frequency
+  band outside `RF-2`; a rejected epoch offered to the feature path; an attenuation figure for a
+  frequency not in `MEASURED_RESPONSE`; and a footing that carries a condition.
+- **RF-13 — Every table carries what it may not claim.** The label is `difficulty_range`, **nominal
+  item difficulty and never experienced load** (`Q-002`), and **no result on `delta` or `highbeta`
+  is evidence about the brain on this signal** (`Q-014`): a `delta` figure here is a measurement of
+  2-4 Hz wearing a 1-4 Hz label, and `highbeta` ends on a -6 dB edge with residual 50 Hz mains at
+  2.03 % just beyond it. These sentences travel with the figures, not with the documentation.
+
+## 5. Non-functional requirements
+
+- **RNF-1 — The filesystem boundary holds.** Only `src/neuroprofile/data/` touches files.
+- **RNF-2 — No network, from any module in this layer.**
+- **RNF-3 — No module asks which operating system it is on**, and a test asserts it (`ADR-0002`).
+- **RNF-4 — `mypy` strict, no per-file exceptions.**
+- **RNF-5 — The suite runs with `data/raw/` absent**, on fixtures that are built rather than mocked.
+- **RNF-6 — Deterministic.** The same epochs and the same parameters produce bit-identical features.
+  An estimator with a random component, if one is ever chosen, carries its seed into `RF-11`'s
+  provenance.
+- **RNF-7 — `ADR-0006`'s boundary holds, whatever §8's library question is answered with.** MNE may
+  be called from the two places that ADR names, no MNE object crosses into
+  `src/neuroprofile/signal/`, and `MNE_ALLOWED` in `tests/test_layer_boundaries.py` lists exactly
+  the call sites in force. **A third call site is an amendment to `ADR-0006` and the owner's**, not
+  a line added to a test.
+
+## 6. Acceptance criteria
+
+Each points at a decision already written. The last two are the owner's and cannot be satisfied by
+an agent.
+
+- **CA-1 — A band-power figure emitted without its frequency band's measured attenuation fails a
+  test.** `Q-014`'s obligation 3, in the shape `RF-7`'s *declared equals applied* and `#63`'s
+  refusal both took: it holds by construction, not by discipline.
+- **CA-2 — An attenuation computed from the nominal parameters fails a test.** The test is written
+  against the two figures that were wrong: a feature carrying 1.5 % at 1 Hz, or 20.8 % at 50 Hz,
+  fails, because those are the analytic response of a lone third-order stage and not this filter's.
+- **CA-3 — A frequency band outside `RF-2`'s five is not computable by the named path**, and a test
+  fails if one becomes so. The test also fails if a band's edges drift from the referent's.
+- **CA-4 — The rejection rule is exercised at its own boundaries.** An epoch with 36 dropped samples
+  is rejected and one with 35 is kept; an epoch above 100 µV RMS is rejected and one below is kept;
+  **the two are shown to be independent**, each firing on an epoch the other passes. A test fails if
+  a threshold is read from a configuration rather than from this PRD.
+- **CA-5 — A per-difficulty-band rejection proportion that is absent, aggregated or silently over
+  the wrong denominator fails a test.** Zero is reported as zero, each criterion is counted
+  separately, and the footing — 70 or 63 — is named.
+- **CA-6 — A transform fitted on labelled trials fails a test**, and a feature normalised against
+  anything but the fixation footing fails a test. `PRD-002`'s `CA-5` asserted the refusal with
+  nothing behind it to compute; this asserts it with something.
+- **CA-7 — `PRD-002` still rejects nothing**, and its `CA-6` keeps passing after this layer exists.
+  A test fails if the rejection migrated into the epoching layer.
+- **CA-8 — The whole suite passes with no network and with `data/raw/` absent**, and the
+  `ADR-0006` boundary test passes with `MNE_ALLOWED` naming exactly the call sites in force.
+- **CA-9 — *Owner only.* The owner ran this layer against the real downloaded copy** and read:
+  1,260 epochs in, **13 rejected, spread 3, 2, 2, 2, 2, 2, 0** from the easiest difficulty band to
+  the hardest across six participants, 1,247 out, five frequency bands each with its attenuation,
+  and 18 footings. As in `PRD-001` and `PRD-002`, this is the criterion that separates a layer that
+  works from one that passes its own fixtures — and here it has a second job: **it is the first
+  independent reproduction of the 13**, which until now exists only in the measurement `Q-007` was
+  closed on.
+- **CA-10 — *Owner only.* The owner answered §8's questions**, so that the estimator, the
+  aggregation, the normalisation operator and the library are decisions and not defaults. Until he
+  has, this PRD stays `draft` and no story is cut.
+
+## 7. Scientific dependencies
+
+**Datasets assumed:** `DS-003` (OpenNeuro `ds007262` v1.1.0) and no other. **18 participants, no
+session level**, 19 EEG channels, 250 Hz.
+
+| Question | Status | Does it block this PRD? |
+|---|---|---|
+| [`Q-002`](../../science/open-questions.md) — what the label is | closed 2026-12-09 | No. It is `RF-13`: nominal item difficulty, never experienced load |
+| `Q-003` — which split | closed 2026-12-08 | No. No split is built here; `RF-11`'s provenance is what leaves one buildable |
+| `Q-007` — what rejects a recording | **closed 2026-12-22**, option B | **No longer, and this PRD is where it stops being documentation.** It is `RF-6`, `RF-7`, `RF-8`, `CA-4` and `CA-5` |
+| `Q-009`-`Q-011` — the trial, the tutorial items, the baseline window | closed 2026-12-10 and 2026-12-11 | No. They are `PRD-002`'s, and this layer consumes their output |
+| `Q-012` — the normalisation reference | closed 2026-12-11 for the first pipeline | No for **what** the footing is — the fixation window, `RF-9`. The **operator** applied against it was never decided: §8, question **C** |
+| `Q-013` — the filter band and method | closed 2026-12-11 | No. Its four values and their zero-phase application are settled and are not reopened here |
+| `Q-014` — which frequency bands may be computed | **closed 2026-12-22**, option D | **No longer.** It is `RF-2` to `RF-5`, `CA-1`, `CA-2` and `CA-3`. It is **not a feature list**, which is why §8 exists |
+| `Q-015` — may the reference share samples with a labelled trial | closed 2026-12-13 | No. `PRD-002`'s `RF-10` guarantees it; this layer inherits the guarantee and the declared truncation |
+| `Q-016` — does `C-1`'s normalisation rule hold under `C-2` and `C-3` | **open** | **No.** `DS-003` has no session level, so nothing can run under `C-2` today, and `RF-9` applies the strict reading the checker already applies |
+| `Q-004` — the baseline to beat | **open** | **No.** This PRD computes no result to compare. It blocks the PRD that does |
+| `Q-005` — which metric, and how uncertainty is reported | **open** | **No. It bounds this PRD rather than blocking it** — see §8 |
+| `Q-006`, `Q-008` | **open** | No. Both are about datasets this PRD does not touch |
+
+## 8. Open questions
+
+### What `Q-005` does to this PRD, since it is open and this is the layer that first computes numbers
+
+**`Q-005` does not block this PRD. It bounds it**, and §3's first exclusion is where the bound is
+written.
+
+`Q-005` asks which metric a result is reported in and how uncertainty across participants is
+expressed. Every obligation it carries — a mean never reported without its dispersion, an estimator
+chosen with its reason — attaches to **a number about how well a model does**. This layer produces
+no such number: a band power is a measurement of a signal, not a score of a predictor, and nothing
+here is trained, held out or compared with the published 0.269.
+
+So the bound, stated as a rule rather than as a hope: **the moment any output of this layer feeds a
+classifier, `Q-005` blocks that work and `Q-004` blocks interpreting its result.** That is a later
+PRD and an experiment under `workflow.md`'s own path, and §3 excludes it here precisely so that this
+PRD can be built while both stay open. The same reasoning let `PRD-001` and `PRD-002` ship with
+`Q-007` open, and the condition was the same shape: *the layer does not do the thing the open
+question governs.*
+
+One consequence worth naming, because it is the way this could go wrong quietly: the rejection
+proportion of `RF-8` **is** a number this layer reports. It is a count of what was discarded, not a
+measure of anything's performance, and `validation-protocol.md` already fixes how it is reported —
+per condition, beside whatever was computed on the survivors. It does not reopen `Q-005`.
+
+### The four decisions that are the owner's, and that keep this PRD in `draft`
+
+`Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
+may be computed and what each figure must carry, not what computes them or what else is computed.
+What remains is below. Each is a decision whose wrong answer still produces a plausible number,
+which is this repository's definition of a question worth asking before the code.
+
+**They are listed in the order they have to be answered, and they are not one message.**
+[`workflow.md`](../../process/workflow.md): *a message carrying five questions receives one answer
+and four assumptions.* **Question A comes first and may change the recommendation on B and D.**
+
+#### A — What computes the spectrum, and with which parameters?
+
+A band power is an integral over a power spectral density, and the PSD has parameters — the
+estimator, the segment length, the overlap, the window, the scaling. On a 1,500-sample epoch at
+250 Hz these are not cosmetic: the segment length sets the frequency resolution, and at 1 Hz
+resolution a `delta` band of 1-4 Hz contains three usable bins.
+
+- **A1 — Adopt the referent's estimator exactly**, as `Q-010`, `Q-013` and `Q-007` each adopted the
+  referent's choice, for the same reason: the one candidate that arrived with a comparable `C-1`
+  figure arrived with its preprocessing published, and comparability is why this dataset was chosen.
+- **A2 — Choose our own and document it**, accepting that the 0.269 comparison is then weakened in a
+  way that is **less visible** than changing the filter would be — the argument that discarded
+  `Q-014`'s option B.
+
+**Recommended: A1, with a precondition stated as a limit.** `analysis_pipeline/stage4_extract_features.py`
+is recorded in this repository only for **what it does with the baseline window** and for the band
+definitions it declares. **Its PSD code has not been read here**, and nothing in this document
+describes it. So A1 means: read it first, record what it does with its command, and then adopt — the
+procedure `ADR-0006` followed for `stage2`, after `PRD-002` §8 had once stated a conclusion about
+`stage2` more strongly than the evidence allowed.
+
+#### B — Per channel, or per region of interest?
+
+Nineteen EEG channels × five frequency bands is **95 features per epoch**; the referent emits band
+power **per ROI**, which is fewer features and a different object. Both are defensible and they are
+not the same experiment: an ROI definition is a claim about where the signal is, and a per-channel
+feature set leaves that claim to whatever consumes it.
+
+- **B1 — Per ROI, the referent's**, for comparability, which requires reading its ROI definitions
+  rather than guessing them.
+- **B2 — Per channel**, deciding nothing about topography here and leaving aggregation to a later
+  layer.
+- **B3 — Both**, per channel as the primary and the ROI aggregation derived from it.
+
+**Recommended: B3**, if and only if A's reading confirms the referent's ROI definitions — a derived
+aggregation costs little and keeps the comparison available — and **B2** if it does not, because
+inventing an ROI map is exactly the kind of decision that produces a plausible number about
+something nobody chose.
+
+#### C — Which operator expresses a feature against its footing?
+
+`Q-012` decided **what** the footing is and left the operator untouched. A ratio, a log-ratio, a
+difference and a z-score over the reference's own distribution are different quantities with
+different failure modes, and the reference window has **1,207 dropped samples across the 18**, so a
+divisor is not above suspicion. The referent emits a `_delta_base` name for its heart-rate feature,
+which **this repository read for ECG and never for band power** — it is not evidence about what it
+does to EEG features and is not used as such here.
+
+This is `Q-012`'s unfinished half and the owner's: it is the operator that turns an absolute
+measurement into the construct `Q-002` chose. **No option is recommended before A's reading**, which
+may settle it the same way it settles A.
+
+#### D — MNE, `scipy`, or neither?
+
+`ADR-0006` says in its Consequences that whether feature extraction uses MNE, `scipy` or neither is
+**this PRD's decision**, that **two call sites means two**, and — noted there on 2026-12-22 — that
+the attenuation `RF-3` carries comes from `MEASURED_RESPONSE`, on our side of that boundary either
+way.
+
+- **D1 — MNE, as a third call site.** An amendment to `ADR-0006`, which is a structural change and
+  **the owner's** under `CLAUDE.md`. Right if and only if A1's reading shows the referent computes
+  its PSD through MNE, because then matching the application — not only the parameters — is the same
+  argument that decided `ADR-0006` itself.
+- **D2 — `scipy`.** A new runtime dependency under `ADR-0002` point 6, declared by the piece that
+  first needs it. Right if the referent's estimator is `scipy`'s, and also the cheapest way to match
+  a documented estimator without widening `ADR-0006`.
+- **D3 — Neither**: a Welch estimator over `numpy`, which is already a dependency. The smallest
+  surface and the one that proves nothing about equivalence with the referent.
+
+**Recommended: decide D after A**, and whichever it is, `RNF-7` and `CA-8` hold unchanged — the
+boundary is asserted by a test that names the call sites in force, which is what makes `ADR-0006`
+point 3 a boundary rather than a sentence.
+
+### One reading this PRD applies and does not confirm, which may be the owner's to number
+
+**Does the rejection rule reach the fixation reference window?** `Q-007` is written **per epoch**,
+and the reference window is not an epoch: it carries no condition, `PRD-002` gives it no `band` and
+no label by construction, and it is what every per-participant feature is divided by. The measured
+fact is that it is not pristine either — **1,207 dropped samples across the 18 reference windows**,
+recorded in `Q-007`'s own evidence, and this repository has **never measured their RMS**.
+
+The literal reading is that the rule applies to epochs only, and that is what `RF-6` says and what
+this PRD implements. The consequence, stated rather than left to be discovered: **a participant
+whose footing is bad keeps every one of its features**, each normalised against that footing, and
+nothing in this layer notices.
+
+The precedent for what to do about it is `Q-016`, raised on 2026-12-13: a rule written for one case,
+applied by code to three, and the owner's answer was to **give the reading a number rather than
+confirm it or change it**. The same is recommended here — a question of its own in
+[`open-questions.md`](../../science/open-questions.md), not a decision taken inside a PRD — and in
+the meantime `RF-8`'s report states the reference window's dropped count per participant so that the
+gap is visible rather than silent. **No threshold is proposed for the reference window here**, and
+none is applied.
+
+### Recorded as *not* open, because each was asked and answered while writing this
+
+1. **Whether this layer may reject, given that `PRD-001` and `PRD-002` both refuse to.** It may, and
+   it must: their refusal was conditional on `Q-007` being open, stated in both PRDs as the
+   condition under which they could ship. `Q-007` closed on 2026-12-22 and named *the first layer
+   that computes a number* as where the rule applies.
+2. **Whether to also adopt the referent's stage-1 participant QC.** No. `Q-007`'s closure declines
+   it explicitly, and its cost has never been measured on `DS-003`. Adopting a threshold whose cost
+   is unknown is the thing that question exists to refuse.
+3. **Whether `delta` should simply be dropped, since 0.02 % of its lower edge survives.** No —
+   that is `Q-014`'s option B, discarded by the owner on 2026-12-22 because it breaks comparability
+   with the 0.269 **less visibly** than changing the filter would. If it is ever wanted it is a
+   sensitivity experiment reported beside a result, never the rule.
+4. **Whether the attenuation could be carried in the documentation instead of on the feature.** No.
+   That is option C, which the owner discarded for option D on the ground that this project has
+   twice paid to learn that prose does not hold on its own.
+
+**Moving this PRD to `ready` is [workflow](../../process/workflow.md) step 3 and the owner's
+alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It stays `draft` with
+`epic: null` and no story cut until §8's four questions are answered.
+
+## 9. History
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-23 | Created, `draft` | Written the day after `Q-007` and `Q-014` closed, so that the decisions precede the code (`workflow.md`). Both closures say in terms that they do not write this PRD and that their obligations are documentation until a PRD carries them: `RF-2` to `RF-8` are where they stop being documentation. `Q-012`'s unfinished half — the operator, not the footing — is raised in §8 rather than answered, as are the estimator, the aggregation and the library `ADR-0006` reserves to this PRD. Nothing here decides science: the frequency bands are `Q-014`'s, the thresholds are `Q-007`'s, the footing is `Q-012`'s, the filter is `Q-013`'s and the single dataset is `Q-001`'s |

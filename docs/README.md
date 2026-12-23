@@ -66,6 +66,7 @@ owner's to authorise, and it is also the box of
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
+| [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | `draft` | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
