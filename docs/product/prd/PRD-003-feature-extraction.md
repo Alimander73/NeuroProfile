@@ -130,11 +130,14 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   `validation-protocol.md` writes for rejection proportions, because an absent caveat and a caveat
   of zero are indistinguishable to a reader.
 - **RF-4 — `MEASURED_RESPONSE` is extended by measurement, not by interpolation.** Read on
-  2026-12-23, it holds seven frequencies — 1, 2, 4, 10, 20, 40 and 50 Hz — and **three of the ten
-  band edges `RF-2` names are absent from it: 8, 13 and 30 Hz.** They are measured with story
-  `#61`'s own command and added to that table in the same change that first needs them. Reading a
-  figure off the curve between two measured points, or off the analytic response, is the failure
-  `RF-3` exists to prevent, arrived at from inside.
+  2026-12-23, it holds seven frequencies — 1, 2, 4, 10, 20, 40 and 50 Hz — and **three of them are
+  absent: 8, 13 and 30 Hz.** Counted the way `RF-3` asks, in **bands rather than in frequencies**,
+  that is **six of the ten edges** and **four of the five bands**: `theta` needs 8, `alpha` needs 8
+  and 13, `beta` needs 13 and 30, `highbeta` needs 30. **Only `delta` can state both of its edges
+  today.** The count in bands is the one that sizes the work, which is why both are written here.
+  The three are measured with story `#61`'s own command and added to that table in the same change
+  that first needs them. Reading a figure off the curve between two measured points, or off the
+  analytic response, is the failure `RF-3` exists to prevent, arrived at from inside.
 - **RF-5 — The attenuation is not an argument any caller passes.** It is derived from the
   `FilterParameters` the samples already carry — `RF-7`'s *declared equals applied*, which
   `signal/filtering.py` made hold by construction — so a feature computed from samples filtered any
@@ -151,6 +154,13 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
     `float(np.sqrt(np.mean(epoch.data.astype(np.float64) ** 2))) * 1e6`, the command in the logbook
     entry `2026-12-13T2144-q-007-asymmetry-measured.md`. Applying the same threshold to unfiltered
     samples would reject a different set and the 13 would not reproduce.
+
+    **This is a reading of the decision and not a restatement of it, and it is marked as one.**
+    `Q-007` says *"its RMS over the 19 EEG channels"*, which a reader could take as one figure per
+    channel; this PRD resolves it to **one figure over the nineteen together** by pinning it to the
+    command that produced the 13, rather than by choosing between the two readings itself. Per
+    channel is a different criterion with a different cost, and nobody has measured it. If the owner
+    reads his own sentence the other way, the number to re-measure is the 13.
   - **The two criteria are disjoint and both are needed**, which is measured and not assumed: on
     `DS-003` the eleven trials the first rejects and the two the second rejects **share no trial**,
     and the one the dropped count cannot see is `sub-005`'s epoch at position 1 — **1,390.9 µV RMS,

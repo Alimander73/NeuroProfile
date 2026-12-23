@@ -43,8 +43,10 @@ produces the wrong set:
 ## What reading `MEASURED_RESPONSE` turned up, and it is a requirement rather than a surprise
 
 `signal/filters.py` holds the measured response at **seven** frequencies — 1, 2, 4, 10, 20, 40 and
-50 Hz. `RF-2`'s five frequency bands have **ten edges**, and **three of them are absent: 8, 13 and
-30 Hz**.
+50 Hz. `RF-2`'s five frequency bands have **ten edges**, and **three frequencies are absent: 8, 13
+and 30 Hz**. Counted in bands, which is the count that sizes the work: **six of the ten edges** and
+**four of the five bands** — `theta`, `alpha`, `beta` and `highbeta`. **Only `delta` can state both
+of its edges today.**
 
 ```bash
 sed -n '/^MEASURED_RESPONSE/,/^}/p' src/neuroprofile/signal/filters.py
