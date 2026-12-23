@@ -38,8 +38,9 @@ repository exists to make visible.
 A window that would begin before the recording does, or end after it ends, with its reason
 (`RF-8`). A reference that a labelled window would cut **in two**, which no participant of `DS-003`
 does: shortening it at one end is `RF-10`'s instruction, and quietly dropping a hole out of the
-middle is not. And nothing else: no rejection on quality, which is `Q-007`'s and `#62`'s, no
-resampling, no filtering. The rate is reported, never changed.
+middle is not. And nothing else: no rejection on quality — `Q-007` decided the thresholds on
+2026-12-22 and this layer still only counts, which is `#62`'s — no resampling, no filtering. The
+rate is reported, never changed.
 """
 
 from __future__ import annotations
@@ -240,8 +241,9 @@ class DroppedSamples:
     silently rounded a boundary annotation in or out would be the quietest way to be wrong here.
 
     Nothing in this type is a threshold and nothing reads it as one. `Q-007` - what makes a
-    recording unusable - is open, and this layer reporting instead of rejecting is the condition
-    under which the epic may run with it open.
+    recording unusable - closed on 2026-12-22 above 35 dropped samples per epoch, and this layer
+    still reports instead of rejecting: `CA-6` is unchanged, and the count below is the input that
+    criterion is read from one layer later.
     """
 
     samples: int
@@ -444,7 +446,8 @@ def epoch_recording(
             [
                 f"this layer was handed {len(ordered)} trials and emitted {len(epochs)} epochs. "
                 "CA-6: nothing here drops an epoch, for any reason. A count that does not match is "
-                "a rejection somebody added, and Q-007 is still open"
+                "a rejection somebody added. Q-007 closed on 2026-12-22 and this does not "
+                "change: the threshold it adopted is applied one layer later, never here"
             ],
         )
     reference = _reference(baseline, samples, provenance, epochs, dropouts)

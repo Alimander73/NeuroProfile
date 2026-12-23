@@ -65,6 +65,13 @@ Written so that nobody builds it by inference:
 - **No rejection, of recordings or of epochs.** `Q-007` is open, and this layer **reports** dropped
   samples per window and rejects nothing — the same stance that let `PRD-001` run with `Q-007`
   open, and the condition under which this one may too.
+
+  *`Q-007` closed 2026-12-22, and this exclusion is unchanged.* The owner took option B: an epoch is
+  rejected above **35 dropped samples** or above **100 µV RMS** over the 19 EEG channels, 13 trials
+  of 1,260 on `DS-003`. **This layer still rejects nothing**, by `CA-6`, and the closure does not
+  amend that: the per-window counts `RF-6` emits are what make the criterion applicable one layer
+  later, and the layer that applies it is the one that first computes a number. The sentence above
+  is left standing as the record of why this PRD could ship with the question open.
 - **No artifact handling**: no ICA, no interpolation, no re-referencing. Each of those is a
   decision nobody has taken, and `DS-003` documents its linked-ear reference in prose only.
 - **No second dataset.** `DS-003` alone, as `Q-001` left it. `DS-004` gates ingestion from COG-BCI
@@ -116,6 +123,13 @@ Written so that nobody builds it by inference:
   signal `delta` and `highbeta` are in part a measure of the filter, and residual 50 Hz mains is
   attenuated rather than excluded. **Which bands may be computed on this signal is `Q-014`** and
   belongs to the feature-extraction PRD; this layer computes none.
+
+  *`Q-014` closed 2026-12-22, option D, and this requirement is unchanged.* All five of the
+  referent's bands may be computed, and each band-power feature must carry **the measured
+  attenuation of its band under the filter that produced it**. That obligation falls on the
+  feature-extraction PRD, which does not exist; what it rests on is here, because `RF-7`'s parameters
+  and phase already travel with the output and `MEASURED_RESPONSE` in `signal/filters.py` is where
+  the attenuation is measured rather than computed.
 
   *Amended 2026-12-13 by story `#61`, which applied the filter and measured it.* Two things the
   four values above do not say, and both change what the filter is:
@@ -236,10 +250,10 @@ Each one points at a decision already written, and the last two are the owner's.
 | `Q-011` — where the baseline is | closed 2026-12-11 | No. It is `RF-5` and `CA-4`, and it is **not** a class |
 | `Q-012` — the normalisation reference | closed 2026-12-11 for the first pipeline | No. It is `CA-5`, and the window is `Q-011`'s |
 | `Q-003` — which split | closed 2026-12-08 | No. No split is built here, but `CA-5` exists because `C-1`'s rule reaches into this layer |
-| `Q-007` — what rejects a recording | **open** | **No, and only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed |
+| `Q-007` — what rejects a recording | **closed 2026-12-22** | **No, and it did not block it while open either, only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed, and they are unchanged by the closure: the thresholds option B adopted are applied one layer later |
 | `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
 | **`Q-013`** — the filter band and method | **closed 2026-12-11** | **No longer.** `RF-7` carries its four values and `CA-9` is ticked |
-| `Q-014` — which bands may be computed on a 2-40 Hz signal | **open**, opened by `Q-013`'s closure | **No.** This PRD computes no features; it is the feature-extraction PRD's to answer |
+| `Q-014` — which bands may be computed on a 2-40 Hz signal | **closed 2026-12-22**, opened by `Q-013`'s closure | **No**, and it never did: this PRD computes no features. Option D leaves an obligation on the feature-extraction PRD, and the thing that obligation reads — the filter's measured response, travelling with the output — already exists here |
 | **`Q-015`** — may the reference window share samples with a labelled trial | **closed 2026-12-13**, opened the same day by `#59`'s `CA-8` walk | No. It **is** `RF-10` and `CA-10`, and story `#60` applies them |
 
 A collision of words this PRD inherits and must not blur: `Q-004`'s **baseline** is a trivial score
@@ -309,6 +323,13 @@ Recorded as *not* open, because each was asked and answered while writing this:
    whose tests are about windows.
 2. **Whether to inherit the reference pipeline's per-trial QC thresholds.** No. They are recorded in
    `Q-007` as a referent and not adopted, and this layer rejects nothing.
+
+   *Amended 2026-12-22 by `Q-007`'s closure, and the answer for this PRD is the same.* The owner
+   adopted `max_dropped_samples_eeg: 35.0` — the per-trial threshold — **and a second criterion the
+   referent does not have**, `RMS > 100 µV`. Neither is inherited **here**: this layer rejects
+   nothing, and what changed is that the threshold now exists to be applied downstream instead of
+   sitting unadopted. The referent's **stage-1 participant** thresholds remain not adopted and
+   unmeasured on `DS-003`.
 3. **Whether `sub-008` should be excluded**, being an outlier on two axes at once (1,331 s of task
    against `sub-001`'s 538, and 2,897 dropped samples against 236). **No** — that is exactly the
    inherited-QC mistake `PRD-001` refused to make, and `data_quality_overall` says `pass` for all
@@ -318,6 +339,8 @@ Recorded as *not* open, because each was asked and answered while writing this:
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-22 | `Q-014` closed; **no requirement or criterion of this PRD changed** | The owner took option D: all five of the referent's bands are computed and **each band-power feature carries the measured attenuation of its band under the filter that produced it**, so an omitted caveat is detectable. Recorded here because `RF-7` names this question and §7's table carried it as open. The obligation falls on the feature-extraction PRD, which does not exist and which **this closure does not write**; what it will read is already here, since `RF-7`'s parameters and phase travel with the output and `MEASURED_RESPONSE` measures the response instead of computing it |
+| 2026-12-22 | `Q-007` closed; **no requirement or criterion of this PRD changed** | The owner took option B — an epoch is rejected above **35 dropped samples** or above **100 µV RMS** over the 19 EEG channels, **13 trials of 1,260, 1.03 %**, in six participants. Recorded here because §3's *no rejection* exclusion and §7's question table both named this question, and both are now annotated rather than left stale. `RF-6` and `CA-6` stand: this layer still rejects nothing, and its per-window counts are what make the criterion applicable one layer later. The reporting half of the decision — the proportion rejected per condition, beside any result — went into `validation-protocol.md`, not here |
 | 2026-12-13 | **`CA-8` ticked by the owner and this PRD moved to `done`** | The owner ran the layer against the real downloaded copy and read 18 participants, 70 trials each, 7 tutorial and 63 main, and one 60.000 s baseline window per participant. With the six stories of epic `#57` closed and both owner-only criteria ticked — `CA-9` on 2026-12-11, `CA-8` today — every criterion of this PRD is met. The epic is closed with it |
 | 2026-12-13 | Story `#63` implemented: a transform fitted on labelled trials is refused | `CA-5`, and the part of `RF-5` that makes the admissible option reachable. Closes the last story of epic `#57`. Two halves: `signal/normalisation.py` refuses to hand labelled trials to a fit, naming `Q-012` and the protocol; `validation.normalisation_violations` judges a declaration without touching an array, so the rule holds with `data/raw/` absent. Both documents that said they were owed this assertion — `Q-012`'s *"owes the test that enforces it"* and the protocol's *"this rule is prose and nothing asserts it"* — are updated rather than left stale. Open and flagged: the rule is written under `C-1` only, and the checker's extension of it to `C-2` and `C-3` is the module's reading, awaiting the owner |
 | 2026-12-13 | Story `#62` implemented: dropped samples are counted and nothing is thrown away | `RF-6` and `CA-6`. `data/events.py` reads the annotations as **counts** (`Dropout`, `Dropouts`) and `signal/windows.py` counts the **intersection** with each window, epochs and reference alike. Found on the way: **rows are not samples** — 9,032 annotation rows cover 18,543 samples, and `Q-007`'s denominator had been the row count; corrected there, with the figures it changes. Every row's `duration` agrees with its `dropped_samples` count at 250 Hz in all 18. Nothing is rejected: a window that is **100 % dropped samples is still emitted**, a participant built to look unusable keeps every epoch, and a tripwire refuses to return fewer epochs than the table has trials, naming `Q-007` as the reason. The annotations must come from the same events table as the trials, so reporting zero by passing none is not available |

@@ -118,6 +118,16 @@ by 6.83 dB rather than excluding it**, which corrects a sentence written in `Q-0
 morning. Which bands may be computed on a 2–40 Hz signal is **`Q-014`**, opened by the closure, and
 it belongs to the feature-extraction PRD rather than to `PRD-002`, which extracts none.
 
+> ***Corrected 2026-12-13 by story `#61`, and recorded here 2026-12-22.*** Both figures in the
+> paragraph above are **arithmetic about a lone third-order stage**, which is not the filter MNE
+> builds for two edges at once. Measured: at 1 Hz **1.25 %** of the power survives a single pass and
+> **0.02 %** the zero-phase application `RF-7` actually uses; at 50 Hz, **14.25 %** and **2.03 %** —
+> so mains is attenuated by **8.46 dB** single-pass and **16.92 dB** as applied, not 6.83. The
+> paragraph is left standing because its conclusion is unchanged and stronger: on this signal
+> `delta` is **more** filter and less signal than the arithmetic said, and `highbeta` ends on a
+> **-6 dB** edge rather than a -3 dB one. `Q-013`, `Q-014` and `RF-7` have carried the measurements
+> since 2026-12-13; this file had not.
+
 *And `PRD-002` is **`ready`** since 2026-12-11*, the owner's call under
 [`process/workflow.md`](process/workflow.md) step 3. He reviewed §3's five exclusions and kept them.
 The one that was genuinely still open — **artifact handling**, meaning no ICA, no interpolation and
@@ -163,11 +173,55 @@ labelled window **share no sample**, the baseline is truncated in **samples** wh
 the truncation is declared. Counting in samples rather than seconds is what decided it — `sub-003`
 shares **one** sample and `sub-008` shares **none**, so a rule in seconds would have shortened one
 reference to remove nothing. `PRD-002` carries it as **`RF-10`** and **`CA-10`**, and story `#60`
-applies it. **Nine of sixteen questions are closed**, `Q-016` being the newest and the only one
+applies it. **Nine of sixteen questions are closed** *(ten since 2026-12-22, when `Q-007` closed —
+see the paragraph below)*, `Q-016` being the newest and the only one
 raised by an implementation rather than by a reading: story `#63` had to apply `C-1`'s normalisation
 rule to three claims that the protocol writes for one, and the owner chose to give that reading a
 number rather than confirm it. Nothing can run under the claims it concerns, so it waits without
 costing anything.
+
+***And on 2026-12-22, `Q-007` closed — the oldest question in the file, open since bootstrap.*** The
+owner took option **B**: an epoch is rejected if **more than 35 of its samples are dropped** or if
+its **RMS over the 19 EEG channels exceeds 100 µV**, applied identically to every condition, with the
+proportion rejected **per difficulty band** reported beside any result — the obligation the question
+itself asked for, now a rule in
+[`science/validation-protocol.md`](science/validation-protocol.md). The two criteria are **disjoint,
+and that is measured**: the eleven trials the first rejects and the two the second rejects share
+none, and together they cost **13 trials of 1,260 — 1.03 %**, in six participants. What discarded
+the alternatives was measurement in both directions — the referent's threshold alone leaves
+`sub-005`'s epoch at position 1 in the set, **1,390.9 µV RMS with a 14,887.6 µV peak**, because a
+dropped-sample count cannot see amplitude at all; and an **aggressive** amplitude threshold is the
+one thing this question exists to forbid, since at `> 45 µV` the 166 epochs lost split **91 easy
+against 55 hard**. **No participant is rejected**: the referent's stage-1 participant QC is not
+adopted and has never been measured here. And **no layer rejects anything yet** — `PRD-002` is `done`
+with `CA-6` intact, so the threshold is adopted on paper and applied nowhere. **Ten of sixteen
+questions are closed.**
+
+***And `Q-014` closed the same day, 2026-12-22, before the PRD it blocks was written.*** The owner
+took option **D**: all five of the referent's bands are computed — `delta` and `highbeta`
+included — and **every band-power feature carries the measured attenuation of its own band under the
+filter that produced it**, so a table that omits the caveat is **detectable** rather than merely
+reprehensible. That is `Q-015`'s argument reused: option E beat option A there because it was
+checkable over the output instead of dependent on somebody reading a report. Discarded: **A**, the
+five bands with nothing said about them, which would let a figure computed over 1-4 Hz be read as
+evidence about delta; **B**, compute only inside the passband, which breaks comparability with the
+0.269 as surely as changing the filter would and **less visibly**, and which survives as a
+sensitivity experiment beside a result rather than as the rule; **C**, the same truth as D told in
+prose, which this project has twice paid to learn does not hold on its own. **Nothing is implemented
+and `PRD-003` is not written** — no feature exists here, so this is an obligation recorded for
+whoever writes that PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's.
+**Twelve of seventeen questions are closed**, and the five that remain are `Q-004`, `Q-005`,
+`Q-006`, `Q-008` and `Q-016`. **`Q-017` was raised, measured and closed on 2026-12-23**, which no
+other question here has been: `Q-007`'s rule is written **per epoch**, and the reference window
+every per-participant feature is divided by **is not an epoch**. Its option **E** was run first —
+the 18 footings carry **24 to 158 dropped samples**, 0.160 % to 1.053 % of each window, and their
+RMS, **never computed in this repository until that day**, runs **19.25 to 50.57 µV** with none
+above 100. The owner then took option **D**: the reference window is judged on its own terms, the
+100 µV transferring unchanged because RMS does not grow with the window and the 35 dropped samples
+rescaling to **350 of 15,000** because a count does. A footing that fails drops to `Q-012`'s floor,
+named per participant, and **is not excluded**. It rejects **no participant** on `DS-003`, changes
+**no number that exists**, and is adopted on paper and **applied nowhere** until a PRD carries it —
+`PRD-003` applies the superseded option **A** and must be brought into line before it merges.
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:

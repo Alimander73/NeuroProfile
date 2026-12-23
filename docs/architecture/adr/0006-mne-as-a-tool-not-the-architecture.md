@@ -114,6 +114,13 @@ that nobody re-reads.
   having it rather than a side effect.
 - **This ADR says nothing about later layers.** Whether feature extraction uses MNE, `scipy`, or
   neither is the feature PRD's decision, and `Q-014` is open. Two call sites means two, today.
+
+  > ***Noted 2026-12-22.*** `Q-014` closed that day with option **D**, and this point is unchanged:
+  > the question decided **which bands may be computed and what each feature must carry**, not what
+  > computes them. Which library the feature PRD uses is still that PRD's decision, and **two call
+  > sites still means two**. What the closure adds for whoever writes it is that the attenuation it
+  > must carry comes from `MEASURED_RESPONSE` in `signal/filters.py` — measured, and on our side of
+  > the boundary this ADR draws.
 - **`PRD-002` §3's exclusion of artifact handling is now a choice, not an absence.** `stage2` does
   import `mne.preprocessing.ICA` and run `fastica`; it is gated by `--run-ica`, off by default, and
   the baseline profile does not set it. So the comparable run had none — but with MNE installed, ICA

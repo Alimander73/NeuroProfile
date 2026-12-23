@@ -45,7 +45,8 @@ Each of these is a claim this module checks instead of believing:
 
 ## What it does not do
 
-It does not filter, re-reference, interpolate, epoch or reject (`PRD-002` §3, and `Q-007` is open).
+It does not filter, re-reference, interpolate, epoch or reject (`PRD-002` §3; `Q-007` closed on
+2026-12-22 and is applied further downstream than this).
 It does not resample: the rate is reported, never changed. And it holds no state — every call reads
 the file again, because a cache is a second source of truth about bytes `ADR-0003` keeps out of Git.
 """

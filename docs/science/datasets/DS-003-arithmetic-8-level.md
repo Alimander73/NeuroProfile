@@ -478,6 +478,12 @@ the one of the three that probably needs the authors or the conversion code.
   dataset's own QC column will not filter anything** — whatever `Q-007` decides has to decide it
   alone.
 
+  *`Q-007` decided, 2026-12-22, and it did not exclude this participant.* Option B rejects **epochs**
+  and no participant: above 35 dropped samples in the window, or above 100 µV RMS over the 19 EEG
+  channels. On this dataset that is **13 trials of 1,260**, of which **one** is `sub-008`'s, so it
+  keeps 69 of its 70. The referent's participant-level QC — the stage that *would* judge a
+  participant — is **not adopted and has never been measured here**.
+
 ### Where these came from
 
 `task-arithmetic_events.json` and `README.md`, at the dataset root, versioned in the manifest and on
