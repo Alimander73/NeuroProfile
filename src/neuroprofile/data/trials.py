@@ -40,8 +40,9 @@ prose: **an epoch is never anchored on the row that carries the label.**
 
 ## What it does *not* decide
 
-Nothing is rejected for quality, by this module or by any other in this layer: `Q-007` is open and
-`PRD-002` §3 rejects nothing, which is the condition under which this epic may run at all. The
+Nothing is rejected for quality, by this module or by any other in this layer: `PRD-002` §3 rejects
+nothing, which was the condition under which this epic could run while `Q-007` was open, and remains
+true after its closure on 2026-12-22. The
 counts are reported and asserted nowhere: a band with nine trials instead of ten can be a truncated
 file or a legitimate consequence of the dropouts `PRD-001` exposes, and only a human can tell which.
 """

@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-017`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-018`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -384,13 +384,100 @@ comes out. A negative result here is a finding, not a failure.
 
 ## Q-007 — What rejects a recording?
 
-**Status:** open · blocks preprocessing
+**Status:** **closed 2026-12-22** — the tenth question in this file to close · open since bootstrap ·
+it blocked preprocessing, and the two layers that shipped while it was open did so only because
+**neither rejects anything**
 
 Artifact handling is where a pipeline can quietly manufacture a result: aggressive rejection that
 correlates with condition will produce a classifier that detects the rejection, not the workload.
 
 **What would settle it:** written, fixed quality criteria applied identically to all conditions,
 with the proportion rejected per condition reported so that an asymmetry is visible.
+
+### The decision
+
+**Option B, taken by the owner on 2026-12-22** on the agent's recommendation, from four labelled
+options. The rule, applied identically to every condition:
+
+> **An epoch is rejected if more than 35 of its samples are dropped, or if its RMS over the 19 EEG
+> channels exceeds 100 µV.** The proportion rejected is reported **per difficulty band** beside any
+> result computed on what survived.
+
+Both halves are there because the two criteria are **disjoint, measured rather than assumed**: on
+`DS-003` the eleven trials the first half rejects and the two the second half rejects share no trial.
+Together they cost **13 trials of 1,260 — 1.03 %**, in six participants, spread 3, 2, 2, 2, 2, 2, 0
+from the easiest band to the hardest.
+
+**Where each number comes from, because they do not come from the same place.**
+
+- `dropped_samples > 35` is **the referent's own per-trial threshold** — `max_dropped_samples_eeg: 35.0`,
+  stage 3 — adopted for the reason `Q-010` and `Q-013` adopted theirs: the one candidate that arrived
+  with a comparable `C-1` figure arrived with its preprocessing published, and spending that
+  comparability on a parameter nobody here has a measured preference for is spending the reason this
+  dataset was chosen. 35 samples is **2.3 %** of a 1,500-sample window.
+- `RMS > 100 µV` is **not the referent's**: it has no voltage criterion at all, which is why this
+  closure states the criterion's provenance wherever it is reported. It is a conventional figure for
+  filtered EEG, which lives in tens of µV, and it was chosen **with `DS-003`'s distribution in
+  sight** — a cost this closure does not hide, because between 80 and 100 µV there are **seven**
+  further epochs, so the threshold sits on a slope and not on a chasm. What it buys is the one thing
+  a dropped-sample count cannot see: `sub-005`'s epoch at **position 1** of the recording,
+  **1,390.9 µV RMS with a peak of 14,887.6 µV** — an electrode settling, not a brain — whose dropped
+  count is **7** and which therefore passes the referent's threshold untouched.
+
+**Why B and not the rest.** All four options were live and none was dissolved by measurement.
+
+- **A**, the referent's dropped-sample threshold alone — 11 trials, 0.87 %, and maximum
+  comparability. Discarded for one measured reason: it leaves the 14,887.6 µV peak in the set,
+  because a dropped-sample count does not see amplitude at all. **Two criteria that see different
+  things are not redundancy**, and the disjointness is now a measurement.
+- **C**, reject nothing ever and report the counts — the stance `PRD-001` and `PRD-002` both took,
+  and the only option that cannot possibly manufacture a classifier of the rejection. Discarded
+  because it does not close this question, it **moves** it: whoever first computes a number would
+  face the same decision with no layer having written the criteria down, which is the drift this
+  file exists to prevent.
+- **D**, write the procedure now and choose the thresholds when a metric exists — an **advance
+  rather than a closure**, and legitimate if the numbers were missing. Discarded because they are
+  not: the asymmetry is measured on both axes and the cost of every candidate threshold is known, so
+  waiting would buy nothing this question has not already been given.
+
+**What is conservative here is the measurement and not a preference.** At `> 45 µV` the amplitude
+half would discard 166 epochs split **91 easy against 55 hard**, and the median RMS per band falls
+monotonically with difficulty. So **tightening the amplitude half reopens this question**, and that
+91/55 split is the number anybody proposing to tighten it has to answer. Loosening the dropped-sample
+half does not: its flatness is carried down to `> 5`, where 564 events split **239 against 239**.
+
+**What this closure does not license.**
+
+- It says nothing about **any dataset other than `DS-003`**. Both thresholds are written over
+  quantities every dataset has, but their cost was measured here and nowhere else.
+- It does **not** adopt the referent's **stage-1 participant QC**
+  (`max_dropped_samples_main_trial_mean: 20.0`, `max_dropped_samples_main_trial_p95: 35.0`): those
+  have **never been measured on `DS-003`**, and adopting a threshold whose cost is unknown is the
+  thing this question exists to refuse. **No participant is rejected by this closure** — the rule is
+  per epoch, and `sub-008` keeps 69 of its 70 trials.
+- It does not exclude `sub-008`, which `PRD-002` §8 refused on its own reasoning and which
+  `data_quality_overall` calls `pass` in all 18.
+- It draws **no inference** from the RMS gradient. What that gradient *is* needs band-resolved
+  power, which is `Q-014`'s subject.
+- It is **not an artifact-handling decision**: no ICA, no interpolation, no channel repair.
+  Rejecting an epoch and repairing one are different things, and only the first is decided.
+- It licenses no statistical claim about the eleven or the two. Thirteen events across seven bands
+  support none, and the flatness that justifies the first half rests on the low thresholds where
+  there are hundreds.
+
+**The obligation it creates, and it is not implemented.** `PRD-002` is `done` and **still rejects
+nothing**: `RF-6` and `CA-6` are unchanged, and the per-window counts they emit are exactly what
+makes this rule applicable one layer later. Until a PRD carries the criterion, **this is
+documentation, and documentation is not enforcement** — the sentence `Q-009` and `Q-015` each needed
+first. The reporting half is in [`validation-protocol.md`](validation-protocol.md) as a rule from
+today, because a rejection proportion that is not published is precisely the asymmetry nobody can
+see.
+
+**What would reopen it:** a tightening of either threshold; a dataset whose loss or amplitude profile
+is not `DS-003`'s; or the arrival of any artifact handling, which changes what the amplitude
+criterion is measuring.
+
+### The evidence it was closed on, kept as it was measured
 
 **A referent appeared on 2026-12-10, and was not adopted.** The reference pipeline's default profile
 (`LMBooth/Arithmetic_Workload_Estimation`,
@@ -433,7 +520,7 @@ trials:
 > closes `Q-012`'s normalisation as much as to this question.
 
 So the choice this question faces is cheaper than the 92.3% suggests: **dropouts are nearly
-universal and nearly always trivial** — 35 samples is 2.3% of a window and 125 is 8.3% — and
+universal and nearly always trivial** — 35 samples is 2.3% of a window and 113 is 7.5% — and
 adopting the referent's per-trial threshold would reject **eleven trials**, not hundreds. The
 asymmetry this question asks about is still unmeasured: the eleven have not been broken down by
 difficulty band, and they should be before any threshold is adopted. `PRD-002` still rejects
@@ -520,6 +607,11 @@ split **239 against 239**. It does **not** license a statistical test on the ele
 across seven bands support none, and reading 3-2-2-1-1-2-0 as evidence of symmetry would be
 inventing a conclusion. The flatness is carried by the low thresholds, not by the eleven. And it
 decides nothing: **no threshold is adopted, and nothing is rejected in any layer.**
+
+> ***Settled 2026-12-22 with option B***, nine days after this evidence was gathered. See the
+> decision at the top of this question. The second sentence above is still true of every layer that
+> exists: `PRD-002` is `done` and rejects nothing, so until a PRD carries the criterion the threshold
+> is adopted on paper and applied nowhere.
 
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
@@ -1150,8 +1242,94 @@ beside every result: **this project makes no claim about delta on `DS-003`.**
 
 ## Q-014 — Which bands may be computed on a 2-40 Hz signal?
 
-**Status:** open · opened 2026-12-11 by `Q-013`'s closure · blocks **the feature-extraction PRD**,
-which does not exist yet · **does not block `PRD-002`**, which extracts no features
+**Status:** **closed 2026-12-22** — the eleventh question in this file to close · opened 2026-12-11
+by `Q-013`'s closure and closed before the PRD it blocks was written · it never blocked `PRD-002`,
+which extracts no features
+
+### The decision
+
+**Option D, taken by the owner on 2026-12-22** on the agent's recommendation, from four labelled
+options — the three this question was opened with and a fourth the agent proposed the same day:
+
+> **All five of the referent's bands are computed, `delta` (1-4 Hz) and `highbeta` (30-40 Hz)
+> included, and every band-power feature carries the measured attenuation of its own band under the
+> filter that produced it** — so a table that omits the caveat is **detectable** rather than merely
+> reprehensible.
+
+**What D is, against C, which it contains.** C and D state the same truth and differ in what holds it
+up: C's caveat is prose beside a table and depends on somebody remembering to write it, D's travels
+with the feature. The argument is not new here — it is **`Q-015`'s**, where option E beat option A
+because it was *checkable over the output* rather than dependent on a report being read later. The
+repository has two precedents that the prose does not hold on its own: `RF-7` made the filter
+parameters **not an argument any caller passes**, and story `#63` made the forbidden normalisation a
+**refusal** rather than a recommendation.
+
+**What is attenuated, measured rather than computed** — story `#61`, 2026-12-13, which replaced
+`Q-013`'s arithmetic about a lone third-order stage:
+
+| Band, as the referent defines it | Under `RF-7`'s zero-phase application |
+| --- | --- |
+| `delta` 1-4 Hz | **0.02 %** of the power survives at 1 Hz |
+| `theta` 4-8 Hz | clean |
+| `alpha` 8-13 Hz | clean |
+| `beta` 13-30 Hz | clean |
+| `highbeta` 30-40 Hz | **25.00 %** at 40 Hz — a **-6 dB** edge, not the -3 dB this question assumed when it was opened |
+
+Stated precisely, because the loose version is wrong in a way that matters: a `delta` feature on this
+signal is **not noise**. It is **a measurement of 2-4 Hz wearing a 1-4 Hz label**, and `highbeta`'s
+upper half is present but attenuated, with residual 50 Hz mains at **2.03 %** living just beyond its
+edge. Three of the five bands are unaffected.
+
+**Why not the rest.**
+
+- **A**, the five bands unchanged and nothing said about them, was live and is the cheapest to
+  maintain. Discarded because it leaves exactly the gap this repository exists to refuse: a number
+  computed over 1-4 Hz, read as evidence about delta, is *"an inference presented as a
+  measurement"* in its cheapest form.
+- **B**, compute only inside the passband — drop `delta`, cap at 35 Hz — was live and is the only
+  option where every feature measures signal alone. Discarded for the reason its own trade-off column
+  gave when the question was opened: it **breaks comparability with the published 0.269 as surely as
+  changing the filter would, and does it less visibly**, because the filter still matches. If it is
+  ever wanted it is a **sensitivity experiment reported beside a result**, which is where `Q-013`'s
+  option B and `Q-009`'s option B both went, and never the rule.
+- **C**, all five with the attenuation reported beside them, was live and is what D contains. It is
+  not wrong; it is unenforceable, and this project has already paid twice for the difference.
+
+**What this closure does not license.**
+
+- It is **not a feature list**. It says which of the referent's bands may be computed and what each
+  must carry; it does not say that band power is the feature set, which is the feature PRD's and
+  `Q-005`'s business.
+- It does **not** reopen the filter. `Q-013`'s four values and their zero-phase application are
+  settled, and this question was only ever about what is computed on top of them.
+- It permits **no claim about delta**. The cost `Q-013` recorded stands word for word: on a 2-40 Hz
+  signal `delta` and `highbeta` are in part a measure of the filter, and a result on either is not
+  evidence about the brain.
+- It settles nothing about **normalisation**, which `Q-012` left to the feature PRD, nor about the
+  RMS-by-difficulty gradient `Q-007` recorded as an observation. Separating the hypotheses behind
+  that gradient needs band-resolved power, which this closure makes computable and does not
+  interpret.
+
+**The obligation it creates, and it is deliberately not implemented.** No feature exists in this
+repository, so nothing carries anything yet. **`PRD-003` is not written by this closure** — writing
+it is its own piece of work, and moving a PRD to `ready` is [`workflow.md`](../process/workflow.md)
+step 3 and the owner's alone. What is written down for whoever writes it:
+
+1. The five bands are the referent's, named as the referent names them.
+2. A band-power feature carries the **measured** attenuation of its band under the filter that
+   produced it — measured, as `MEASURED_RESPONSE` in `signal/filters.py` already is, never computed
+   from the nominal parameters, because that arithmetic was wrong twice.
+3. A test asserts it, in the shape `RF-7`'s *declared equals applied* and `#63`'s refusal both took:
+   the obligation holds by construction, not by discipline.
+
+The reporting half is in [`validation-protocol.md`](validation-protocol.md) from today, beside the
+rule `Q-007`'s closure put there the same day.
+
+**What would reopen it:** a change to the filter, which would change every number in the table above;
+a dataset filtered differently; or a decision to compute a band the referent does not define, which
+is a new question rather than this one biting harder.
+
+### The evidence it was closed on, kept as it was written
 
 `Q-013` adopted the referent's filter, 2-40 Hz. The referent then computes band power over
 `delta: (1.0, 4.0)` and `highbeta: (30.0, 40.0)`, both of which straddle that filter's own rolloff:
@@ -1176,12 +1354,23 @@ before it does:
 | **B** | Compute only bands inside the passband, e.g. drop `delta` and cap at 35 Hz | Every feature then measures signal. Breaks comparability with 0.269 as surely as changing the filter would, and the break is **less visible** because the filter still matches |
 | **C** | Compute all five, and report `delta` and `highbeta` with their attenuation beside them | Keeps the comparison and states the defect. Costs a caveat on every table for as long as the project runs |
 
+> **`D` was added on 2026-12-22**, the day the question was put to the owner, and is the option he
+> took: **C made checkable over the output** — each feature carries its band's measured attenuation,
+> so an omitted caveat is detectable. The three rows above are kept as they were written on
+> 2026-12-11, and the decision is at the top of this question.
+
 **What is already decided and does not need re-deciding:** the filter is `Q-013`'s and is settled.
 This question is only about what is computed **on top of** it.
 
 **What would settle it:** the owner's decision, when a PRD first needs a feature. Not before - the
 alternatives are cheap to hold open and expensive to decide blind, and `Q-005` (which metric) is
 open too.
+
+> ***Settled 2026-12-22 with option D***, eleven days after it was opened and **before** the PRD that
+> needs a feature exists. The sentence above is left standing because its reasoning was sound and was
+> overtaken rather than refuted: what made deciding it cheap today is that `#61` replaced every
+> figure in this question with a measurement, so nothing had to be decided blind. `Q-005` is still
+> open and this closure does not touch it.
 
 **A collision of words to keep apart, again:** the `baseline` in this question is nothing. `Q-004`'s
 baseline is a trivial score to beat and `DS-003`'s is a rest condition; neither appears here.
@@ -1366,3 +1555,61 @@ nothing can run under those claims.
 deferred under `C-1`, decided by the owner on 2026-12-11. It does not decide whether `C-2` is
 available in any dataset — the files decide that, and today they say no. And it does not touch
 `violations`, which enforces `C-1`'s original rule about what the training side may have seen.
+
+
+---
+
+## Q-017 — Does what rejects an epoch also reject the reference window?
+
+**Status:** **open — raised 2026-12-23** while `PRD-003` was being drafted, and given its number by
+the owner the same day · downstream of `Q-007` and `Q-012` · **does not block `PRD-003`**, which
+applies the literal reading and says so in `RF-6`
+
+**The question, in one sentence.** `Q-007`'s rule is written **per epoch** — above 35 dropped
+samples or 100 µV RMS — and the **reference window is not an epoch**: it carries no condition, no
+band and no label, by construction (`Q-011`, and `PRD-002`'s `Reference` has no class field at all).
+It is also the thing **every per-participant feature is divided by** (`Q-012`). So either the rule
+reaches it or nothing judges the divisor.
+
+**Why it is a question and not an oversight.** `Q-007` was closed on the evidence of 2026-12-13,
+which measured epochs. The same evidence recorded, in passing, that the reference windows are not
+pristine either: **1,207 dropped samples across the 18**, which is **0.447 %** of their 270,000
+samples. What it did **not** measure, and what nobody in this repository has measured since, is
+**the RMS of a reference window**. The amplitude axis — the one that caught `sub-005`'s electrode
+settling at 1,390.9 µV and that a dropped-sample count cannot see — has never been run over the
+footings.
+
+**The consequence, stated so it is not discovered later.** Under the literal reading, **a
+participant whose footing is bad keeps every one of its features**, each normalised against that
+footing, and no layer notices. That is the shape of `Q-007`'s own risk — a quantity nobody judged
+entering every number — arrived at through the divisor instead of through the dividend.
+
+**What is already decided and is not reopened here:** what the footing **is** (`Q-012`: the 60 s
+fixation window, and nothing fitted on labelled trials), the fact that a reference and a labelled
+window share no sample (`Q-015`, `RF-10`), and the two thresholds themselves (`Q-007`, option B).
+This question is only about **whether those thresholds reach that window, and what happens if one
+fails them.**
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | The rule is **per epoch only**, as written. A reference window is never rejected | What `PRD-003` implements today, and the only option that needs no new number. The divisor stays unjudged, and the gap is visible only because `RF-8` reports the reference window's dropped count per participant |
+| **B** | The **same two thresholds** apply to the reference window, and a participant whose footing fails falls back to `Q-012`'s floor — **no per-participant normalisation**, named per participant beside the figure | Judges the divisor without losing a participant, and the floor already exists and is already reportable (`RF-10`). Costs a set in which some participants are normalised and others are not, which is a difference every later comparison has to carry |
+| **C** | The same thresholds apply, and a participant whose footing fails is **excluded** | The cleanest set and the most expensive: it would be this project's **first participant-level rejection**, which `Q-007` deliberately declined to adopt because the referent's own participant QC has never been measured here |
+| **D** | A threshold **of its own**, proportionate to the window — 35 of 1,500 samples is 2.3 %, so 350 of 15,000 | Judges a 60 s window on 60 s terms rather than on an epoch's. **What it would cost is unmeasured**: the 1,207 has never been broken down per participant |
+| **E** | **Measure first**: the dropped count per reference window and the RMS of each, then decide among A-D with the numbers in hand | The cheapest thing nobody has done. It is one run of story `#61`'s and `#62`'s own commands over the 18 footings, and it decides nothing by itself |
+
+**No option is recommended, and that is deliberate.** Every other question in this file that was
+decided well was decided with its cost measured — `Q-007` on 13 of 1,260, `Q-015` on one sample of
+15,000, `Q-013` once `#61` replaced its arithmetic. Here the central number does not exist: **the
+RMS of the 18 reference windows has never been computed**, so three of the five options have no
+price on them. Recommending before that measurement would be the thing this file exists to prevent.
+
+**What would settle it:** the measurement of **E** first — dropped samples and RMS per reference
+window, over the 18, with the command — and then the owner's decision among the options above,
+recorded here. Nothing is implemented in the meantime: `PRD-003` applies **A**, says it applies it,
+and reports the reference window's dropped count per participant so that the gap is visible rather
+than silent.
+
+**What would make it urgent:** the first per-participant normalised figure reported as a result.
+Until then no number depends on the answer, which is why this question can be opened without
+blocking anything.

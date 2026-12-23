@@ -203,7 +203,7 @@ Stated so that nobody builds it by inference:
 | `Q-004` — the baseline to beat | open | No. `0.269` group-holdout is the figure to beat when there is a model; ingestion produces no metric |
 | `Q-005` — metric and uncertainty | open | No. No metric is produced here |
 | `Q-006` — cross-device transfer | open | No. One dataset, one device |
-| `Q-007` — what rejects a recording | open · *blocks preprocessing* | **No, and this is the reason the scope is drawn where it is.** `RF-9`'s prohibition on rejecting anything is what lets ingestion proceed with `Q-007` open. The moment this layer drops an epoch, it is doing preprocessing and `Q-007` blocks it |
+| `Q-007` — what rejects a recording | **closed 2026-12-22** · it blocked preprocessing while open | **No, and this is the reason the scope was drawn where it is.** `RF-9`'s prohibition on rejecting anything is what let ingestion proceed with `Q-007` open. Its closure — option B, an epoch rejected above 35 dropped samples or 100 µV RMS — **changes nothing here**: this layer still rejects nothing, and a layer that drops an epoch is doing preprocessing whatever the question's state |
 
 **The obligation inherited from `Q-002`, restated because an ingestion layer is where it is easiest
 to lose:** the construct this product models is cognitive load relative to the individual's own
