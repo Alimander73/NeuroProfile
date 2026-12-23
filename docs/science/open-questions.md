@@ -1604,6 +1604,11 @@ decided well was decided with its cost measured — `Q-007` on 13 of 1,260, `Q-0
 RMS of the 18 reference windows has never been computed**, so three of the five options have no
 price on them. Recommending before that measurement would be the thing this file exists to prevent.
 
+> ***`E` was taken on 2026-12-23***, the day this question was opened. The central number now
+> exists — the measurement is at the end of this question — and three of the five options have a
+> price where they had none. **No option is recommended still, and the status above is unchanged:**
+> `E` decides nothing by itself, which is what the table says of it.
+
 **What would settle it:** the measurement of **E** first — dropped samples and RMS per reference
 window, over the 18, with the command — and then the owner's decision among the options above,
 recorded here. Nothing is implemented in the meantime: `PRD-003` applies **A**, says it applies it,
@@ -1613,3 +1618,113 @@ than silent.
 **What would make it urgent:** the first per-participant normalised figure reported as a result.
 Until then no number depends on the answer, which is why this question can be opened without
 blocking anything.
+
+### The measurement `E` asked for, taken 2026-12-23
+
+Run the day this question was opened, over `DS-003`'s eighteen fixation reference windows as
+`PRD-002` emits them. The **full command and its raw output** are in the logbook entry
+[`2026-12-23T0929-q-017-the-eighteen-footings-measured.md`](../logbook/2026-12/2026-12-23T0929-q-017-the-eighteen-footings-measured.md);
+what follows is its result, filed here because this is where the question lives.
+
+Two things about how it was taken are what let these figures be read beside the ones this question
+already cites:
+
+- **The dropped count is not recomputed.** It is `Reference.dropped.samples` — `RF-6`'s own
+  intersection, applied to the window that layer actually emits. No second implementation was
+  written, so there is no second rule to drift.
+- **The RMS is the expression `Q-007` was closed on**, character for character, over signal
+  **after** `RF-7`'s filter and over the **19 EEG channels** only. It therefore sits on the same
+  axis as the per-epoch distribution of 2026-12-13.
+
+#### Observation
+
+| Participant | Samples | Dropped | Of the window | RMS |
+| --- | --- | --- | --- | --- |
+| `sub-001` | 15,000 | 24 | 0.160 % | 19.25 µV |
+| `sub-003` | **14,999** | 82 | 0.547 % | 28.85 µV |
+| `sub-004` | 15,000 | **158** | **1.053 %** | 48.93 µV |
+| `sub-005` | 15,000 | 96 | 0.640 % | **50.57 µV** |
+| `sub-006` | 15,000 | 55 | 0.367 % | 29.62 µV |
+| `sub-007` | 15,000 | 49 | 0.327 % | 30.75 µV |
+| `sub-008` | 15,000 | 40 | 0.267 % | 28.84 µV |
+| `sub-009` | 15,000 | 26 | 0.173 % | 38.61 µV |
+| `sub-010` | 15,000 | 58 | 0.387 % | 39.93 µV |
+| `sub-011` | 15,000 | 64 | 0.427 % | **22.33 µV** |
+| `sub-012` | 15,000 | 64 | 0.427 % | 32.05 µV |
+| `sub-013` | 15,000 | 132 | 0.880 % | 40.45 µV |
+| `sub-014` | 15,000 | 32 | 0.213 % | 43.40 µV |
+| `sub-015` | 15,000 | 55 | 0.367 % | 39.50 µV |
+| `sub-016` | 15,000 | 55 | 0.367 % | 38.68 µV |
+| `sub-018` | 15,000 | **25** | 0.167 % | 27.08 µV |
+| `sub-019` | 15,000 | 94 | 0.627 % | 40.27 µV |
+| `sub-020` | 15,000 | 98 | 0.653 % | 31.27 µV |
+
+**Dropped: 24 to 158 samples**, median 58 — **0.160 % to 1.053 %** of each window, median 0.387 %.
+**RMS: 19.25 to 50.57 µV**, median 38.61, a factor of 2.6 between the quietest footing and the
+loudest. **No footing exceeds 100 µV**; the loudest sits at half it.
+
+**The sum is 1,207**, exactly the aggregate this question cites from 2026-12-13. That is a check on
+the method rather than a new figure: it says this run reaches the same windows, through the same
+`RF-6`, as the run whose total it reproduces.
+
+**`sub-003`'s window is 14,999 samples**, not 15,000 — `RF-10`'s one-sample truncation, which
+`Q-015` decided. It is reported as the 14,999 it is, and its share is computed against 14,999.
+**No annotation straddles an edge** in any of the eighteen, so no boundary rounding is at stake
+anywhere in the table.
+
+#### Arithmetic
+
+Counting over the table above. **These are not proposals, and an empty row is not an argument for
+the option it belongs to.**
+
+| Line | Catches, of 18 |
+| --- | --- |
+| RMS > 100 µV — `Q-007`'s amplitude threshold unchanged (**option B**) | **0** |
+| dropped > 35 — `Q-007`'s dropped threshold unchanged (**option B**) | **14** |
+| dropped > 350 — 2.3 % scaled to 15,000 (**option D**) | **0** |
+
+The second row is easy to misread, so it is stated plainly: **35 is an absolute sample count written
+for a 1,500-sample window**, and a reference window is ten times longer. Fourteen footings clear 35
+while **every one of the eighteen** sits below 1.1 % of its own length. The 14 measures that
+mismatch of units, not the quality of the footings — and which of the two readings `Q-007`'s
+threshold was meant to carry is exactly what this question asks.
+
+#### Inference
+
+Marked as inference, and kept apart from both sections above.
+
+**The footings' amplitudes look like the quiet part of the epoch distribution, not like its tail.**
+The per-band median epoch RMS of 2026-12-13 ran 30.37–36.54 µV with the four loud participants
+removed; these eighteen run 19.25–50.57 µV with nobody removed. Consistent with sixty seconds of
+ordinary signal. An inference, because the two sets are different windows of different lengths in
+different parts of the recording, and the comparison was looked at rather than tested.
+
+**`sub-005` is interesting in the quiet direction.** It owns **both** epochs above 100 µV RMS,
+including the 1,390.9 µV at position 1 that 2026-12-13 read as an electrode settling — and its
+footing is the loudest of the eighteen at 50.57 µV, still under half the threshold. That the
+settling was brief and local to the start of the recording is **consistent** with this and is not
+established by it: one number cannot separate *"the artefact was short"* from *"the footing happens
+to miss it"*.
+
+**`sub-004` has both the most dropped samples and the second-loudest footing** — 158 and 48.93 µV.
+Whether the two quantities are associated was not tested; eighteen points would not support it.
+
+#### What this measurement does not license
+
+It does **not** answer this question and does not narrow it to one option. What changed is that
+three options now have a price where they had none.
+
+It does **not** say the footings are fine. *"No footing exceeds a threshold nobody has decided
+applies to it"* is not a quality judgement, and reading the zero in the RMS row as reassurance would
+be inventing a conclusion out of an arithmetic result.
+
+It does **not** make **A** safe or **D** cheap. **D** costing nothing on `DS-003` says something
+about `DS-003` and nothing about the next dataset — the lesson of 2026-12-10. And **A**'s gap is
+**unchanged**: eighteen windows that happen to pass a rule nobody has decided reaches them are still
+eighteen windows no layer judges.
+
+And **RMS is one number for a whole window and for all 19 channels at once.** It cannot see a short
+artefact inside a long window, nor one bad channel diluted by eighteen good ones — which is exactly
+how a 1,390.9 µV epoch lives inside a recording whose footing reads 50.57 µV. Nothing here is
+evidence that the footings contain no artefact; it is evidence about their mean square, which is a
+different claim.
