@@ -392,6 +392,37 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   estimates is **biased, not merely noisy**. The logarithm does not repair that; the figure carries
   it where it is reported.
 
+- **RF-18 — The spectrum is computed by `scipy`, declared by the piece that first needs it, and
+  called from one named place.** Added 2026-12-24 by the owner's answer to §8 D, option **D2**.
+  `scipy.signal.welch` computes the PSD `RF-15` parameterises, with every one of those parameters
+  **passed explicitly** rather than left to the library.
+
+  **`ADR-0006` is not amended, and D1 is declined on a fact rather than on a preference.** D1 was
+  right *if and only if* the referent computed its PSD through MNE. It does not: `grep -n "mne\."`
+  over its 1,236 lines returns **one line**, 680, which reads a `.fif`; the spectrum is `scipy`'s at
+  line 370 and its epochs never pass through MNE at all. So the argument that decided `ADR-0006`
+  itself — match the **application** and not only the parameters — points here at `scipy`, and
+  **two MNE call sites still means two**.
+
+  **`scipy` is not a new install; it is an undeclared one.** It is present in this environment only
+  as **MNE's transitive dependency** — `uv pip show scipy` reports `Required-by: mne` and no
+  `pyproject.toml` names it. That is precisely the shape `ADR-0002` point 6 exists to prevent and the
+  shape issue `#78` found in `tzdata`, where the factory's portability rested on a package nobody had
+  declared. So it is **declared by the story that first computes a spectrum**, in this repository's
+  own terms: `scipy>=1.18`, the version these parameters were resolved against, with the comment
+  naming the story — not the referent's unpinned `>=1.10`, which `RF-15` is written so as not to
+  inherit.
+
+  **One call site, asserted.** `scipy.signal.welch` is called from the single module that computes
+  the PSD and from nowhere else, named in a test the way `MNE_ALLOWED` names MNE's two in
+  `tests/test_layer_boundaries.py`. This **extends `ADR-0006`'s discipline by analogy and does not
+  widen its boundary**: the ADR's rule is about MNE, and `scipy` takes a numpy array and returns
+  numpy arrays, so nothing of its own crosses into `signal/` to be contained in the first place.
+
+  **What this does not license.** It is a dependency for **one estimator**, not a licence to reach
+  for `scipy.signal`'s filters, resamplers or anything else: `RF-7`'s filter stays MNE's at
+  `ADR-0006`'s second call site, and a second use of `scipy` is a new decision with its own reason.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — The filesystem boundary holds.** Only `src/neuroprofile/data/` touches files.
@@ -446,9 +477,11 @@ an agent.
   aggregation, the normalisation operator and the library are decisions and not defaults. Until he
   has, this PRD stays `draft` and no story is cut.
 
-  > ***Amended 2026-12-24.*** **A, B and C are answered**: the estimator and its parameters are
-  > `RF-15` and `CA-12`, the aggregation is `RF-16` and `CA-13`, and the normalisation operator is
-  > `RF-17` and `CA-14`. **D is not**, so this criterion is unmet and the PRD stays `draft`.
+  > ***Met 2026-12-24.*** All four are answered: the estimator and its parameters are `RF-15` and
+  > `CA-12`, the aggregation is `RF-16` and `CA-13`, the normalisation operator is `RF-17` and
+  > `CA-14`, and the library is `RF-18` and `CA-15`. Four decisions, four requirements, four tests —
+  > and none of them a default. **This criterion no longer holds the PRD in `draft`**; what does is
+  > `workflow.md` step 3, which is the owner's and is not a criterion.
 - **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
   Four things fail a test: a reference window above either threshold that is not failed; **a failed
   footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
@@ -480,6 +513,13 @@ an agent.
   a **zero** footing, which is refused with its reason rather than written as `0`, `inf` or `"n/a"`;
   a table in dB that does not say it is in dB, or in log10 that does not say so either; and a
   reported figure that does not carry the **5-against-59** segment asymmetry `RF-17` names.
+- **CA-15 — `scipy` is declared, called from one place, and MNE has not gained a third call site.**
+  Added 2026-12-24 with `RF-18`. Four things fail: `scipy` used while absent from
+  `pyproject.toml`'s runtime dependencies, which is the `tzdata` failure caught before it happens;
+  a call to `scipy.signal.welch` from any module but the one the test names; a call that leaves a
+  parameter to the library instead of passing `RF-15`'s eight, which is `CA-12` seen from the other
+  side; and `MNE_ALLOWED` grown past the two call sites `ADR-0006` fixed — still an amendment and
+  still the owner's, whatever this answer says.
 
 ## 7. Scientific dependencies
 
@@ -529,10 +569,12 @@ per condition, beside whatever was computed on the survivors. It does not reopen
 
 ### The four decisions that are the owner's, and that keep this PRD in `draft`
 
-> ***Amended 2026-12-24: three of the four are answered.*** **A** is `RF-15` and `CA-12`, **B** is
-> `RF-16` and `CA-13`, and **C** is `RF-17` and `CA-14`, which also amended `RF-9` and `RF-11`.
-> **D alone remains open and remains the owner's**, and this PRD stays `draft` with `epic: null` and
-> no story cut. The heading keeps its count because the four questions are what this section
+> ***Amended 2026-12-24: all four are answered.*** **A** is `RF-15` and `CA-12`, **B** is `RF-16`
+> and `CA-13`, **C** is `RF-17` and `CA-14` — which also amended `RF-9` and `RF-11` — and **D** is
+> `RF-18` and `CA-15`. **`CA-10` is met.** This section is kept as it was asked, with each question
+> carrying its answer where it was asked. **Moving this PRD to `ready` is
+> [workflow](../../process/workflow.md) step 3 and the owner's alone**, so it stays `draft` with
+> `epic: null` and no story cut until he takes it. The heading keeps its count because the four questions are what this section
 > asked; which of them is still a question is said here and at each one.
 
 `Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
@@ -660,6 +702,15 @@ may settle it the same way it settles A.
 
 #### D — MNE, `scipy`, or neither?
 
+> ***Answered 2026-12-24: option D2.*** **`scipy`**, declared by the story that first computes a
+> spectrum — `scipy>=1.18`, the version `RF-15`'s parameters were resolved against — and called from
+> **one named place**, asserted the way `MNE_ALLOWED` asserts MNE's two. `RF-18` and `CA-15` carry
+> it. **`ADR-0006` is not amended**: D1's condition failed on the reading, so there is no third MNE
+> call site and the argument that decided that ADR points at `scipy` here. **D3 was live** and is
+> discarded for proving nothing about equivalence while making `RF-15`'s eight parameters a
+> specification somebody must re-implement and verify — with the periodic Hann window's own
+> normalisation under `scaling="density"` as the place a re-implementation drifts quietly.
+
 > ***Still open, and one option fell, 2026-12-24.*** The reading settled the factual half: the
 > referent computes its spectrum with **`scipy.signal.welch`** (imported line 16, called line 370,
 > `grep -n "welch"` returns one line) and uses **MNE exactly once**, at line 680, to read a `.fif` —
@@ -746,6 +797,7 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-24 | **`RF-18`** and **`CA-15`** added; §8 D answered, **`CA-10` met** | The owner answered §8 **D** with option **D2**: `scipy` computes the spectrum, declared by the story that first needs it as `scipy>=1.18` and called from one named place. **`ADR-0006` is not amended**: D1 was right only if the referent computed its PSD through MNE, and the reading shows it uses MNE once, to read a `.fif`, while the spectrum is `scipy`'s — so the argument that decided that ADR points here at `scipy`, and two MNE call sites still means two. `scipy` was never a new install, only an **undeclared** one: present as MNE's transitive dependency and named in no `pyproject.toml`, which is `ADR-0002` point 6's own shape and `tzdata`'s. D3 was live and was discarded for proving nothing about equivalence while turning `RF-15`'s eight parameters into a specification somebody must re-implement. With this, **all four of §8's questions are answered and `CA-10` is met**; the PRD stays `draft` because moving it to `ready` is workflow step 3 and the owner's |
 | 2026-12-24 | **`RF-17`** and **`CA-14`** added, `RF-9` and `RF-11` amended; §8 C answered | The owner answered §8 **C** — `Q-012`'s unfinished half — with option **C3**: a feature is `log10(power / footing)`. Three reasons, the construct's first: `Q-002` chose load **relative to the individual's own capacity**, and a difference of absolute powers keeps that individual's scale inside the number, which is what `C-1` must survive. Second, the footing passes through the same filter and grid, so a ratio **cancels the band's attenuation** — exactly where the within-band shape matches, approximately otherwise — while a difference is multiplied by it, which bites hardest in the two bands `Q-014` flagged. Third, band power is multiplicative and a logarithm is the scale where doubling and halving are the same distance from rest. **Nothing is lost**: `RF-11` now carries the footing's **value** per band, so the referent's `cur - base` is reconstructible exactly and a figure compared with the 0.269 is that reconstruction, said out loud. The 5-against-59 segment asymmetry of `RF-15` is named as a caveat the operator carries and does not fix. **D stays open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-16`** and **`CA-13`** added; §8 B answered | The owner answered §8 **B** with option **B3**: the band power is computed **per channel** — 19 × 5 = 95 figures — and the referent's five regions are **derived from it by a mean**, 25 more. The derivation is exact rather than approximate, which is the whole reason the option is cheap: the referent estimates its PSD per channel (line 370) and averages into a region with `np.nanmean` (line 386), so a derived region figure **is** its figure. Two conditions came with the answer and are written into the requirement: the map is `ROI_CHANNELS` verbatim through the referent's own alias table, which assigns **19 of 19** of `DS-003`'s channels, and a region is the **mean of powers**, never the power of a mean. **B1** was live and was discarded for making the topographic claim where nothing downstream can undo it; **B2** for leaving the aggregation unwritten and the 0.269 comparison unavailable. **C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-15`** and **`CA-12`** added; §8 A answered, with its worked example and its precondition corrected in place | The owner answered §8 **A** with option **A1 and the parameters stated**: Welch, the referent's own `nperseg` expression — 500 samples, 2.0 s at 250 Hz — and the seven defaults it inherits written out instead, because `scipy>=1.10` is unpinned upstream and the eight values were resolved against this repository's 1.18.1 with no check that any is stable since 1.10. Inherited, an upgrade moves a number and nothing fails; written, a test does. Same argument as `RF-7` and as `Q-014`'s option D. The grid it fixes is 0.5 Hz, which makes `Q-014`'s caveat countable — three of `delta`'s six bins are at or below the filter's 2 Hz corner — and leaves a 5-against-59 segment asymmetry between an epoch and its footing for §8 C to inherit. **B, C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |

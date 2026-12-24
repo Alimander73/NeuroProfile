@@ -121,6 +121,17 @@ that nobody re-reads.
   > sites still means two**. What the closure adds for whoever writes it is that the attenuation it
   > must carry comes from `MEASURED_RESPONSE` in `signal/filters.py` — measured, and on our side of
   > the boundary this ADR draws.
+
+  > ***Noted 2026-12-24: the decision this point reserved has been taken, and this ADR is unchanged
+  > by it.*** `PRD-003` §8 D closed with **`scipy`** — `RF-18` — so **no third call site exists and
+  > none is asked for**. The reason is this ADR's own argument rather than convenience: the referent
+  > computes its spectrum with `scipy.signal.welch` and uses MNE **once**, to read a `.fif`, so
+  > matching the *application* and not only the parameters points at `scipy` here exactly as it
+  > pointed at MNE for the filter. **Two call sites still means two**, `MNE_ALLOWED` is unchanged,
+  > and a third is still an amendment and still the owner's. What `PRD-003` adds beside this
+  > boundary, by analogy and not by widening it, is that `scipy` is itself called from **one named
+  > place** and asserted there — it crosses nothing into `signal/`, since it takes and returns numpy
+  > arrays.
 - **`PRD-002` §3's exclusion of artifact handling is now a choice, not an absence.** `stage2` does
   import `mne.preprocessing.ICA` and run `fastica`; it is gated by `--run-ica`, off by default, and
   the baseline profile does not set it. So the comparable run had none — but with MNE installed, ICA
