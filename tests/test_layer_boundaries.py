@@ -29,6 +29,9 @@ this is the regression test.
 from __future__ import annotations
 
 import ast
+import sys
+import tomllib
+from importlib.metadata import packages_distributions
 from pathlib import Path
 
 import pytest
@@ -94,6 +97,15 @@ MNE_ALLOWED: frozenset[str] = frozenset(
     {"neuroprofile/data/brainvision.py", "neuroprofile/signal/filtering.py"}
 )
 MNE_MODULES = frozenset({"mne"})
+
+# PRD-003's RF-18, story #117: scipy computes RF-15's Welch PSD, and it is called from one named
+# place the way MNE is called from two. This extends ADR-0006's discipline by analogy and does not
+# widen its boundary - scipy takes a numpy array and returns numpy arrays, so nothing of its own
+# crosses into signal/ to be contained. It is also not a licence to reach for scipy.signal's
+# filters or resamplers: RF-7's filter stays MNE's at ADR-0006's second call site, and a second use
+# of scipy is a new decision with its own reason.
+SCIPY_ALLOWED: frozenset[str] = frozenset({"neuroprofile/signal/spectra.py"})
+SCIPY_MODULES = frozenset({"scipy"})
 
 NETWORK_MODULES = frozenset(
     {
@@ -176,6 +188,11 @@ def mne_calls(source: str) -> list[str]:
     return sorted(_import_hits(ast.parse(source), MNE_MODULES))
 
 
+def scipy_calls(source: str) -> list[str]:
+    """Where this source imports scipy. `RF-18`: one named place, and this is how that is kept."""
+    return sorted(_import_hits(ast.parse(source), SCIPY_MODULES))
+
+
 def os_probes(source: str) -> list[str]:
     """Where this source asks which operating system it is running on."""
     tree = ast.parse(source)
@@ -244,6 +261,19 @@ def test_the_mne_checker_flags_a_module_that_imports_it(source: str) -> None:
 def test_the_mne_checker_accepts_a_module_that_does_not() -> None:
     """A numpy array is not an MNE object, and importing numpy is not importing MNE."""
     assert mne_calls("import numpy as np\n") == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import scipy\n", "from scipy.signal import welch\n", "import scipy.signal as sp_signal\n"],
+    ids=["import-scipy", "from-scipy.signal", "import-scipy.signal"],
+)
+def test_the_scipy_checker_flags_a_module_that_imports_it(source: str) -> None:
+    assert scipy_calls(source), "the checker failed to flag a scipy import"
+
+
+def test_the_scipy_checker_accepts_a_module_that_does_not() -> None:
+    assert scipy_calls("import numpy as np\n") == []
 
 
 @pytest.mark.parametrize(
@@ -323,6 +353,86 @@ def test_only_the_two_permitted_modules_import_mne(module: Path) -> None:
     assert hits == [], (
         f"{relative(module)} imports MNE:\n  " + "\n  ".join(hits) + "\n"
         "ADR-0006 permits it in two places only: the reader of story #58 and the filter of #61."
+    )
+
+
+def test_mne_is_called_from_exactly_the_two_places_adr_0006_fixed() -> None:
+    """`RNF-7` of `PRD-003` and `CA-15`'s fourth failure, asserted over the list itself.
+
+    The checks above would pass just as happily with a third name in `MNE_ALLOWED`, which is
+    precisely the drift `ADR-0006`'s own Consequences call out: *two call sites is a rule, and rules
+    erode.* `PRD-003` answered its library question with `scipy` and the ADR carries a dated note
+    saying it is unchanged by that answer, so the list is **two** and growing it is an amendment to
+    `ADR-0006` and the owner's - not a line added to a test.
+    """
+    assert sorted(MNE_ALLOWED) == [
+        "neuroprofile/data/brainvision.py",
+        "neuroprofile/signal/filtering.py",
+    ], (
+        "MNE_ALLOWED has changed. ADR-0006 names two call sites - the reader of #58 and the filter "
+        "of #61 - and a third is an amendment to that ADR, which only the owner may make. "
+        "PRD-003's RF-18 chose scipy for the spectrum precisely so that this list stays at two."
+    )
+
+
+@pytest.mark.parametrize("module", modules(PACKAGE), ids=relative)
+def test_only_the_one_permitted_module_imports_scipy(module: Path) -> None:
+    """`RF-18` and `CA-15`: `scipy.signal.welch` is called from one named place and nowhere else.
+
+    Story `#117` adds exactly one name to `SCIPY_ALLOWED`, which is the point - the one module
+    permitted to compute a spectrum says so here, in a file a reviewer reads. What this check
+    cannot see is the same thing the MNE one cannot: a function handed in from elsewhere. It is a
+    tripwire on the obvious way to break the rule, not a sandbox.
+    """
+    if relative(module).removeprefix("src/") in SCIPY_ALLOWED:
+        pytest.skip("permitted by SCIPY_ALLOWED")
+    hits = scipy_calls(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} imports scipy:\n  " + "\n  ".join(hits) + "\n"
+        "RF-18 permits it in one place only: the spectrum of story #117. A second use of scipy is "
+        "a new decision with its own reason, and RF-7's filter stays MNE's."
+    )
+
+
+def test_every_third_party_import_in_the_package_is_a_declared_dependency() -> None:
+    """`ADR-0002` point 6 and `CA-15`'s first failure: `scipy` used while undeclared fails here.
+
+    This is the `tzdata` shape of issue `#78` caught before it happens rather than after - `scipy`
+    was installed in this environment only as MNE's transitive dependency, named in no
+    `pyproject.toml`, and a project resting on a package nobody declared is a project whose
+    environment nobody can rebuild. The check is over **what the package imports**, so it cannot be
+    satisfied by adding a line to a list: a new third-party import fails until it is declared.
+    """
+    manifest = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    runtime: list[str] = manifest["project"]["dependencies"]
+    # The runtime list only. A package in the dev group does not make a runtime import declared:
+    # that is how an import survives in the repository and fails in whatever installs the wheel.
+    declared = {
+        requirement.split(">")[0].split("=")[0].split("[")[0].split(";")[0].strip().lower()
+        for requirement in runtime
+    }
+    standard_library = frozenset(sys.stdlib_module_names)
+    # An import name is not a distribution name - `import yaml` is `pyyaml` - so the installed
+    # metadata does the translation rather than a table somebody maintains by hand. An import that
+    # resolves to no installed distribution is reported under its own name, which is the honest
+    # answer: nothing in this environment provides it.
+    distributions = packages_distributions()
+    undeclared: list[str] = []
+    for module in modules(PACKAGE):
+        tree = ast.parse(module.read_text(encoding="utf-8"))
+        for name, line in imported_names(tree):
+            root = name.split(".")[0]
+            if root in standard_library or root == "neuroprofile":
+                continue
+            provided_by = {found.lower() for found in distributions.get(root, [root])}
+            if provided_by & declared:
+                continue
+            undeclared.append(f"{relative(module)} line {line}: imports {root}")
+    assert sorted(set(undeclared)) == [], (
+        "these imports are not declared in pyproject.toml:\n  "
+        + "\n  ".join(sorted(set(undeclared)))
+        + "\nADR-0002 point 6: a dependency is declared by the task that first needs it, with the "
+        "reason in its pull request. An undeclared one is issue #78's tzdata."
     )
 
 
