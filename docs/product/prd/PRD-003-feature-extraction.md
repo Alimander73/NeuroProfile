@@ -201,6 +201,9 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   `validation.normalisation_violations`. Asking for a footing over labelled trials is **refused with
   its reason**, as it already is; this PRD is where that refusal first stands in front of something
   that would otherwise have been computed.
+
+  > ***Amended 2026-12-24.*** What the footing is used **for** is `RF-17`: a base-10 logarithmic
+  > ratio. `Q-012` decided the footing and left the operator open, and §8 C is where it closed.
 - **RF-10 — The floor is reachable and named: no per-participant normalisation at all**, reported
   beside the normalised figure (`Q-012`'s floor, which is also what the publication does inside each
   fold). Neither is a default nobody saw: naming which one a table is over is required the same way
@@ -215,6 +218,13 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   attenuation of its frequency band, the normalisation footing (or its absence), the rejection
   criteria in force, and the dataset version from the manifest. A feature that cannot say where it
   came from is not reportable under `CLAUDE.md`'s *nothing is invented*.
+
+  > ***Amended 2026-12-24 with `RF-17`.*** The normalisation footing is carried as **its value in
+  > that band**, for that channel or region, and not only as which window it came from. The
+  > difference between the two was invisible while the operator was undecided and is load-bearing
+  > now: without the value, the referent's subtraction cannot be reconstructed from a logarithmic
+  > ratio, and the comparability `Q-013`, `Q-014` and §8 A were each decided to protect would be lost
+  > in the one place nobody would look for it.
 - **RF-12 — It refuses, with the reason, rather than guessing:** samples whose declared filter is
   not `RF-7`'s; an epoch whose length is not the 1,500 samples `PRD-002` guarantees; a frequency
   band outside `RF-2`; a rejected epoch offered to the feature path; an attenuation figure for a
@@ -341,6 +351,47 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   become **derivable** under this requirement without a special case, which is not the same as being
   adopted. Neither is adopted here.
 
+- **RF-17 — A feature is expressed against its footing as a base-10 logarithmic ratio.** Added
+  2026-12-24 by the owner's answer to §8 C, option **C3**, which is `Q-012`'s unfinished half: that
+  closure decided **what** the footing is and left **what is done with it** open. The feature is
+  `log10(power / footing)` for the same band and the same channel or region — zero when the epoch
+  matches its own rest, symmetric around it, and **ten times this figure is the same number in dB**,
+  which is a unit a table may use as long as it says which one it is using.
+
+  **Why a logarithm of a ratio and not the referent's subtraction.** Three reasons, and the first is
+  the construct's: `Q-002` chose **cognitive load relative to the individual's own capacity**, and a
+  difference of absolute powers keeps that individual's scale inside the number — twice the
+  amplitude, twice the difference — which is the part `C-1` has to survive. Second, the footing
+  passes through **the same filter and the same grid** (`RF-15`), so a ratio **cancels the band's
+  attenuation** while a difference is multiplied by it: in `delta`, where the measured survival runs
+  from 0.02 % at 1 Hz to 98.79 % at 4 Hz, a subtraction is shrunk by the filter and a ratio is not.
+  Third, band power is multiplicative in its behaviour; a logarithm puts it on the scale where
+  doubling and halving are the same distance from rest.
+
+  **Stated precisely, because the loose version over-claims**: the cancellation is **exact only if
+  the spectral shape within the band is the same on both sides**. Where it is not, what survives is a
+  gain-weighted ratio, which is far less attenuation-bound than a difference and is **not**
+  attenuation-free. `RF-3`'s caveat therefore still travels with every figure: a ratio of two
+  mislabelled band powers is still mislabelled.
+
+  **The referent's operator is not lost, and no third object is emitted.** `RF-11` carries the
+  footing with every feature, so the **pair** — the epoch's band power and the footing's band power —
+  travels beside the figure and the referent's `cur - base` is **reconstructible exactly**, as is a
+  plain ratio. **Any figure compared with the published 0.269 is the reconstructed difference, and a
+  table making that comparison says so.**
+
+  **What is refused rather than guessed** (`RF-12`'s shape): a footing of zero in a band makes the
+  ratio undefined, so the feature is **refused with its reason** instead of being emitted as a `0`,
+  an `inf` or an `"n/a"` string. On `RF-2`'s five bands over the 0.5 Hz grid no band is empty —
+  `delta` has six bins — so this is a tripwire rather than an expected path, and a **failed** footing
+  is already `RF-14`'s business and lands on `RF-10`'s floor.
+
+  **The caveat this operator carries into every table, and does not fix**: the two sides of the ratio
+  are **not equally well estimated**. Under `RF-15` the epoch averages **5** Welch segments and the
+  60 s footing **59**, so the numerator is far the noisier, and a logarithm of a ratio of two noisy
+  estimates is **biased, not merely noisy**. The logarithm does not repair that; the figure carries
+  it where it is reported.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — The filesystem boundary holds.** Only `src/neuroprofile/data/` touches files.
@@ -395,9 +446,9 @@ an agent.
   aggregation, the normalisation operator and the library are decisions and not defaults. Until he
   has, this PRD stays `draft` and no story is cut.
 
-  > ***Amended 2026-12-24.*** **A is answered** — the estimator and its parameters are `RF-15` and
-  > `CA-12` — and **B is answered**, the aggregation being `RF-16` and `CA-13`. **C and D are
-  > not**, so this criterion is unmet and the PRD stays `draft`.
+  > ***Amended 2026-12-24.*** **A, B and C are answered**: the estimator and its parameters are
+  > `RF-15` and `CA-12`, the aggregation is `RF-16` and `CA-13`, and the normalisation operator is
+  > `RF-17` and `CA-14`. **D is not**, so this criterion is unmet and the PRD stays `draft`.
 - **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
   Four things fail a test: a reference window above either threshold that is not failed; **a failed
   footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
@@ -421,6 +472,14 @@ an agent.
   that is not the mean of its channels' band powers, **with the samples-averaged-first variant
   failing by name**; and a per-channel figure emitted without its channel in `RF-11`'s provenance, or
   a region figure without its region.
+- **CA-14 — The operator is the logarithmic ratio, and the pair that reconstructs the referent's is
+  there.** Added 2026-12-24 with `RF-17`. Five things fail a test: a footing-referenced feature that
+  is a difference, a plain ratio or a z-score instead of `log10(power / footing)`; a figure whose
+  provenance does not carry **both** band powers, since without the pair the referent's subtraction
+  is not reconstructible and the comparison with the 0.269 is gone; a feature emitted at all against
+  a **zero** footing, which is refused with its reason rather than written as `0`, `inf` or `"n/a"`;
+  a table in dB that does not say it is in dB, or in log10 that does not say so either; and a
+  reported figure that does not carry the **5-against-59** segment asymmetry `RF-17` names.
 
 ## 7. Scientific dependencies
 
@@ -470,9 +529,10 @@ per condition, beside whatever was computed on the survivors. It does not reopen
 
 ### The four decisions that are the owner's, and that keep this PRD in `draft`
 
-> ***Amended 2026-12-24: two of the four are answered.*** **A is decided** — `RF-15` and `CA-12`
-> carry it — and **B is decided**, carried by `RF-16` and `CA-13`. **C and D remain open and remain
-> the owner's**, and this PRD stays `draft` with `epic: null` and no story cut. The heading keeps its count because the four questions are what this section
+> ***Amended 2026-12-24: three of the four are answered.*** **A** is `RF-15` and `CA-12`, **B** is
+> `RF-16` and `CA-13`, and **C** is `RF-17` and `CA-14`, which also amended `RF-9` and `RF-11`.
+> **D alone remains open and remains the owner's**, and this PRD stays `draft` with `epic: null` and
+> no story cut. The heading keeps its count because the four questions are what this section
 > asked; which of them is still a question is said here and at each one.
 
 `Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
@@ -576,6 +636,17 @@ This is `Q-012`'s unfinished half and the owner's: it is the operator that turns
 measurement into the construct `Q-002` chose. **No option is recommended before A's reading**, which
 may settle it the same way it settles A.
 
+> ***Answered 2026-12-24: option C3.*** A **base-10 logarithmic ratio**, `log10(power / footing)`,
+> is the feature; the pair it is computed from travels in `RF-11`'s provenance, so the referent's
+> subtraction is **reconstructible exactly** and no third object is emitted. `RF-17` and `CA-14`
+> carry it, and `RF-11` is amended to carry the footing's **value** and not only its window.
+> **C1, the referent's subtraction, was live** and is discarded for the construct's reason — it keeps
+> the participant's own scale inside the number — and because the footing passes through the same
+> filter, so a difference is multiplied by the band's attenuation where a ratio cancels it.
+> **A plain ratio was live** and is discarded for being asymmetric. **A z-score over the footing's
+> own 59 Welch segments was live, and is not the z-score `Q-012` deferred** — it touches no label —
+> but it mixes estimator variance with physiological variability in one number and has no referent.
+
 > ***Still open, and the reading is in, 2026-12-24.*** The referent uses **subtraction and only
 > subtraction**: `cur - base` on absolute band power per ROI (lines 871-881), and the same operator
 > for its ECG and pupil features (lines 922, 968, 973). It is **narrower than its own name**: three
@@ -675,6 +746,7 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-24 | **`RF-17`** and **`CA-14`** added, `RF-9` and `RF-11` amended; §8 C answered | The owner answered §8 **C** — `Q-012`'s unfinished half — with option **C3**: a feature is `log10(power / footing)`. Three reasons, the construct's first: `Q-002` chose load **relative to the individual's own capacity**, and a difference of absolute powers keeps that individual's scale inside the number, which is what `C-1` must survive. Second, the footing passes through the same filter and grid, so a ratio **cancels the band's attenuation** — exactly where the within-band shape matches, approximately otherwise — while a difference is multiplied by it, which bites hardest in the two bands `Q-014` flagged. Third, band power is multiplicative and a logarithm is the scale where doubling and halving are the same distance from rest. **Nothing is lost**: `RF-11` now carries the footing's **value** per band, so the referent's `cur - base` is reconstructible exactly and a figure compared with the 0.269 is that reconstruction, said out loud. The 5-against-59 segment asymmetry of `RF-15` is named as a caveat the operator carries and does not fix. **D stays open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-16`** and **`CA-13`** added; §8 B answered | The owner answered §8 **B** with option **B3**: the band power is computed **per channel** — 19 × 5 = 95 figures — and the referent's five regions are **derived from it by a mean**, 25 more. The derivation is exact rather than approximate, which is the whole reason the option is cheap: the referent estimates its PSD per channel (line 370) and averages into a region with `np.nanmean` (line 386), so a derived region figure **is** its figure. Two conditions came with the answer and are written into the requirement: the map is `ROI_CHANNELS` verbatim through the referent's own alias table, which assigns **19 of 19** of `DS-003`'s channels, and a region is the **mean of powers**, never the power of a mean. **B1** was live and was discarded for making the topographic claim where nothing downstream can undo it; **B2** for leaving the aggregation unwritten and the 0.269 comparison unavailable. **C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-15`** and **`CA-12`** added; §8 A answered, with its worked example and its precondition corrected in place | The owner answered §8 **A** with option **A1 and the parameters stated**: Welch, the referent's own `nperseg` expression — 500 samples, 2.0 s at 250 Hz — and the seven defaults it inherits written out instead, because `scipy>=1.10` is unpinned upstream and the eight values were resolved against this repository's 1.18.1 with no check that any is stable since 1.10. Inherited, an upgrade moves a number and nothing fails; written, a test does. Same argument as `RF-7` and as `Q-014`'s option D. The grid it fixes is 0.5 Hz, which makes `Q-014`'s caveat countable — three of `delta`'s six bins are at or below the filter's 2 Hz corner — and leaves a 5-against-59 segment asymmetry between an epoch and its footing for §8 C to inherit. **B, C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-23 | **`RF-14`** and **`CA-11`** added, `RF-6` and `RF-10` amended, §8 rewritten | `Q-017` closed the same day it was raised by this PRD's own drafting, with option **D** and option **B**'s consequence, and it closed **against the reading this document applied**: the reference window is judged, `100 µV` transfers unchanged because an RMS does not grow with the window, `35` rescales to **350 of 15,000** because a sum does, and a failed footing falls back to `RF-10`'s floor named per participant rather than out of the set. Measured first, which is what made closing it cheap: zero of eighteen footings fail, worst `sub-004` at 1.053 % against 2.3 %, loudest `sub-005` at 50.57 µV against 100. Requirements are never renumbered, so `RF-6` keeps its thresholds and gains a dated note saying it governs epochs. `main` itself asked for this: `Q-017`'s closure records that merging this PRD unchanged would put a contradiction into it |
