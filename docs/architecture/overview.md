@@ -18,7 +18,7 @@ a boundary, so that a later dimension (attention, fatigue) can reuse the steps b
 | 1 | **Ingestion** | Register a dataset from its manifest, verify checksums, expose participants, sessions, channels and recordings | **in progress** — [`PRD-001`](../product/prd/PRD-001-dataset-ingestion.md); **done** — PRD-001, stories `#27`–`#33`: the manifest loader, verification, the participant set, channels, sessions and recordings, the events table with the label's own disclaimer attached, the registry that makes "which bytes produced this number" answerable, and the acquisition command that fetched `DS-003` on 2026-12-10 |
 | 2 | **Contextualisation** | Attach the task, its conditions and the observed behavioural performance to each segment | planned |
 | 3 | **Preprocessing** | Filter, re-reference, reject or repair artifacts, segment into epochs | **in progress** — [`PRD-002`](../product/prd/PRD-002-preprocessing-and-epoching.md), epic `#57`. **Segmentation exists** (`#60`, `signal/windows.py`): every trial's `[cue - 6 s, cue)` window and the reference beside it, cut in samples, carrying their provenance. Reading the samples is `#58`. Filtering is `#61`, and its parameters are `Q-013`'s. **Nothing is rejected or repaired** — that is a scope statement, not a gap: `#62` counts dropped samples without discarding a trial. `Q-007` **closed 2026-12-22** (option B: an epoch is rejected above 35 dropped samples or above 100 µV RMS, 13 trials of 1,260 on `DS-003`) and **this stage is unchanged** — the criterion is applied by the layer that first computes a number, and repair is still nobody's decision |
-| 4 | **Feature extraction** | Spectral and temporal features per epoch and channel | planned |
+| 4 | **Feature extraction** | Spectral and temporal features per epoch and channel | **in progress** — [`PRD-003`](../product/prd/PRD-003-feature-extraction.md), epic `#116`. **A spectrum exists** (`#117`, `signal/spectra.py`): the Welch PSD of an epoch, a reference or a footing, with `RF-15`'s nine parameters declared in one constant instead of seven of them inherited from whatever `scipy` defaults to. **No feature exists yet** — that is a scope statement and not a gap: a PSD is not a feature, so no band is named, no band power is integrated, no attenuation is carried and nothing is rejected or normalised. Those are stories `#118` to `#122`. `RF-18` adds `scipy` as a runtime dependency, called from that one module and asserted there; `ADR-0006` is unchanged and MNE still has two call sites |
 | 5 | **Modelling** | Experimental classifiers or estimators over those features, with declared splits | planned |
 | 6 | **Interpretation** | Present results, confidence and limitations, separating data from inference | planned |
 | 7 | **Personalisation** | Compare a result against the person's own history | planned |
@@ -31,7 +31,7 @@ web/                      React + TypeScript. Presentation only.
   |  HTTP
 src/neuroprofile/api/     FastAPI. Transport and validation. No signal processing, no modelling.
 src/neuroprofile/domain/  Entities and rules: participant, session, epoch, condition, split.
-src/neuroprofile/signal/  Preprocessing and feature extraction (MNE-Python).
+src/neuroprofile/signal/  Preprocessing and feature extraction (MNE-Python, scipy for the PSD).
 src/neuroprofile/models/  Training and evaluation (scikit-learn, PyTorch where justified).
 src/neuroprofile/data/    Manifests, checksums, dataset readers. The only layer that touches disk.
 ```

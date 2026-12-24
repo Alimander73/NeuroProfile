@@ -804,6 +804,7 @@ dependencies = [
     { name = "mne" },
     { name = "numpy" },
     { name = "pyyaml" },
+    { name = "scipy" },
     { name = "tzdata" },
 ]
 
@@ -820,6 +821,7 @@ requires-dist = [
     { name = "mne", specifier = ">=1.13" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "scipy", specifier = ">=1.18" },
     { name = "tzdata", specifier = ">=2026.6" },
 ]
 
