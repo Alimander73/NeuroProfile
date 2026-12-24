@@ -307,6 +307,40 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   1-4 Hz label"* has a number under it. The other three bins lie between 2 and 4 Hz and are
   **unmeasured**; `RF-4` forbids reading them off the curve.
 
+- **RF-16 — The band power is computed per channel, and the region of interest is derived from it by
+  a mean.** Added 2026-12-24 by the owner's answer to §8 B, option **B3**. The primary object is
+  **per channel**: 19 channels × `RF-2`'s five bands = **95 absolute figures per epoch**. The
+  **five regions are derived**, not computed separately — `frontal`, `central`, `parietal`,
+  `temporal`, `occipital`, each the **mean of its own channels' band powers**, which is **25 further
+  figures**. Both objects are emitted and each carries `RF-3`'s attenuation pair and `RF-11`'s
+  provenance, with the channel or the region named in it.
+
+  **The derivation is exact, not an approximation**, which is why B3 costs what it costs and nothing
+  more: the referent computes its PSD **per channel** (line 370) and averages into a region with
+  `np.nanmean` (line 386), so a region figure derived from our per-channel figures **is** the
+  referent's figure rather than a second route to something near it. One object and its summary, not
+  two measurements that can disagree.
+
+  **The map is the referent's, verbatim and never re-derived**: `ROI_CHANNELS`, lines 28-35 —
+  `frontal` Fp1, Fp2, F3, F4, F7, F8, Fz (7); `central` C3, C4, Cz (3); `parietal` P3, P4, Pz (3);
+  `temporal` T7, T8, P7, P8 (4); `occipital` O1, O2 (2) — applied through the referent's own alias
+  table `_normalize_ch_name` (lines 262-276): `T3→T7`, `T4→T8`, `T5→P7`, `T6→P8`. Against `DS-003`'s
+  19 channels that is **19 of 19 assigned, none left over and none missing**, 7+3+3+4+2. The map was
+  written for this montage; `Oz` appears in the alias table and in no region, and `DS-003` has no
+  `Oz`.
+
+  **A region is the mean of powers, never the power of a mean.** The channels' samples are not
+  averaged and then transformed; each channel's spectrum is estimated under `RF-15` and the region
+  averages the **band powers**. The distinction is not pedantry — averaging samples across channels
+  first is a different quantity, and it is the one a reader would assume had not been taken.
+
+  **What this does not decide.** Whether the **relative** features and the three ratios the referent
+  also emits per region are ever computed: §2 puts **absolute** band power in scope and nothing else,
+  and the ratio-of-means those features use is a question for whatever asks for them. And the two
+  per-channel features the referent singles out by name — the F4−F3 alpha asymmetry and Fz theta —
+  become **derivable** under this requirement without a special case, which is not the same as being
+  adopted. Neither is adopted here.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — The filesystem boundary holds.** Only `src/neuroprofile/data/` touches files.
@@ -362,7 +396,8 @@ an agent.
   has, this PRD stays `draft` and no story is cut.
 
   > ***Amended 2026-12-24.*** **A is answered** — the estimator and its parameters are `RF-15` and
-  > `CA-12`. **B, C and D are not**, so this criterion is unmet and the PRD stays `draft`.
+  > `CA-12` — and **B is answered**, the aggregation being `RF-16` and `CA-13`. **C and D are
+  > not**, so this criterion is unmet and the PRD stays `draft`.
 - **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
   Four things fail a test: a reference window above either threshold that is not failed; **a failed
   footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
@@ -379,6 +414,13 @@ an agent.
   **closed** interval rather than `[fmin, fmax)`; and a grid other than the one `nperseg` fixes,
   with the bin counts written against it at 250 Hz — `delta` 6, `theta` 8, `alpha` 10, `beta` 34,
   `highbeta` 20.
+- **CA-13 — The region is the referent's map and the mean of its channels, and a test says so.**
+  Added 2026-12-24 with `RF-16`. Four things fail: a region map that is not the referent's
+  `ROI_CHANNELS` applied through its own alias table; a montage in which the map does not assign
+  **19 of 19** channels, so a dataset it was not written for cannot pass silently; a region figure
+  that is not the mean of its channels' band powers, **with the samples-averaged-first variant
+  failing by name**; and a per-channel figure emitted without its channel in `RF-11`'s provenance, or
+  a region figure without its region.
 
 ## 7. Scientific dependencies
 
@@ -428,9 +470,9 @@ per condition, beside whatever was computed on the survivors. It does not reopen
 
 ### The four decisions that are the owner's, and that keep this PRD in `draft`
 
-> ***Amended 2026-12-24: one of the four is answered.*** **A is decided** — `RF-15` and `CA-12` carry
-> it. **B, C and D remain open and remain the owner's**, and this PRD stays `draft` with `epic: null`
-> and no story cut. The heading keeps its count because the four questions are what this section
+> ***Amended 2026-12-24: two of the four are answered.*** **A is decided** — `RF-15` and `CA-12`
+> carry it — and **B is decided**, carried by `RF-16` and `CA-13`. **C and D remain open and remain
+> the owner's**, and this PRD stays `draft` with `epic: null` and no story cut. The heading keeps its count because the four questions are what this section
 > asked; which of them is still a question is said here and at each one.
 
 `Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
@@ -487,6 +529,15 @@ procedure `ADR-0006` followed for `stage2`, after `PRD-002` §8 had once stated 
 > quotation when it was a condensation, which is why every block there is now a literal extraction.
 
 #### B — Per channel, or per region of interest?
+
+> ***Answered 2026-12-24: option B3.*** Per channel as the primary object, the five regions derived
+> from it by a mean. `RF-16` and `CA-13` carry it, with the two conditions the answer was given
+> with: the map is the referent's **verbatim**, and a region is the **mean of powers** and never the
+> power of a mean. **B1 and B2 were both live.** B1 was discarded for making the topographic claim in
+> the layer that measures, where nothing downstream can undo it; B2 for dropping the comparison with
+> the 0.269 and leaving the aggregation step unwritten. B3 is chosen because here the comparability
+> is **free and reversible**: the referent averages per-channel band powers itself, so the region is
+> this layer's own figures summarised, not a second measurement.
 
 > ***Still open, and its precondition is met, 2026-12-24.*** The reading settled the factual half:
 > the referent defines `ROI_CHANNELS` at lines 28-35 — `frontal` 7, `central` 3, `parietal` 3,
@@ -624,6 +675,7 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-24 | **`RF-16`** and **`CA-13`** added; §8 B answered | The owner answered §8 **B** with option **B3**: the band power is computed **per channel** — 19 × 5 = 95 figures — and the referent's five regions are **derived from it by a mean**, 25 more. The derivation is exact rather than approximate, which is the whole reason the option is cheap: the referent estimates its PSD per channel (line 370) and averages into a region with `np.nanmean` (line 386), so a derived region figure **is** its figure. Two conditions came with the answer and are written into the requirement: the map is `ROI_CHANNELS` verbatim through the referent's own alias table, which assigns **19 of 19** of `DS-003`'s channels, and a region is the **mean of powers**, never the power of a mean. **B1** was live and was discarded for making the topographic claim where nothing downstream can undo it; **B2** for leaving the aggregation unwritten and the 0.269 comparison unavailable. **C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-15`** and **`CA-12`** added; §8 A answered, with its worked example and its precondition corrected in place | The owner answered §8 **A** with option **A1 and the parameters stated**: Welch, the referent's own `nperseg` expression — 500 samples, 2.0 s at 250 Hz — and the seven defaults it inherits written out instead, because `scipy>=1.10` is unpinned upstream and the eight values were resolved against this repository's 1.18.1 with no check that any is stable since 1.10. Inherited, an upgrade moves a number and nothing fails; written, a test does. Same argument as `RF-7` and as `Q-014`'s option D. The grid it fixes is 0.5 Hz, which makes `Q-014`'s caveat countable — three of `delta`'s six bins are at or below the filter's 2 Hz corner — and leaves a 5-against-59 segment asymmetry between an epoch and its footing for §8 C to inherit. **B, C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-23 | **`RF-14`** and **`CA-11`** added, `RF-6` and `RF-10` amended, §8 rewritten | `Q-017` closed the same day it was raised by this PRD's own drafting, with option **D** and option **B**'s consequence, and it closed **against the reading this document applied**: the reference window is judged, `100 µV` transfers unchanged because an RMS does not grow with the window, `35` rescales to **350 of 15,000** because a sum does, and a failed footing falls back to `RF-10`'s floor named per participant rather than out of the set. Measured first, which is what made closing it cheap: zero of eighteen footings fail, worst `sub-004` at 1.053 % against 2.3 %, loudest `sub-005` at 50.57 µV against 100. Requirements are never renumbered, so `RF-6` keeps its thresholds and gains a dated note saying it governs epochs. `main` itself asked for this: `Q-017`'s closure records that merging this PRD unchanged would put a contradiction into it |
 | 2026-12-23 | Created, `draft` | Written the day after `Q-007` and `Q-014` closed, so that the decisions precede the code (`workflow.md`). Both closures say in terms that they do not write this PRD and that their obligations are documentation until a PRD carries them: `RF-2` to `RF-8` are where they stop being documentation. `Q-012`'s unfinished half — the operator, not the footing — is raised in §8 rather than answered, as are the estimator, the aggregation and the library `ADR-0006` reserves to this PRD. Nothing here decides science: the frequency bands are `Q-014`'s, the thresholds are `Q-007`'s, the footing is `Q-012`'s, the filter is `Q-013`'s and the single dataset is `Q-001`'s |
