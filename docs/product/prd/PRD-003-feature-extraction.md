@@ -1,6 +1,6 @@
 ---
 id: PRD-003
-status: draft
+status: ready
 priority: high
 depends_on: [PRD-001, PRD-002]
 epic: null
@@ -481,7 +481,9 @@ an agent.
   > `CA-12`, the aggregation is `RF-16` and `CA-13`, the normalisation operator is `RF-17` and
   > `CA-14`, and the library is `RF-18` and `CA-15`. Four decisions, four requirements, four tests —
   > and none of them a default. **This criterion no longer holds the PRD in `draft`**; what does is
-  > `workflow.md` step 3, which is the owner's and is not a criterion.
+  > `workflow.md` step 3, which is the owner's and is not a criterion. ***Taken 2026-12-24***: the
+  > owner moved this PRD to **`ready`** the same day, so neither holds it now. `epic` is still
+  > `null`, which is step 4.
 - **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
   Four things fail a test: a reference window above either threshold that is not failed; **a failed
   footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
@@ -573,9 +575,11 @@ per condition, beside whatever was computed on the survivors. It does not reopen
 > and `CA-13`, **C** is `RF-17` and `CA-14` — which also amended `RF-9` and `RF-11` — and **D** is
 > `RF-18` and `CA-15`. **`CA-10` is met.** This section is kept as it was asked, with each question
 > carrying its answer where it was asked. **Moving this PRD to `ready` is
-> [workflow](../../process/workflow.md) step 3 and the owner's alone**, so it stays `draft` with
-> `epic: null` and no story cut until he takes it. The heading keeps its count because the four questions are what this section
-> asked; which of them is still a question is said here and at each one.
+> [workflow](../../process/workflow.md) step 3 and the owner's alone**, and **he took it the same
+> day**: this PRD is `ready`, `epic` is still `null`, and no story is cut — step 4 and step 5 are
+> where those happen. The heading keeps its count and its wording because the four questions are
+> what this section asked; which of them is still a question is said here and at each one, and none
+> of them is.
 
 `Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
 may be computed and what each figure must carry, not what computes them or what else is computed.
@@ -793,10 +797,18 @@ quality certificate, and `RF-14` carries that caveat into every table rather tha
 alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It stays `draft` with
 `epic: null` and no story cut until §8's four questions are answered.
 
+> ***Taken 2026-12-24.*** The four were answered the same day and the owner moved this PRD to
+> **`ready`**, the third of this repository's PRDs to reach it. What that does **not** grant is said
+> where it belongs, in the logbook entry of the move and in `CA-9` and `CA-10`: `ready` opens step 4,
+> the epic, and step 5, the stories — it is **not** permission to compute a feature, which needs a
+> story and a pull request like everything else here, and it changes **no** requirement, criterion or
+> figure in this document.
+
 ## 9. History
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-24 | **`status: ready`** | `workflow.md` step 3, the owner's alone, taken the same day the four questions of §8 were answered and hours after `Q-017` closed against this document's own reading. No blocking question remains: of the five still open — `Q-004`, `Q-005`, `Q-006`, `Q-008` and `Q-016` — none governs what this layer does, and §3's first exclusion is where that bound is written. Nothing else changed: no requirement, no criterion and no figure, `epic` is still `null` and no story is cut |
 | 2026-12-24 | **`RF-18`** and **`CA-15`** added; §8 D answered, **`CA-10` met** | The owner answered §8 **D** with option **D2**: `scipy` computes the spectrum, declared by the story that first needs it as `scipy>=1.18` and called from one named place. **`ADR-0006` is not amended**: D1 was right only if the referent computed its PSD through MNE, and the reading shows it uses MNE once, to read a `.fif`, while the spectrum is `scipy`'s — so the argument that decided that ADR points here at `scipy`, and two MNE call sites still means two. `scipy` was never a new install, only an **undeclared** one: present as MNE's transitive dependency and named in no `pyproject.toml`, which is `ADR-0002` point 6's own shape and `tzdata`'s. D3 was live and was discarded for proving nothing about equivalence while turning `RF-15`'s eight parameters into a specification somebody must re-implement. With this, **all four of §8's questions are answered and `CA-10` is met**; the PRD stays `draft` because moving it to `ready` is workflow step 3 and the owner's |
 | 2026-12-24 | **`RF-17`** and **`CA-14`** added, `RF-9` and `RF-11` amended; §8 C answered | The owner answered §8 **C** — `Q-012`'s unfinished half — with option **C3**: a feature is `log10(power / footing)`. Three reasons, the construct's first: `Q-002` chose load **relative to the individual's own capacity**, and a difference of absolute powers keeps that individual's scale inside the number, which is what `C-1` must survive. Second, the footing passes through the same filter and grid, so a ratio **cancels the band's attenuation** — exactly where the within-band shape matches, approximately otherwise — while a difference is multiplied by it, which bites hardest in the two bands `Q-014` flagged. Third, band power is multiplicative and a logarithm is the scale where doubling and halving are the same distance from rest. **Nothing is lost**: `RF-11` now carries the footing's **value** per band, so the referent's `cur - base` is reconstructible exactly and a figure compared with the 0.269 is that reconstruction, said out loud. The 5-against-59 segment asymmetry of `RF-15` is named as a caveat the operator carries and does not fix. **D stays open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-24 | **`RF-16`** and **`CA-13`** added; §8 B answered | The owner answered §8 **B** with option **B3**: the band power is computed **per channel** — 19 × 5 = 95 figures — and the referent's five regions are **derived from it by a mean**, 25 more. The derivation is exact rather than approximate, which is the whole reason the option is cheap: the referent estimates its PSD per channel (line 370) and averages into a region with `np.nanmean` (line 386), so a derived region figure **is** its figure. Two conditions came with the answer and are written into the requirement: the map is `ROI_CHANNELS` verbatim through the referent's own alias table, which assigns **19 of 19** of `DS-003`'s channels, and a region is the **mean of powers**, never the power of a mean. **B1** was live and was discarded for making the topographic claim where nothing downstream can undo it; **B2** for leaving the aggregation unwritten and the 0.269 comparison unavailable. **C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
