@@ -66,7 +66,7 @@ owner's to authorise, and it is also the box of
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
-| [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | `draft` | `DS-003` alone |
+| [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | **`ready`** | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -211,10 +211,10 @@ sensitivity experiment beside a result rather than as the rule; **C**, the same 
 prose, which this project has twice paid to learn does not hold on its own. **Nothing is
 implemented** — no feature exists here, so this is an obligation recorded for whoever writes the
 feature PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's. ***Corrected
-2026-12-24***: *when this paragraph was written* `PRD-003` *did not exist. It does now, in*
-`draft`*, and it is where this obligation stops being documentation —* `RF-2` *to* `RF-5` *carry the
-five bands and the attenuation each figure must state. That nothing is implemented is still true:
-the PRD holds requirements and no code.*
+2026-12-24***: *when this paragraph was written* `PRD-003` *did not exist. It does now, it is*
+`ready` *since 2026-12-24 by the owner's own step 3, and it is where this obligation stops being
+documentation —* `RF-2` *to* `RF-5` *carry the five bands and the attenuation each figure must
+state. That nothing is implemented is still true: the PRD holds requirements and no code.*
 **Twelve of seventeen questions are closed**, and the five that remain are `Q-004`, `Q-005`,
 `Q-006`, `Q-008` and `Q-016`. **`Q-017` was raised, measured and closed on 2026-12-23**, which no
 other question here has been: `Q-007`'s rule is written **per epoch**, and the reference window
