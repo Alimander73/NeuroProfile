@@ -260,6 +260,53 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   diluted by eighteen good ones — which is exactly how a 1,390.9 µV epoch lives inside a recording
   whose footing reads 50.57 µV.
 
+- **RF-15 — The spectrum is Welch's, with the referent's parameters written out rather than
+  inherited.** Added 2026-12-24 by the owner's answer to §8 A: **option A1 with the parameters
+  stated**, a variant proposed with the answer beside the two this document carried. The estimator
+  is **Welch**. The segment is the referent's own expression,
+  `min(n_samples, max(int(round(sfreq * 2.0)), 64))` — **500 samples, 2.0 s** at `DS-003`'s 250 Hz,
+  and the same expression serves the 60 s reference window, where `min` never binds. A band power is
+  the **trapezoidal integral of the density over the half-open interval** `[fmin, fmax)`, which is
+  the referent's `_band_power`, and an interval with no bin yields **zero, not `nan`**.
+
+  **The seven parameters the referent leaves to `scipy`'s defaults are named here, not inherited**:
+  `noverlap = nperseg // 2` (250 samples, 50 %), a **periodic Hann** window, `nfft = nperseg`,
+  `detrend="constant"` — the segment mean is removed — `scaling="density"`, so the integrated
+  quantity is V²/Hz and a band power is V², one-sided, and segments averaged by the **mean**.
+
+  **Read, not assumed.** `analysis_pipeline/stage4_extract_features.py`, 45,073 B, `sha256
+  57ff65f5dcee6a16f12e944d68422c88c9c3188d1a923faa19902efd2ccf5757`, lines 369-370 and 314-323,
+  with the fetch command and the literal extractions in
+  `docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md`.
+
+  **Why written and not inherited**, which is the whole of the answer: the referent passes **four**
+  arguments and inherits **eight**, its own `requirements.txt` says `scipy>=1.10` — **unpinned** —
+  and those eight were resolved against **this repository's `scipy` 1.18.1**, with no verification
+  that any of them has been stable since 1.10. Inherited, a dependency upgrade can move a published
+  number and nothing fails. Written, a test fails instead. The precedent is `RF-7`, where the
+  filter's parameters stopped being an argument any caller passes, and `Q-014`'s option D over its
+  option C: **checkable over the output** rather than resting on a default staying put.
+
+  **What this therefore claims, at its own size**: these are the referent's parameters **as they
+  resolve with `scipy` 1.18.1**, not "the referent's parameters" without qualification. That
+  sentence is the one a table may carry.
+
+  **What it does not decide**: which library computes it. That is §8 D, still open and the owner's.
+  If D lands on its option D3 these eight values are the specification our own implementation must
+  meet, not a thing to re-derive.
+
+  **What the grid it fixes makes countable.** At **0.5 Hz** resolution — 251 bins to Nyquist — the
+  five bands of `RF-2` hold `delta` **6** bins, `theta` **8**, `alpha` **10**, `beta` **34**,
+  `highbeta` **20**; the 1,500-sample epoch averages **5** segments and the 60 s footing **59**
+  (**58** for `sub-003`'s 14,999). Two consequences are named here rather than left implicit. The two
+  grids **coincide exactly**, which is what makes a difference between a feature and its footing well
+  defined — and they **do not carry the same variance**, 5 segments against 59, which `RF-9`'s
+  operator inherits whatever §8 C decides. And `Q-014`'s caveat becomes a count: **three of `delta`'s
+  six bins sit at or below the filter's own 2 Hz corner** — 1.0, 1.5 and 2.0 Hz, where the measured
+  survival is **0.02 %** at 1 Hz and **25.00 %** at 2 Hz — so *"a measurement of 2-4 Hz wearing a
+  1-4 Hz label"* has a number under it. The other three bins lie between 2 and 4 Hz and are
+  **unmeasured**; `RF-4` forbids reading them off the curve.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — The filesystem boundary holds.** Only `src/neuroprofile/data/` touches files.
@@ -313,6 +360,9 @@ an agent.
 - **CA-10 — *Owner only.* The owner answered §8's questions**, so that the estimator, the
   aggregation, the normalisation operator and the library are decisions and not defaults. Until he
   has, this PRD stays `draft` and no story is cut.
+
+  > ***Amended 2026-12-24.*** **A is answered** — the estimator and its parameters are `RF-15` and
+  > `CA-12`. **B, C and D are not**, so this criterion is unmet and the PRD stays `draft`.
 - **CA-11 — The divisor is judged, and judged in its own unit.** Added 2026-12-23 with `RF-14`.
   Four things fail a test: a reference window above either threshold that is not failed; **a failed
   footing whose participant is excluded** rather than dropped to `RF-10`'s floor; a figure computed
@@ -321,6 +371,14 @@ an agent.
   `Q-007`'s 35 onto the 15,000-sample window fails a test**, with the number written against it —
   on `DS-003` that error fails **14 of 18** footings while the rule fails **none**, so the test can
   tell the unit error from the rule by its cost.
+- **CA-12 — A spectrum parameter that is inherited rather than stated fails a test.** Added
+  2026-12-24 with `RF-15`. The eight values live in **one place**, in `RF-5`'s shape — not an
+  argument a caller chooses — and a test asserts every one of them, so a `scipy` release that moves
+  a default breaks a test instead of a figure. Three more fail: a call site that passes only the
+  referent's four arguments and leaves the rest to the library; a band power integrated over a
+  **closed** interval rather than `[fmin, fmax)`; and a grid other than the one `nperseg` fixes,
+  with the bin counts written against it at 250 Hz — `delta` 6, `theta` 8, `alpha` 10, `beta` 34,
+  `highbeta` 20.
 
 ## 7. Scientific dependencies
 
@@ -370,6 +428,11 @@ per condition, beside whatever was computed on the survivors. It does not reopen
 
 ### The four decisions that are the owner's, and that keep this PRD in `draft`
 
+> ***Amended 2026-12-24: one of the four is answered.*** **A is decided** — `RF-15` and `CA-12` carry
+> it. **B, C and D remain open and remain the owner's**, and this PRD stays `draft` with `epic: null`
+> and no story cut. The heading keeps its count because the four questions are what this section
+> asked; which of them is still a question is said here and at each one.
+
 `Q-014`'s closure says in terms that it is **not a feature list**: it decided which frequency bands
 may be computed and what each figure must carry, not what computes them or what else is computed.
 What remains is below. Each is a decision whose wrong answer still produces a plausible number,
@@ -381,10 +444,24 @@ and four assumptions.* **Question A comes first and may change the recommendatio
 
 #### A — What computes the spectrum, and with which parameters?
 
+> ***Answered 2026-12-24: option A1 with the parameters stated.*** The owner took the variant
+> proposed with the answer rather than either option below: **the referent's estimator and every one
+> of its parameters, written out in our code instead of inherited from `scipy`'s defaults.** It is
+> `RF-15`, its test is `CA-12`, and the reason is `RF-7`'s and `Q-014` option D's: a value that
+> holds because a library's default has not changed is not a value this repository can report.
+> **A2 was live** and is not discarded as unreasonable — it is discarded for `Q-014` option B's
+> reason, that it weakens the 0.269 comparison *less visibly* than changing the filter would.
+> The paragraphs below are kept as they were asked, with two dated corrections.
+
 A band power is an integral over a power spectral density, and the PSD has parameters — the
 estimator, the segment length, the overlap, the window, the scaling. On a 1,500-sample epoch at
 250 Hz these are not cosmetic: the segment length sets the frequency resolution, and at 1 Hz
 resolution a `delta` band of 1-4 Hz contains three usable bins.
+
+> ***Corrected 2026-12-24.*** That worked example was the arithmetic of a resolution the referent
+> does not use. Its segment is 2.0 s, so the resolution is **0.5 Hz** and `delta` holds **six** bins,
+> the first at 1.0 Hz (`RF-15`). The point the example was making survives and is sharper: three of
+> those six sit at or below the filter's 2 Hz corner.
 
 - **A1 — Adopt the referent's estimator exactly**, as `Q-010`, `Q-013` and `Q-007` each adopted the
   referent's choice, for the same reason: the one candidate that arrived with a comparable `C-1`
@@ -400,7 +477,24 @@ describes it. So A1 means: read it first, record what it does with its command, 
 procedure `ADR-0006` followed for `stage2`, after `PRD-002` §8 had once stated a conclusion about
 `stage2` more strongly than the evidence allowed.
 
+> ***Discharged 2026-12-23***, before the answer and not after it: the file was fetched with its
+> `sha256`, read, and recorded in
+> `docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md` — **`scipy.signal.welch`**, a
+> **2 s** segment, a trapezoidal integral over `[fmin, fmax)`, band power **per ROI**, and a **plain
+> subtraction** against the footing. That reading answered nothing by itself and said so; what it
+> did was make A answerable, and it moved **B** and **D** as well, each noted at its own question.
+> It also recorded its own fault openly: the first push of that entry presented one block as a
+> quotation when it was a condensation, which is why every block there is now a literal extraction.
+
 #### B — Per channel, or per region of interest?
+
+> ***Still open, and its precondition is met, 2026-12-24.*** The reading settled the factual half:
+> the referent defines `ROI_CHANNELS` at lines 28-35 — `frontal` 7, `central` 3, `parietal` 3,
+> `temporal` 4, `occipital` 2 — and with its own `_normalize_ch_name` alias table (`T3→T7`, `T4→T8`,
+> `T5→P7`, `T6→P8`) `DS-003`'s **19 channels map 19 of 19, none left over and none missing**. So B1
+> and B3 no longer require guessing a map. Two facts belong with the choice: the referent emits **no
+> per-channel band power at all**, and it singles out **two channels by name** — an F4−F3 alpha
+> asymmetry and Fz theta. **No option is adopted here.**
 
 Nineteen EEG channels × five frequency bands is **95 features per epoch**; the referent emits band
 power **per ROI**, which is fewer features and a different object. Both are defensible and they are
@@ -431,7 +525,28 @@ This is `Q-012`'s unfinished half and the owner's: it is the operator that turns
 measurement into the construct `Q-002` chose. **No option is recommended before A's reading**, which
 may settle it the same way it settles A.
 
+> ***Still open, and the reading is in, 2026-12-24.*** The referent uses **subtraction and only
+> subtraction**: `cur - base` on absolute band power per ROI (lines 871-881), and the same operator
+> for its ECG and pupil features (lines 922, 968, 973). It is **narrower than its own name**: three
+> bands only — `theta`, `alpha`, `beta`, with `delta` and `highbeta` getting none — absolute
+> features only, no per-channel counterpart, and a missing side writes the string `"n/a"` rather than
+> a number. Its baseline PSD is **the same code on the same grid** (line 737), which is what makes a
+> difference well defined — over **59** segments against an epoch's **5**, which is the asymmetry
+> `RF-15` records. §8 C's refusal to read `_delta_base` as evidence about EEG was right, and that it
+> turned out to agree **does not make the inference sound retroactively**. **No option is adopted
+> here.**
+
 #### D — MNE, `scipy`, or neither?
+
+> ***Still open, and one option fell, 2026-12-24.*** The reading settled the factual half: the
+> referent computes its spectrum with **`scipy.signal.welch`** (imported line 16, called line 370,
+> `grep -n "welch"` returns one line) and uses **MNE exactly once**, at line 680, to read a `.fif` —
+> it computes no spectrum through MNE and its epochs never pass through it. So **D1's condition
+> fails**: matching the application cannot be an argument for a third MNE call site, and the
+> `ADR-0006` amendment D1 would need has lost the reason that would have justified it. One fact
+> belongs with D2: **`scipy` is already installed here, but only as MNE's transitive dependency and
+> declared in no `pyproject.toml`** — which is exactly the shape `ADR-0002` point 6 exists to
+> prevent, and the shape `tzdata` was declared to fix. **No option is adopted here.**
 
 `ADR-0006` says in its Consequences that whether feature extraction uses MNE, `scipy` or neither is
 **this PRD's decision**, that **two call sites means two**, and — noted there on 2026-12-22 — that
@@ -509,5 +624,6 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-24 | **`RF-15`** and **`CA-12`** added; §8 A answered, with its worked example and its precondition corrected in place | The owner answered §8 **A** with option **A1 and the parameters stated**: Welch, the referent's own `nperseg` expression — 500 samples, 2.0 s at 250 Hz — and the seven defaults it inherits written out instead, because `scipy>=1.10` is unpinned upstream and the eight values were resolved against this repository's 1.18.1 with no check that any is stable since 1.10. Inherited, an upgrade moves a number and nothing fails; written, a test does. Same argument as `RF-7` and as `Q-014`'s option D. The grid it fixes is 0.5 Hz, which makes `Q-014`'s caveat countable — three of `delta`'s six bins are at or below the filter's 2 Hz corner — and leaves a 5-against-59 segment asymmetry between an epoch and its footing for §8 C to inherit. **B, C and D stay open**, so `CA-10` is unmet and the PRD stays `draft` |
 | 2026-12-23 | **`RF-14`** and **`CA-11`** added, `RF-6` and `RF-10` amended, §8 rewritten | `Q-017` closed the same day it was raised by this PRD's own drafting, with option **D** and option **B**'s consequence, and it closed **against the reading this document applied**: the reference window is judged, `100 µV` transfers unchanged because an RMS does not grow with the window, `35` rescales to **350 of 15,000** because a sum does, and a failed footing falls back to `RF-10`'s floor named per participant rather than out of the set. Measured first, which is what made closing it cheap: zero of eighteen footings fail, worst `sub-004` at 1.053 % against 2.3 %, loudest `sub-005` at 50.57 µV against 100. Requirements are never renumbered, so `RF-6` keeps its thresholds and gains a dated note saying it governs epochs. `main` itself asked for this: `Q-017`'s closure records that merging this PRD unchanged would put a contradiction into it |
 | 2026-12-23 | Created, `draft` | Written the day after `Q-007` and `Q-014` closed, so that the decisions precede the code (`workflow.md`). Both closures say in terms that they do not write this PRD and that their obligations are documentation until a PRD carries them: `RF-2` to `RF-8` are where they stop being documentation. `Q-012`'s unfinished half — the operator, not the footing — is raised in §8 rather than answered, as are the estimator, the aggregation and the library `ADR-0006` reserves to this PRD. Nothing here decides science: the frequency bands are `Q-014`'s, the thresholds are `Q-007`'s, the footing is `Q-012`'s, the filter is `Q-013`'s and the single dataset is `Q-001`'s |
