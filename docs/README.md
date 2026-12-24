@@ -208,9 +208,13 @@ five bands with nothing said about them, which would let a figure computed over 
 evidence about delta; **B**, compute only inside the passband, which breaks comparability with the
 0.269 as surely as changing the filter would and **less visibly**, and which survives as a
 sensitivity experiment beside a result rather than as the rule; **C**, the same truth as D told in
-prose, which this project has twice paid to learn does not hold on its own. **Nothing is implemented
-and `PRD-003` is not written** — no feature exists here, so this is an obligation recorded for
-whoever writes that PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's.
+prose, which this project has twice paid to learn does not hold on its own. **Nothing is
+implemented** — no feature exists here, so this is an obligation recorded for whoever writes the
+feature PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's. ***Corrected
+2026-12-24***: *when this paragraph was written* `PRD-003` *did not exist. It does now, in*
+`draft`*, and it is where this obligation stops being documentation —* `RF-2` *to* `RF-5` *carry the
+five bands and the attenuation each figure must state. That nothing is implemented is still true:
+the PRD holds requirements and no code.*
 **Twelve of seventeen questions are closed**, and the five that remain are `Q-004`, `Q-005`,
 `Q-006`, `Q-008` and `Q-016`. **`Q-017` was raised, measured and closed on 2026-12-23**, which no
 other question here has been: `Q-007`'s rule is written **per epoch**, and the reference window
@@ -221,8 +225,10 @@ above 100. The owner then took option **D**: the reference window is judged on i
 100 µV transferring unchanged because RMS does not grow with the window and the 35 dropped samples
 rescaling to **350 of 15,000** because a count does. A footing that fails drops to `Q-012`'s floor,
 named per participant, and **is not excluded**. It rejects **no participant** on `DS-003`, changes
-**no number that exists**, and is adopted on paper and **applied nowhere** until a PRD carries it —
-`PRD-003` applies the superseded option **A** and must be brought into line before it merges.
+**no number that exists**, and is adopted on paper and **applied nowhere** until a PRD carries it.
+***Corrected 2026-12-24***: `PRD-003` *was drafted on the superseded option* **A** *and said so, and
+it was brought into line on 2026-12-23, before merging, as* `RF-14` *and* `CA-11`*. That it is
+applied nowhere is still true, and is now a statement about code rather than about that PRD.*
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:
