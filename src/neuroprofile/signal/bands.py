@@ -318,13 +318,39 @@ class RegionMap:
         )
 
     def normalised(self, channel: str) -> str:
-        """The referent's own name for a channel: the alias table, and nothing cleverer.
+        """The referent's own name for a channel: the alias table and its case fixes.
 
         `T3`, `T4`, `T5` and `T6` are `DS-003`'s names for four electrodes the map calls `T7`,
-        `T8`, `P7` and `P8`. A channel the table does not mention is returned unchanged, which is
-        how 15 of `DS-003`'s 19 reach their region.
+        `T8`, `P7` and `P8`. A channel neither the table nor the map mentions is returned
+        unchanged, which is how the rest of `DS-003`'s 19 reach their region and how a channel the
+        map was not written for still reaches `CA-13`'s refusal.
+
+        **The comparison ignores case, which is a defect fixed on 2026-12-27 and not a liberty.**
+        `RF-16` says the map is read through the referent's own `_normalize_ch_name`, and the
+        first-hand reading of that function records it as *the legacy names* **plus case fixes**
+        (`docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md`, lines 262-276 of the
+        referent). Story `#119` implemented the four renames and not the case fixes, and no test
+        could see the gap because the fixture took its channel names from `DS-003`'s **card**,
+        which spells them `Fp1` and `Fp2`. **The dataset's own `channels.tsv` spells them `FP1` and
+        `FP2`**, identically in all 18 participants, so on the real copy `REGIONS` left two
+        channels unassigned and `band_powers` refused **every one of the 1,260 epochs**. That is
+        what `CA-9` exists to catch, and it caught it.
+
+        **What is claimed here, at its own size**: this produces the referent's spelling for every
+        name in its map whatever the case, which is the behaviour the reading records. The
+        referent's **expression** was not re-read — its source is not in this repository — so
+        unlike the four renames, which are quoted, this is the documented effect and not the
+        characters that produce it. A montage differing by more than case is still refused.
         """
-        return self.aliases.get(channel, channel)
+        folded = channel.casefold()
+        for legacy, current in self.aliases.items():
+            if legacy.casefold() == folded:
+                return current
+        for region in self.regions:
+            for name in region.channels:
+                if name.casefold() == folded:
+                    return name
+        return channel
 
     def region_of(self, channel: str) -> str | None:
         """Which region a recorded channel belongs to, or `None` where the map leaves it out.
@@ -359,6 +385,7 @@ class RegionMap:
         """The map as text, for a report that has to say which channels a region averaged."""
         stated = {region.name: ", ".join(region.channels) for region in self.regions}
         stated["aliases"] = ", ".join(f"{old}->{new}" for old, new in self.aliases.items())
+        stated["case"] = "the referent's own spelling, matched without regard to case"
         stated["aggregation"] = "the mean of its channels' band powers, never the power of a mean"
         stated["source"] = self.source
         return stated

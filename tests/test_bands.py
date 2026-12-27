@@ -82,9 +82,39 @@ EPOCH_SAMPLES = 1_500
 EVENTS = "sub-001_task-arithmetic_events.tsv"
 RECORDING = "sub-001_task-arithmetic_eeg.vhdr"
 
-# DS-003's 19 EEG channel names, in the order its own dataset card gives them (line 64). Four of
-# them are the legacy names the referent's alias table renames.
+# DS-003's 19 EEG channel names, **as its own channels.tsv spells and orders them** - not as its
+# dataset card lists them. Corrected 2026-12-27 after the CA-9 walk, and the correction is the whole
+# point of the fixture: the card says `Fp1, Fp2`, the data says `FP1, FP2`, and a fixture built from
+# the card cannot witness what the code does to the data. Read from the real copy with
+#
+#   cut -f1 data/raw/DS-003/sub-001/eeg/sub-001_task-arithmetic_channels.tsv
+#
+# which gives 24 rows - these 19 typed EEG plus D1 (ECG) and D2-D5 (MISC) - identical in all 18
+# participants. Four of these are the legacy names the referent's alias table renames.
 DS003_CHANNELS = (
+    "Pz",
+    "Fz",
+    "Cz",
+    "T6",
+    "T5",
+    "T4",
+    "T3",
+    "F8",
+    "F7",
+    "O2",
+    "O1",
+    "P4",
+    "P3",
+    "C4",
+    "C3",
+    "F4",
+    "F3",
+    "FP2",
+    "FP1",
+)
+# What the dataset card lists at its line 64, kept so that the discrepancy is asserted rather than
+# remembered: same 19 electrodes, different order, and two spelled with a lower-case `p`.
+DS003_CHANNELS_AS_THE_CARD_LISTS_THEM = (
     "Fp1",
     "Fp2",
     "F7",
@@ -550,6 +580,50 @@ def test_ds003_is_covered_nineteen_of_nineteen() -> None:
     assert coverage.unassigned == ()
     assert coverage.declared_but_absent == ()
     assert str(coverage) == "19 of 19 assigned, none left over and none missing"
+
+
+def test_the_map_reaches_the_names_the_dataset_actually_records() -> None:
+    """The defect the `CA-9` walk found on 2026-12-27, as the test that would have caught it.
+
+    `RF-16` reads the map through the referent's own `_normalize_ch_name`, which the first-hand
+    reading records as the four legacy renames **plus case fixes**. Story `#119` implemented the
+    renames alone, and its fixture took the channel names from `DS-003`'s **card** - which spells
+    them `Fp1` and `Fp2` - so nothing could see the gap. The dataset's `channels.tsv` spells them
+    **`FP1` and `FP2`**, so on the real copy two channels reached no region and `band_powers`
+    refused **all 1,260 epochs**.
+
+    Both spellings are asserted here, and so is the card's own order, because the two lists differ
+    in more than case and a reader meeting one of them should not have to wonder about the other.
+    """
+    assert REGIONS.normalised("FP1") == "Fp1"
+    assert REGIONS.normalised("FP2") == "Fp2"
+    assert REGIONS.region_of("FP1") == "frontal"
+    assert REGIONS.region_of("FP2") == "frontal"
+    assert REGIONS.coverage(DS003_CHANNELS).complete
+
+    assert set(DS003_CHANNELS_AS_THE_CARD_LISTS_THEM) != set(DS003_CHANNELS)
+    assert {name.casefold() for name in DS003_CHANNELS_AS_THE_CARD_LISTS_THEM} == {
+        name.casefold() for name in DS003_CHANNELS
+    }
+    assert REGIONS.coverage(DS003_CHANNELS_AS_THE_CARD_LISTS_THEM).complete
+
+    # The case fix is not a licence to accept anything: a name the map does not hold is still
+    # refused, whatever its case, which is CA-13's second failure and is what keeps this narrow.
+    assert REGIONS.region_of("oz") is None
+    assert REGIONS.normalised("Oz") == "Oz"
+    assert REGIONS.declared()["case"] == (
+        "the referent's own spelling, matched without regard to case"
+    )
+
+
+def test_every_figure_of_the_real_montage_names_the_referents_spelling() -> None:
+    """A `FP1` figure says `Fp1` where the referent would, and keeps `FP1` as what was recorded."""
+    computed = montage()
+    figure = computed.of_channel("FP1", "alpha")
+    assert figure.where == "FP1"
+    assert figure.mapped == "Fp1"
+    assert figure.declared()["channel_as_the_referent_names_it"] == "Fp1"
+    assert "FP1" in computed.of_region("frontal", "alpha").channels
 
 
 def test_a_channel_in_no_region_is_refused_and_oz_is_the_instance() -> None:
