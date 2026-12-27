@@ -81,6 +81,17 @@ Applied to `DS-003`, which is the only dataset on disk:
 was fitted on, and `../../src/neuroprofile/signal/normalisation.py` refuses to hand over the samples
 of a labelled trial to a fit.
 
+> ***The refusal now stands in front of something — 2026-12-27, story `#121`.*** Until today nothing
+> in this repository divided anything by a footing, so `#63`'s refusal guarded a door with no room
+> behind it; `PRD-002`'s `CA-5` said as much. `signal/features.py` is that room: it computes
+> `PRD-003`'s `RF-17`, `log10(power / footing)` for the same band and the same channel or region,
+> and it asks `normalisation_violations` about the footing's own declaration before it divides
+> anything. A footing from another window is now refused **twice** — once in this layer's words,
+> naming `RF-9` and `CA-6`, and once by the checker, which faults the marker in the declaration —
+> and the second lock was seen holding with the first removed. **What was allowed and what was
+> forbidden above has not changed**, and neither has the limit below: nothing prevents somebody
+> concatenating epoch arrays by hand.
+
 This is the floor. Nothing below it is reported at all.
 
 ### C-2 — Unseen session

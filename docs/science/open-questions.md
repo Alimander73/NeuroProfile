@@ -1064,6 +1064,16 @@ is computed against when a model is to be read as being *about* that construct �
 that carries a label of the construct's kind, which is `Q-002`'s unresolved obligation and `Q-008`'s
 subject. **A result under this normalisation is still a result about nominal item difficulty.**
 
+> ***The unfinished half has code — 2026-12-27, story `#121`.*** This closure decided **what** the
+> footing is and left **what is done with it** open; `PRD-003` §8 C closed that on 2026-12-24 with
+> the owner's option **C3**, and today it is `src/neuroprofile/signal/features.py`:
+> `log10(power / footing)` for the same band and the same channel or region, zero when the epoch
+> matches its own rest, and the **pair** — both band powers — travelling beside every figure so that
+> the referent's `cur - base` stays reconstructible exactly. The closure's own boundary is
+> **unchanged and is carried in the code**: a result under this normalisation is still a result
+> about nominal item difficulty, never about the construct, and every feature's declaration says so
+> in those words. What is still absent is a model, so no result of any kind exists to say it about.
+
 **The obligation this creates — *discharged 2026-12-13 by story `#63`*.**
 [`validation-protocol.md`](validation-protocol.md) carries the rule as of 2026-12-11 and owed the
 test that enforces it. Both halves now exist: `signal/normalisation.py` hands over a footing only
