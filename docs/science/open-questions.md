@@ -1337,6 +1337,18 @@ step 3 and the owner's alone. What is written down for whoever writes it:
 The reporting half is in [`validation-protocol.md`](validation-protocol.md) from today, beside the
 rule `Q-007`'s closure put there the same day.
 
+> ***Half carried 2026-12-27 by story [`#119`](https://github.com/Alimander73/NeuroProfile/issues/119)***,
+> the third story of `PRD-003`'s epic. **Point 1 is discharged**: the five bands and their edges are
+> `BANDS` in `src/neuroprofile/signal/bands.py`, named as the referent names them, in one constant
+> that is not an argument any caller passes, and a band outside the five is refused with this
+> closure's name in the refusal. **Point 2 is not**: no figure carries its band's measured
+> attenuation yet, which is story `#120`, so the obligation above is still owed and the paragraph
+> is kept as it was written. **Point 3 holds for what exists**: `tests/test_bands.py` asserts the
+> five and their edges against a table written independently of the module, and `CA-3` fails if a
+> sixth band becomes computable. What this closure permits is unchanged — **no claim about
+> `delta`** — and `#119` makes no claim at all: it computes an absolute number and says what it
+> integrated over.
+
 **What would reopen it:** a change to the filter, which would change every number in the table above;
 a dataset filtered differently; or a decision to compute a band the referent does not define, which
 is a new question rather than this one biting harder.
