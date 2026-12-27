@@ -290,12 +290,21 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   `docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md`.
 
   **Why written and not inherited**, which is the whole of the answer: the referent passes **four**
-  arguments and inherits **eight**, its own `requirements.txt` says `scipy>=1.10` — **unpinned** —
-  and those eight were resolved against **this repository's `scipy` 1.18.1**, with no verification
+  arguments and inherits **seven**, its own `requirements.txt` says `scipy>=1.10` — **unpinned** —
+  and those seven were resolved against **this repository's `scipy` 1.18.1**, with no verification
   that any of them has been stable since 1.10. Inherited, a dependency upgrade can move a published
   number and nothing fails. Written, a test fails instead. The precedent is `RF-7`, where the
   filter's parameters stopped being an argument any caller passes, and `Q-014`'s option D over its
   option C: **checkable over the output** rather than resting on a default staying put.
+
+  *Corrected 2026-12-27: this paragraph said the referent inherits **eight** defaults, and seven
+  are. Counted against the signature, `scipy.signal.welch` takes eleven parameters, the referent
+  passes `x`, `fs`, `nperseg` and `axis`, and the remainder is `window`, `noverlap`, `nfft`,
+  `detrend`, `return_onesided`, `scaling` and `average` — seven. Three counts are in play and each
+  is right about something different: **seven** inherited; **eight** values in `CA-12`, because
+  `nperseg` is one of them and the referent computes rather than inherits it; and **nine** fields in
+  the constant story #117 wrote, because it names the estimator too. Nothing this requirement
+  demands changes: all of them are written, and none is an argument a caller passes.*
 
   **What this therefore claims, at its own size**: these are the referent's parameters **as they
   resolve with `scipy` 1.18.1**, not "the referent's parameters" without qualification. That
@@ -808,6 +817,7 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-27 | `RF-15`'s inherited count, **eight → seven** | A miscount in the explanatory sentence, found while verifying story #117's pull request, which flagged the gap between `CA-12`'s eight and its constant's nine. Counted against `scipy.signal.welch`'s signature: four passed, seven inherited. `CA-12`'s eight and the constant's nine are both right about something else and stand. **No requirement changes** |
 | 2026-12-24 | **`epic: 116`**, and six stories cut | `workflow.md` steps 4 and 5, on the owner's instruction and hours after step 3. The epic is [#116](https://github.com/Alimander73/NeuroProfile/issues/116) and the stories are #117 to #122, cut in dependency order and each named by what becomes possible: the spectrum and its parameters; rejection and the count per band; band power per channel and per region; the attenuation measured and carried; the footing operator; provenance, refusals and the caveats. **Every one of the eighteen requirements is cited exactly once**, and every criterion but `CA-9` and `CA-10`, which are the owner's. #117 and #118 depend on nothing and can run in parallel; #122 depends on all. No code yet: a story is an issue until a branch and a pull request answer it |
 | 2026-12-24 | **`status: ready`** | `workflow.md` step 3, the owner's alone, taken the same day the four questions of §8 were answered and hours after `Q-017` closed against this document's own reading. No blocking question remains: of the five still open — `Q-004`, `Q-005`, `Q-006`, `Q-008` and `Q-016` — none governs what this layer does, and §3's first exclusion is where that bound is written. Nothing else changed: no requirement, no criterion and no figure, `epic` is still `null` and no story is cut |
 | 2026-12-24 | **`RF-18`** and **`CA-15`** added; §8 D answered, **`CA-10` met** | The owner answered §8 **D** with option **D2**: `scipy` computes the spectrum, declared by the story that first needs it as `scipy>=1.18` and called from one named place. **`ADR-0006` is not amended**: D1 was right only if the referent computed its PSD through MNE, and the reading shows it uses MNE once, to read a `.fif`, while the spectrum is `scipy`'s — so the argument that decided that ADR points here at `scipy`, and two MNE call sites still means two. `scipy` was never a new install, only an **undeclared** one: present as MNE's transitive dependency and named in no `pyproject.toml`, which is `ADR-0002` point 6's own shape and `tzdata`'s. D3 was live and was discarded for proving nothing about equivalence while turning `RF-15`'s eight parameters into a specification somebody must re-implement. With this, **all four of §8's questions are answered and `CA-10` is met**; the PRD stays `draft` because moving it to `ready` is workflow step 3 and the owner's |
