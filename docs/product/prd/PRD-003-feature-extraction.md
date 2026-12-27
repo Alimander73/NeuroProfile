@@ -482,6 +482,22 @@ an agent.
   works from one that passes its own fixtures — and here it has a second job: **it is the first
   independent reproduction of the 13**, which until now exists only in the measurement `Q-007` was
   closed on.
+
+  > ***Met 2026-12-27.*** The owner ran the layer against the real copy himself and read every
+  > figure this criterion names: **1,260 epochs in, 13 rejected** with the spread
+  > **3, 2, 2, 2, 2, 2, 0** from the easiest difficulty band to the hardest across **six
+  > participants** — `sub-005`, `sub-008`, `sub-011`, `sub-012`, `sub-013`, `sub-020` — **1,247
+  > out**, the **five** frequency bands each with its attenuation, and **18 footings, none failed**.
+  > He extracted what he ran from the command quoted whole in
+  > `docs/logbook/2026-12/2026-12-27T1728-the-ca-9-walk-and-what-it-found.md`, so what ran is what
+  > the logbook says. **The second job is done with it**: an agent had walked the same path from a
+  > different checkout hours earlier and read the same figures, so the 13 now has an **independent
+  > reproduction** and no longer exists only inside the measurement `Q-007` was closed on. That
+  > agent's first run **refused all 1,260 epochs**, which is the failure this criterion exists for:
+  > `DS-003` spells two electrodes `FP1` and `FP2` where `ROI_CHANNELS` spells them `Fp1` and `Fp2`,
+  > and the suite was green with the defect because its fixture took the channel names from the
+  > dataset card rather than from the files. **This does not move the PRD to `done`**: stories #121
+  > and #122 are unstarted, so `RF-12` and `RF-17` have no code.
 - **CA-10 — *Owner only.* The owner answered §8's questions**, so that the estimator, the
   aggregation, the normalisation operator and the library are decisions and not defaults. Until he
   has, this PRD stays `draft` and no story is cut.
@@ -817,6 +833,7 @@ alone**, as it was for `PRD-001` on 2026-12-10 and `PRD-002` on 2026-12-11. It s
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-27 | **`CA-9` ticked by the owner** | He ran the layer against the real downloaded copy himself and read every figure the criterion names: 1,260 in, **13 rejected**, spread **3, 2, 2, 2, 2, 2, 0** across six participants, 1,247 out, five bands each with its attenuation, 18 footings none failed. He extracted the command from the logbook entry that quotes it, and an agent's run from a different checkout hours earlier read the same, so the criterion's **second job** — the first independent reproduction of the 13 — is done with it. That agent's first run refused all 1,260 epochs on an `FP1`/`FP2` defect of story #119 that the whole suite was blind to, which is the failure this criterion exists for. **Both owner-only criteria are now met**; the PRD is **not** `done`, because stories #121 and #122 are unstarted and `RF-12` and `RF-17` have no code |
 | 2026-12-27 | `RF-15`'s inherited count, **eight → seven** | A miscount in the explanatory sentence, found while verifying story #117's pull request, which flagged the gap between `CA-12`'s eight and its constant's nine. Counted against `scipy.signal.welch`'s signature: four passed, seven inherited. `CA-12`'s eight and the constant's nine are both right about something else and stand. **No requirement changes** |
 | 2026-12-24 | **`epic: 116`**, and six stories cut | `workflow.md` steps 4 and 5, on the owner's instruction and hours after step 3. The epic is [#116](https://github.com/Alimander73/NeuroProfile/issues/116) and the stories are #117 to #122, cut in dependency order and each named by what becomes possible: the spectrum and its parameters; rejection and the count per band; band power per channel and per region; the attenuation measured and carried; the footing operator; provenance, refusals and the caveats. **Every one of the eighteen requirements is cited exactly once**, and every criterion but `CA-9` and `CA-10`, which are the owner's. #117 and #118 depend on nothing and can run in parallel; #122 depends on all. No code yet: a story is an issue until a branch and a pull request answer it |
 | 2026-12-24 | **`status: ready`** | `workflow.md` step 3, the owner's alone, taken the same day the four questions of §8 were answered and hours after `Q-017` closed against this document's own reading. No blocking question remains: of the five still open — `Q-004`, `Q-005`, `Q-006`, `Q-008` and `Q-016` — none governs what this layer does, and §3's first exclusion is where that bound is written. Nothing else changed: no requirement, no criterion and no figure, `epic` is still `null` and no story is cut |

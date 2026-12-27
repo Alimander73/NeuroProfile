@@ -190,6 +190,14 @@ it; today it covers epochs only, because **nothing yet applies this**.
 > `CA-9`: the 13 of 1,260 has not been reproduced against the real copy by this code, and that
 > reproduction is the owner's.
 
+> ***Reproduced 2026-12-27, and `CA-9` is ticked.*** The last sentence above is no longer what is
+> missing. The owner ran the layer against the real copy and read the **13 of 1,260** with its
+> spread **3, 2, 2, 2, 2, 2, 0** across six participants; an agent's run from a different checkout
+> hours earlier read the same figures, so the reproduction exists **twice and by two hands**. The
+> reporting rule this section states did not change, and nothing here is a new measurement: the
+> command is quoted whole in
+> `docs/logbook/2026-12/2026-12-27T1728-the-ca-9-walk-and-what-it-found.md`.
+
 ## What a band-power figure obliges
 
 **Added 2026-12-22, on the owner's decision closing `Q-014`.** The filter is `Q-013`'s, 2-40 Hz
