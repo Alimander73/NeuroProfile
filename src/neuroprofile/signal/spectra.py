@@ -56,6 +56,7 @@ from numpy.typing import NDArray
 # types, so nothing untyped travels.
 from scipy.signal import welch  # type: ignore[import-untyped]
 
+from neuroprofile.signal.filters import FilterParameters
 from neuroprofile.signal.normalisation import Footing
 from neuroprofile.signal.windows import Epoch, Reference
 
@@ -207,6 +208,13 @@ class Spectrum:
     `density` is `(channels, bins)` in `channel_names`' order, in V²/Hz where the samples were in
     V - which is what `scaling="density"` means, and is why the scaling is one of the nine values
     rather than a default. `frequencies_hz` is the grid both sides of a later ratio have to share.
+
+    `filter_parameters` was added 2026-12-27 by story `#120` for `RF-5`: the attenuation a
+    band-power figure carries is the measured response of **the filter that produced its samples**,
+    so that filter has to reach the layer that builds the figure without any caller passing it. It
+    is read off `segment.provenance` here and nowhere else. `None` means **unfiltered** and not
+    unknown, as it does in `windows.Provenance`; this module draws no consequence from either,
+    because a spectrum is not a feature.
     """
 
     frequencies_hz: NDArray[np.float64]
@@ -219,6 +227,7 @@ class Spectrum:
     nfft: int
     n_segments: int
     parameters: WelchParameters
+    filter_parameters: FilterParameters | None
     source: str
 
     @property
@@ -249,6 +258,9 @@ class Spectrum:
                 "resolution_hz": f"{self.resolution_hz:g}",
                 "bins": str(self.n_bins),
                 "sampling_frequency_hz": f"{self.sampling_frequency_hz:g}",
+                "filter": (
+                    "unfiltered" if self.filter_parameters is None else str(self.filter_parameters)
+                ),
                 "unit": "V**2/Hz",
                 "source": self.source,
             }
@@ -306,6 +318,11 @@ def estimate_spectrum(segment: Epoch | Reference | Footing) -> Spectrum:
         nfft=nfft,
         n_segments=WELCH.segments_in(n_samples, nperseg),
         parameters=WELCH,
+        # RF-5, added 2026-12-27 by story #120: the filter the samples already carry, read off the
+        # provenance and not from an argument. `None` means unfiltered and not unknown, which is
+        # windows.Provenance's own distinction; what a figure without a filter costs is decided one
+        # layer up, where the attenuation is carried.
+        filter_parameters=segment.provenance.filter_parameters,
         source=source,
     )
 

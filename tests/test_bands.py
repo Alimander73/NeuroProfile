@@ -22,10 +22,17 @@ entry and in `RF-15`; the 19-of-19 coverage is the command in
 `2026-12-24T2030-prd-003-question-b-answered.md`; and `DS-003`'s channel names are its own dataset
 card, line 64. **Nothing here recomputes them.**
 
-**What is deliberately not tested, because the module deliberately does not do it**: an attenuation
-(`RF-3`, story `#120`), a footing or any normalisation (`RF-17`, story `#121`), a provenance list or
-a caveat table (`RF-11`, story `#122`), and a rejection threshold - `REJECTION` is story `#118`'s
-and this module neither reads one nor writes one.
+*Amended 2026-12-27 by story `#120`.* **Every figure now carries its band's measured attenuation
+at both edges** (`RF-3`, `CA-1`), and the tests for that are below: the caveat is asserted on the
+figure and not on a document. The figures themselves are asserted in `tests/test_attenuation.py`,
+where the table is written out independently; what is asserted here is that a figure cannot exist
+without them. The fixtures therefore **declare `RF-7`'s filter**, and the one that goes through
+`PRD-002`'s own path really filters.
+
+**What is still deliberately not tested, because the module still does not do it**: a footing or any
+normalisation (`RF-17`, story `#121`), a provenance list or a caveat table (`RF-11` and `RF-13`,
+story `#122`), and a rejection threshold - `REJECTION` is story `#118`'s and this module neither
+reads one nor writes one.
 """
 
 from __future__ import annotations
@@ -33,6 +40,7 @@ from __future__ import annotations
 import ast
 import inspect
 from collections.abc import Sequence
+from dataclasses import MISSING, replace
 from pathlib import Path
 
 import numpy as np
@@ -41,16 +49,21 @@ from numpy.typing import NDArray
 
 from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow, Dropouts
+from neuroprofile.data.recordings import Channel
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
+from neuroprofile.signal.attenuation import AttenuationError, BandAttenuation
 from neuroprofile.signal.bands import (
     BANDS,
     REGIONS,
     BandError,
+    BandPower,
     BandPowers,
     MontageError,
     Scope,
     band_powers,
 )
+from neuroprofile.signal.filtering import filter_samples
+from neuroprofile.signal.filters import DS003_FILTER, FilterParameters, Phase
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, footing_of
 from neuroprofile.signal.spectra import WELCH, Spectrum, estimate_spectrum
 from neuroprofile.signal.windows import (
@@ -69,9 +82,39 @@ EPOCH_SAMPLES = 1_500
 EVENTS = "sub-001_task-arithmetic_events.tsv"
 RECORDING = "sub-001_task-arithmetic_eeg.vhdr"
 
-# DS-003's 19 EEG channel names, in the order its own dataset card gives them (line 64). Four of
-# them are the legacy names the referent's alias table renames.
+# DS-003's 19 EEG channel names, **as its own channels.tsv spells and orders them** - not as its
+# dataset card lists them. Corrected 2026-12-27 after the CA-9 walk, and the correction is the whole
+# point of the fixture: the card says `Fp1, Fp2`, the data says `FP1, FP2`, and a fixture built from
+# the card cannot witness what the code does to the data. Read from the real copy with
+#
+#   cut -f1 data/raw/DS-003/sub-001/eeg/sub-001_task-arithmetic_channels.tsv
+#
+# which gives 24 rows - these 19 typed EEG plus D1 (ECG) and D2-D5 (MISC) - identical in all 18
+# participants. Four of these are the legacy names the referent's alias table renames.
 DS003_CHANNELS = (
+    "Pz",
+    "Fz",
+    "Cz",
+    "T6",
+    "T5",
+    "T4",
+    "T3",
+    "F8",
+    "F7",
+    "O2",
+    "O1",
+    "P4",
+    "P3",
+    "C4",
+    "C3",
+    "F4",
+    "F3",
+    "FP2",
+    "FP1",
+)
+# What the dataset card lists at its line 64, kept so that the discrepancy is asserted rather than
+# remembered: same 19 electrodes, different order, and two spelled with a lower-case `p`.
+DS003_CHANNELS_AS_THE_CARD_LISTS_THEM = (
     "Fp1",
     "Fp2",
     "F7",
@@ -135,7 +178,19 @@ def tones(
     return np.asarray(np.vstack(rows), dtype=np.float64)
 
 
-def provenance(names: tuple[str, ...] = DS003_CHANNELS) -> Provenance:
+def provenance(
+    names: tuple[str, ...] = DS003_CHANNELS,
+    filter_parameters: FilterParameters | None = DS003_FILTER,
+) -> Provenance:
+    """Declares `RF-7`'s filter, because since `#120` a figure without one cannot be built.
+
+    **The tones below are not actually filtered**, and that is deliberate: what is under test in
+    this file is the band integral, so the signal is left exact and a band's figure stays assertable
+    against `a**2 / 2`. The filter's own effect on these frequencies is measured in
+    `tests/test_filtering.py`, where it is the thing under test - 10 Hz comes through at 1.0000 -
+    and the attenuation a figure carries is read from that measurement rather than from the signal.
+    `filter_parameters=None` is the unfiltered case, which `RF-5` refuses and a test below asserts.
+    """
     return Provenance(
         participant="sub-001",
         recording=RECORDING,
@@ -145,10 +200,15 @@ def provenance(names: tuple[str, ...] = DS003_CHANNELS) -> Provenance:
         sampling_frequency_hz=RATE_HZ,
         channel_names=names,
         channel_units=tuple("V" for _ in names),
+        filter_parameters=filter_parameters,
     )
 
 
-def epoch_of(data: NDArray[np.float64], names: tuple[str, ...] = DS003_CHANNELS) -> Epoch:
+def epoch_of(
+    data: NDArray[np.float64],
+    names: tuple[str, ...] = DS003_CHANNELS,
+    filter_parameters: FilterParameters | None = DS003_FILTER,
+) -> Epoch:
     """An `Epoch` built directly, so that a test chooses its channels and its samples exactly."""
     n_samples = int(data.shape[1])
     return Epoch(
@@ -164,7 +224,7 @@ def epoch_of(data: NDArray[np.float64], names: tuple[str, ...] = DS003_CHANNELS)
             requested_end_s=n_samples / RATE_HZ,
         ),
         data=data,
-        provenance=provenance(names),
+        provenance=provenance(names, filter_parameters),
         dropped=DroppedSamples(
             samples=0, annotations=0, straddling=0, lines=(), window_samples=n_samples
         ),
@@ -177,6 +237,7 @@ def montage(
     amplitudes: tuple[float, ...] | None = None,
     phases: tuple[float, ...] | None = None,
     names: tuple[str, ...] = DS003_CHANNELS,
+    filter_parameters: FilterParameters | None = DS003_FILTER,
 ) -> BandPowers:
     """The 19-channel montage under one tone, with an amplitude and a phase per channel."""
     chosen = amplitudes or tuple(1.0 + index for index in range(len(names)))
@@ -184,11 +245,22 @@ def montage(
     data = tones(
         tuple(zip((frequency_hz,) * len(names), chosen, turned, strict=True)),
     )
-    return band_powers(estimate_spectrum(epoch_of(data, names)))
+    return band_powers(estimate_spectrum(epoch_of(data, names, filter_parameters)))
+
+
+def eeg_channels() -> tuple[Channel, ...]:
+    """`DS-003`'s 19 EEG rows, for the one fixture that runs the real filter over them."""
+    return tuple(Channel(name=name, type="EEG", units="µV", extra={}) for name in DS003_CHANNELS)
 
 
 def cut_recording(total_samples: int = 50_000) -> Epochs:
-    """`PRD-002`'s own path with all 19 channels, so `RF-1` holds over what it really emits."""
+    """`PRD-002`'s own path with all 19 channels, so `RF-1` holds over what it really emits.
+
+    **MNE really filters here**, unlike the hand-built epochs above: `epoch_recording` reads the
+    parameters off the `FilteredSamples` it is handed, so this is the path on which *declared equals
+    applied* is a property of the code and not of a fixture. The tone is at 10 Hz, which
+    `MEASURED_RESPONSE` records as `1.0000` through the filter, so the figures stay comparable.
+    """
     data = tones(
         tuple((TONE_HZ, 1.0 + index, 0.0) for index in range(len(DS003_CHANNELS))),
         total_samples,
@@ -215,7 +287,7 @@ def cut_recording(total_samples: int = 50_000) -> Epochs:
         sampling_frequency_hz=RATE_HZ,
     )
     return epoch_recording(
-        samples,
+        filter_samples(samples, eeg_channels()),
         TrialTable(source=EVENTS, trials=(trial,), tutorial=TutorialItems.INCLUDED, blocks=()),
         BaselineWindow(start_s=10.0, end_s=70.0, marker=ADMISSIBLE_MARKER, source=EVENTS),
         participant="sub-001",
@@ -239,6 +311,7 @@ def spectrum_on(frequencies_hz: Sequence[float], density: Sequence[Sequence[floa
         nfft=500,
         n_segments=5,
         parameters=WELCH,
+        filter_parameters=DS003_FILTER,
         source="a grid built by a test",
     )
 
@@ -509,6 +582,50 @@ def test_ds003_is_covered_nineteen_of_nineteen() -> None:
     assert str(coverage) == "19 of 19 assigned, none left over and none missing"
 
 
+def test_the_map_reaches_the_names_the_dataset_actually_records() -> None:
+    """The defect the `CA-9` walk found on 2026-12-27, as the test that would have caught it.
+
+    `RF-16` reads the map through the referent's own `_normalize_ch_name`, which the first-hand
+    reading records as the four legacy renames **plus case fixes**. Story `#119` implemented the
+    renames alone, and its fixture took the channel names from `DS-003`'s **card** - which spells
+    them `Fp1` and `Fp2` - so nothing could see the gap. The dataset's `channels.tsv` spells them
+    **`FP1` and `FP2`**, so on the real copy two channels reached no region and `band_powers`
+    refused **all 1,260 epochs**.
+
+    Both spellings are asserted here, and so is the card's own order, because the two lists differ
+    in more than case and a reader meeting one of them should not have to wonder about the other.
+    """
+    assert REGIONS.normalised("FP1") == "Fp1"
+    assert REGIONS.normalised("FP2") == "Fp2"
+    assert REGIONS.region_of("FP1") == "frontal"
+    assert REGIONS.region_of("FP2") == "frontal"
+    assert REGIONS.coverage(DS003_CHANNELS).complete
+
+    assert set(DS003_CHANNELS_AS_THE_CARD_LISTS_THEM) != set(DS003_CHANNELS)
+    assert {name.casefold() for name in DS003_CHANNELS_AS_THE_CARD_LISTS_THEM} == {
+        name.casefold() for name in DS003_CHANNELS
+    }
+    assert REGIONS.coverage(DS003_CHANNELS_AS_THE_CARD_LISTS_THEM).complete
+
+    # The case fix is not a licence to accept anything: a name the map does not hold is still
+    # refused, whatever its case, which is CA-13's second failure and is what keeps this narrow.
+    assert REGIONS.region_of("oz") is None
+    assert REGIONS.normalised("Oz") == "Oz"
+    assert REGIONS.declared()["case"] == (
+        "the referent's own spelling, matched without regard to case"
+    )
+
+
+def test_every_figure_of_the_real_montage_names_the_referents_spelling() -> None:
+    """A `FP1` figure says `Fp1` where the referent would, and keeps `FP1` as what was recorded."""
+    computed = montage()
+    figure = computed.of_channel("FP1", "alpha")
+    assert figure.where == "FP1"
+    assert figure.mapped == "Fp1"
+    assert figure.declared()["channel_as_the_referent_names_it"] == "Fp1"
+    assert "FP1" in computed.of_region("frontal", "alpha").channels
+
+
 def test_a_channel_in_no_region_is_refused_and_oz_is_the_instance() -> None:
     """`CA-13`'s second failure: `Oz` is in the alias table, in no region, and not in `DS-003`."""
     assert REGIONS.region_of("Oz") is None
@@ -620,13 +737,20 @@ def test_the_figures_come_from_what_prd_002_emits() -> None:
 # --- the scope boundary, asserted rather than promised -----------------------------------------
 
 
-def test_this_module_carries_no_attenuation_no_footing_and_no_threshold() -> None:
-    """*This story's figure is absolute, and the three that qualify it are three other stories.*
+def test_this_module_reads_no_response_table_no_footing_and_no_threshold() -> None:
+    """*The figure is carried here and the table is read elsewhere.*
 
-    `RF-3`'s attenuation is `#120`, `RF-17`'s footing is `#121`, `RF-11`'s provenance list is
-    `#122`, and `REJECTION` is `#118`'s - which also means none of the rule's numbers is written a
-    second time here, since the rule is not read here at all. A story that quietly does the next
-    story's work is a scope change made in code, which `CLAUDE.md` reserves to the owner.
+    **Renamed and re-reasoned 2026-12-27 by story `#120`, deliberately and not quietly**, which is
+    what `#117` asked of whoever moved one of these boundaries. Story `#119` wrote this assertion to
+    say *this module carries no attenuation*; `RF-3` is now discharged and every figure carries one,
+    so what the same assertion means has narrowed: `MEASURED_RESPONSE` is read in `attenuation.py`
+    and **nowhere else**, this module calls `attenuations_for` and carries the result, and the
+    dependency runs one way. **Not one name was dropped from the list below.**
+
+    `RF-17`'s footing is still `#121`, `RF-11`'s provenance list is still `#122`, and `REJECTION` is
+    still `#118`'s - which also means none of the rule's numbers is written a second time here,
+    since the rule is not read here at all. A story that quietly does the next story's work is a
+    scope change made in code, which `CLAUDE.md` reserves to the owner.
     """
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     names = {
@@ -660,3 +784,130 @@ def test_this_module_carries_no_attenuation_no_footing_and_no_threshold() -> Non
     }
     assert "scipy" not in imported, "the integral is numpy's; scipy is called from spectra.py alone"
     assert "numpy" in imported
+
+
+# --- RF-3 and CA-1: every figure carries its band's attenuation, at both edges -----------------
+
+
+def test_every_one_of_the_hundred_and_twenty_figures_carries_its_own_bands_attenuation() -> None:
+    """`CA-1`, over the whole output: 95 per-channel figures and 25 per-region ones, no exception.
+
+    The figures are the ones `tests/test_attenuation.py` writes out against the measurement; what
+    is asserted here is that each figure's pair is **its own band's**, at that band's own two
+    edges, and that a clean band is in the set rather than left out of it.
+    """
+    computed = montage()
+    assert len(computed.per_channel) + len(computed.per_region) == 120
+    for figure in (*computed.per_channel, *computed.per_region):
+        pair = figure.attenuation
+        assert pair.band == figure.band.name
+        assert (pair.lower.frequency_hz, pair.upper.frequency_hz) == figure.band.edges_hz
+        assert pair.parameters is DS003_FILTER
+    assert {name: pair.band for name, pair in computed.attenuations.items()} == {
+        name: name for name in EXPECTED_EDGES
+    }
+    assert computed.of_channel("Fz", "alpha").attenuation.is_clean
+    assert not computed.of_channel("Fz", "delta").attenuation.is_clean
+
+
+def test_a_figure_without_its_attenuation_cannot_be_constructed_at_all() -> None:
+    """`CA-1` by construction: the field has no default, so there is nothing to forget.
+
+    `Q-014`'s option D beat option C because the caveat *travels with the feature* instead of
+    depending on somebody writing it down. A field with a default would put that dependence back in
+    one line, so the absence of the default is what this test is about.
+    """
+    field = BandPower.__dataclass_fields__["attenuation"]
+    assert field.default is MISSING
+    assert field.default_factory is MISSING
+
+    figure = montage().of_channel("Fz", "delta")
+    assert isinstance(figure.attenuation, BandAttenuation)
+    with pytest.raises(TypeError, match="attenuation"):
+        BandPower(  # type: ignore[call-arg]
+            band=BANDS.band("delta"),
+            scope=Scope.CHANNEL,
+            where="Fz",
+            mapped="Fz",
+            channels=("Fz",),
+            power_v2=1.0,
+            bins=6,
+            estimator="Welch",
+            source="a test",
+        )
+
+
+def test_the_figure_states_both_edges_and_writes_a_clean_bands_zero_out() -> None:
+    """Both edges in the figure's own words, and `alpha`'s two zeros among them."""
+    computed = montage()
+    delta = computed.of_channel("Fz", "delta").declared()
+    assert delta["attenuation_lower_edge"].startswith("99.98% attenuated at 1 Hz")
+    assert delta["attenuation_upper_edge"].startswith("1.21% attenuated at 4 Hz")
+    assert "zero-phase" in delta["attenuation_measured_under"]
+    assert "Q-014" in delta["attenuation_source"]
+
+    alpha = computed.of_channel("Fz", "alpha").declared()
+    assert alpha["attenuation_lower_edge"].startswith("0.00% attenuated at 8 Hz")
+    assert alpha["attenuation_upper_edge"].startswith("0.00% attenuated at 13 Hz")
+    assert set(alpha) == set(delta)
+
+    spoken = str(computed.of_channel("Fz", "highbeta"))
+    assert "18.28% attenuated at 30 Hz" in spoken
+    assert "75.00% at 40 Hz" in spoken
+
+    assert computed.declared()["attenuation"].startswith(
+        "delta: 99.98% attenuated at 1 Hz and 1.21% at 4 Hz"
+    )
+    assert (
+        "alpha: 0.00% attenuated at 8 Hz and 0.00% at 13 Hz" in computed.declared()["attenuation"]
+    )
+
+
+# --- RF-5: the filter arrives with the samples, and no caller passes one -----------------------
+
+
+def test_the_filter_reaches_the_figure_through_the_samples_and_not_an_argument() -> None:
+    """`RF-5`: `band_powers` takes one argument, and it is a spectrum.
+
+    The parameters come off `Provenance`, which `epoch_recording` fills from the `FilteredSamples`
+    it was handed - so the chain from *what was applied* to *what the figure says* has no step a
+    caller chooses. `cut_recording` is the fixture where MNE really filters, which is why the
+    assertion is made over its output and not only over a hand-built epoch.
+    """
+    assert tuple(inspect.signature(band_powers).parameters) == ("spectrum",)
+    cut = cut_recording()
+    spectrum = estimate_spectrum(cut.epochs[0])
+    assert spectrum.filter_parameters == DS003_FILTER
+    assert spectrum.declared()["filter"] == str(DS003_FILTER)
+    assert band_powers(spectrum).of_channel("Fz", "alpha").attenuation.parameters == DS003_FILTER
+
+
+def test_a_spectrum_whose_samples_declare_no_filter_yields_no_figure_at_all() -> None:
+    """The first mutation seen to fail: a figure with no attenuation.
+
+    The refusal is `RF-5`'s own - there is no measured response for an unfiltered signal and
+    inventing one is what `RF-3` prevents - and **not** `RF-12`'s wider refusal list, which is still
+    story `#122`'s. It happens before a single figure exists, so there is no partial output to
+    inspect: 120 figures or none.
+    """
+    with pytest.raises(AttenuationError) as raised:
+        montage(filter_parameters=None)
+    assert "declare no filter" in str(raised.value)
+    assert "unfiltered and not unknown" in str(raised.value)
+
+
+def test_a_figure_from_a_filter_nobody_measured_is_refused() -> None:
+    """A caller cannot reach a flattering number by declaring a filter of its own."""
+    with pytest.raises(AttenuationError) as raised:
+        montage(filter_parameters=replace(DS003_FILTER, low_pass_hz=45.0, source="not measured"))
+    assert "nobody has measured" in str(raised.value)
+
+
+def test_a_single_pass_figure_carries_the_single_pass_column() -> None:
+    """The caveat follows the filter that produced the samples, phase included."""
+    single = replace(DS003_FILTER, phase=Phase.SINGLE_PASS, source="one pass, for the contrast")
+    computed = montage(filter_parameters=single)
+    highbeta = computed.of_channel("Fz", "highbeta").attenuation
+    assert highbeta.upper.power_surviving == 0.50
+    assert highbeta.upper.phase is Phase.SINGLE_PASS
+    assert montage().of_channel("Fz", "highbeta").attenuation.upper.power_surviving == 0.25

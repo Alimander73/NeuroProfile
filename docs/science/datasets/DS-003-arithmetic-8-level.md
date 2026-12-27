@@ -64,6 +64,23 @@ reviewer: agent
 - **EEG: 19 channels, 10-20 montage**, named in full — Fp1, Fp2, F7, F3, Fz, F4, F8, T3, C3, Cz,
   C4, T4, T5, P3, Pz, P4, T6, O1, O2 — Ag/AgCl, **linked-ear reference**, **250 Hz**, with
   impedances checked and gel applied.
+
+  > ***Corrected 2026-12-27 by the `CA-9` walk of `PRD-003`.*** **The line above is the published
+  > documentation's spelling and order, and `channels.tsv` differs in both.** The files give 24 rows
+  > — these 19 typed `EEG` plus `D1` (ECG) and `D2`-`D5` (MISC) — in this order, **identical in all
+  > 18 participants**: `Pz, Fz, Cz, T6, T5, T4, T3, F8, F7, O2, O1, P4, P3, C4, C3, F4, F3, FP2,
+  > FP1`. Two of them are spelled with an **upper-case `P`**, `FP1` and `FP2`, where the line above
+  > says `Fp1` and `Fp2`.
+  >
+  > ```bash
+  > cut -f1 data/raw/DS-003/sub-001/eeg/sub-001_task-arithmetic_channels.tsv
+  > ```
+  >
+  > The line above is **kept as it is**, because it is what the dataset's own documentation says and
+  > this card records that. What is added is what the bytes say, because code meets the bytes. This
+  > cost something real: a test fixture built from this line, and not from the files, let
+  > `signal/bands.py` reach the real copy with a region map that assigned 17 of 19 channels and
+  > refused all 1,260 epochs. It is fixed and the fixture now reads the recorded names.
 - **ECG:** 3-lead on the same amplifier, with the electrode placement documented.
 - **Pupillometry:** Pupil Labs Pupil Core, infrared, relayed over LSL with **asynchronous
   sampling** (a timestamp per sample, not a fixed rate).

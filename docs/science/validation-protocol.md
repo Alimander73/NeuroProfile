@@ -190,6 +190,14 @@ it; today it covers epochs only, because **nothing yet applies this**.
 > `CA-9`: the 13 of 1,260 has not been reproduced against the real copy by this code, and that
 > reproduction is the owner's.
 
+> ***Reproduced 2026-12-27, and `CA-9` is ticked.*** The last sentence above is no longer what is
+> missing. The owner ran the layer against the real copy and read the **13 of 1,260** with its
+> spread **3, 2, 2, 2, 2, 2, 0** across six participants; an agent's run from a different checkout
+> hours earlier read the same figures, so the reproduction exists **twice and by two hands**. The
+> reporting rule this section states did not change, and nothing here is a new measurement: the
+> command is quoted whole in
+> `docs/logbook/2026-12/2026-12-27T1728-the-ca-9-walk-and-what-it-found.md`.
+
 ## What a band-power figure obliges
 
 **Added 2026-12-22, on the owner's decision closing `Q-014`.** The filter is `Q-013`'s, 2-40 Hz
@@ -210,6 +218,32 @@ labelled 1-4 Hz a measurement of 2-4 Hz; **`highbeta` (30-40 Hz) ends on a -6 dB
 **So no result on `delta` or `highbeta` is evidence about the brain on this signal**, and that
 sentence travels with any such figure. Nothing in this repository computes a feature yet, so this is
 a rule waiting for its first number rather than one being kept.
+
+> ***Kept from 2026-12-27 by story [`#120`](https://github.com/Alimander73/NeuroProfile/issues/120)***,
+> and one sentence above needs a correction it cannot make to itself. The rule is now kept by
+> construction: every figure `src/neuroprofile/signal/bands.py` emits carries the measured
+> attenuation of its own band **at both edges**, a figure cannot be built without one, and a clean
+> band carries its zeros written out.
+>
+> **The paragraph above says `theta`, `alpha` and `beta` are clean, and that was measured on seven
+> frequencies of which three band edges were missing.** With 8, 13 and 30 Hz measured on 2026-12-27
+> by story `#61`'s own command, **`alpha` alone is clean at both of its edges**: `theta`'s lower edge
+> is `delta`'s upper, **1.21 %** attenuated at 4 Hz, and **`beta`'s upper edge loses 18.28 % of the
+> power at 30 Hz**, where 81.72 % survives. The sentence is left standing as the dated reading it
+> was, and this is the figure that replaces it.
+>
+> **What a table must therefore say about `beta` was the owner's**, not an agent's: the sentence
+> this protocol requires names `delta` and `highbeta`, `Q-014`'s closure permits no claim about
+> those two and says nothing about a third, and widening it is a decision about what a result may
+> claim. It was put to him on `#120`'s pull request with three options and a recommendation, and
+> **he answered the same day with option A: the sentence above stays as it is, and `beta` is not
+> named in it.** The reasons are with the decision, in `Q-014`.
+>
+> **So the rule this protocol writes is unchanged**, and what changed is only that the figure under
+> it is measured at all ten band edges rather than seven. A `beta` figure carries 18.28 % at 30 Hz
+> whichever way the sentence reads, which is why the sentence did not have to grow: `beta` keeps 17
+> of its 34 bins under 1 % attenuation and loses 16.29 % on its highest, against `delta` losing
+> three of six almost entirely and `highbeta` losing all twenty.
 
 ## The part that makes it real
 

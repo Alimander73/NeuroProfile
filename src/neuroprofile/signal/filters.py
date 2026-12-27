@@ -128,8 +128,11 @@ MEASURED_RESPONSE: Mapping[float, tuple[float, float]] = {
     1.0: (0.0002, 0.0125),
     2.0: (0.2500, 0.5000),
     4.0: (0.9879, 0.9939),
+    8.0: (1.0000, 1.0000),
     10.0: (1.0000, 1.0000),
+    13.0: (1.0000, 1.0000),
     20.0: (0.9933, 0.9967),
+    30.0: (0.8172, 0.9040),
     40.0: (0.2500, 0.5000),
     50.0: (0.0203, 0.1425),
 }
@@ -139,6 +142,25 @@ Measured 2026-12-13 on this filter, not computed from a formula: a 120 s sinusoi
 over the middle 80 s so that no edge is in the window, `mne.filter.filter_data` with
 `iir_params={"order": 3, "ftype": "butter", "output": "sos"}` and `phase` of `"zero"` and
 `"forward"`. The command is quoted in full in the logbook entry for story `#61`.
+
+**Every figure is rounded to four decimal places**, which is the table's own precision and is why
+a `1.0000` means *no loss at four decimal places* rather than *nothing at all*.
+`tests/test_filtering.py` asserts each key against a fresh measurement to `abs=0.002`, so the
+rounding is inside the assertion and not beside it.
+
+*Extended 2026-12-27 by story `#120`, requirement `RF-4`, by measurement and not by interpolation.*
+**8, 13 and 30 Hz** were the three frequencies this table did not hold, and they are six of the ten
+band edges `RF-3` asks about: `theta` needs 8, `alpha` 8 and 13, `beta` 13 and 30, `highbeta` 30.
+They were measured with the method above, through `tests/test_filtering.py`'s own `filtered_at`, and
+the command and its output are in the logbook entry for that story. The ten frequencies now cover
+every edge of `RF-2`'s five bands, so **no figure has to be read off the curve between two measured
+points** - which is the failure `RF-3` exists to prevent.
+
+**One of the three is not what the three clean bands were taken to be.** `theta`'s 8 Hz and
+`alpha`'s 8 and 13 Hz come back at `1.0000`, as expected. **30 Hz does not: 81.72 % survives
+zero-phase**, so `beta`'s upper edge loses 18.28 % of the power and `highbeta`'s lower edge is
+already inside the rolloff. What that obliges a table to say is not decided here - this module
+measures and `attenuation.py` carries the measurement.
 
 **These replace two figures `Q-013` recorded.** `Q-013` said 50 Hz mains survives at 20.8 % and 1 Hz
 at 1.5 % on a single pass, which is the analytic response of a lone third-order stage -

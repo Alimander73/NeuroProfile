@@ -57,12 +57,33 @@ here over `DS-003`'s own channel list. **A montage the map does not cover comple
 (`CA-13`'s second failure): the map was written for this montage, and a dataset it was not written
 for passing through it in silence is the defect that criterion exists to prevent.
 
+## Every figure carries its band's measured attenuation
+
+*Added 2026-12-27 by story `#120`, requirement `RF-3`, which moved a boundary story `#119` drew and
+says so.* A `BandPower` has an `attenuation` field with **no default**, so a figure without its
+band's caveat cannot be constructed at all - `CA-1` by construction rather than by discipline, which
+is the shape `RF-7`'s *declared equals applied* and `#63`'s refusal both took.
+
+**The caveat is not computed here and the table is not read here either.** `attenuation.py` is the
+only module that reads `MEASURED_RESPONSE`, this one calls `attenuations_for` once per spectrum, and
+the dependency runs one way - which is why `tests/test_bands.py`'s scope assertion that
+`MEASURED_RESPONSE` does not appear in this source **still holds and was not deleted**. What that
+assertion now means is narrower than when `#119` wrote it: the attenuation is carried here and read
+elsewhere.
+
+The filter comes from `spectrum.filter_parameters`, which `estimate_spectrum` reads off the samples'
+own provenance (`RF-5`), so **no caller passes an attenuation, a frequency or a filter**. A spectrum
+whose samples declare no filter, or a filter `MEASURED_RESPONSE` was not measured on, is **refused
+with its reason** instead of being given a figure nobody measured. That refusal is `RF-5`'s own and
+not `RF-12`'s wider list, which is still story `#122`'s.
+
 ## Where this stops
 
-**At the absolute figure.** No attenuation is carried here (`RF-3`, story `#120`), no footing is
-applied and nothing is normalised (`RF-17`, story `#121`), no provenance list and no caveat table
-is built (`RF-11`, story `#122`), and no epoch is judged - `REJECTION` is story `#118`'s and this
-module neither reads a threshold nor writes one. The **relative** features and the three ratios the
+**At the absolute figure with its caveat.** No footing is applied and nothing is normalised
+(`RF-17`, story `#121`), no provenance list and no caveat table is built (`RF-11` and `RF-13`,
+story `#122`),
+and no epoch is judged - `REJECTION` is story `#118`'s and this module neither reads a threshold nor
+writes one. The **relative** features and the three ratios the
 referent also emits are out of scope by §2, and the two per-channel features it singles out by name
 - the F4-F3 alpha asymmetry and Fz theta - become derivable from the 95 figures below without a
 special case, which is not the same as being adopted. **Neither is adopted.**
@@ -77,6 +98,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from neuroprofile.signal.attenuation import BandAttenuation, attenuations_for
 from neuroprofile.signal.spectra import Spectrum
 
 __all__ = [
@@ -296,13 +318,39 @@ class RegionMap:
         )
 
     def normalised(self, channel: str) -> str:
-        """The referent's own name for a channel: the alias table, and nothing cleverer.
+        """The referent's own name for a channel: the alias table and its case fixes.
 
         `T3`, `T4`, `T5` and `T6` are `DS-003`'s names for four electrodes the map calls `T7`,
-        `T8`, `P7` and `P8`. A channel the table does not mention is returned unchanged, which is
-        how 15 of `DS-003`'s 19 reach their region.
+        `T8`, `P7` and `P8`. A channel neither the table nor the map mentions is returned
+        unchanged, which is how the rest of `DS-003`'s 19 reach their region and how a channel the
+        map was not written for still reaches `CA-13`'s refusal.
+
+        **The comparison ignores case, which is a defect fixed on 2026-12-27 and not a liberty.**
+        `RF-16` says the map is read through the referent's own `_normalize_ch_name`, and the
+        first-hand reading of that function records it as *the legacy names* **plus case fixes**
+        (`docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md`, lines 262-276 of the
+        referent). Story `#119` implemented the four renames and not the case fixes, and no test
+        could see the gap because the fixture took its channel names from `DS-003`'s **card**,
+        which spells them `Fp1` and `Fp2`. **The dataset's own `channels.tsv` spells them `FP1` and
+        `FP2`**, identically in all 18 participants, so on the real copy `REGIONS` left two
+        channels unassigned and `band_powers` refused **every one of the 1,260 epochs**. That is
+        what `CA-9` exists to catch, and it caught it.
+
+        **What is claimed here, at its own size**: this produces the referent's spelling for every
+        name in its map whatever the case, which is the behaviour the reading records. The
+        referent's **expression** was not re-read — its source is not in this repository — so
+        unlike the four renames, which are quoted, this is the documented effect and not the
+        characters that produce it. A montage differing by more than case is still refused.
         """
-        return self.aliases.get(channel, channel)
+        folded = channel.casefold()
+        for legacy, current in self.aliases.items():
+            if legacy.casefold() == folded:
+                return current
+        for region in self.regions:
+            for name in region.channels:
+                if name.casefold() == folded:
+                    return name
+        return channel
 
     def region_of(self, channel: str) -> str | None:
         """Which region a recorded channel belongs to, or `None` where the map leaves it out.
@@ -337,6 +385,7 @@ class RegionMap:
         """The map as text, for a report that has to say which channels a region averaged."""
         stated = {region.name: ", ".join(region.channels) for region in self.regions}
         stated["aliases"] = ", ".join(f"{old}->{new}" for old, new in self.aliases.items())
+        stated["case"] = "the referent's own spelling, matched without regard to case"
         stated["aggregation"] = "the mean of its channels' band powers, never the power of a mean"
         stated["source"] = self.source
         return stated
@@ -372,13 +421,18 @@ REGIONS = RegionMap(
 
 @dataclass(frozen=True, slots=True)
 class BandPower:
-    """One absolute band power, in V**2, naming what it is of and what integrated it.
+    """One absolute band power, in V**2, naming what it is of, what integrated it, and what it
+    may not claim.
 
     `CA-13`'s fourth failure is a figure without its channel or its region, so neither is optional
-    and neither is reconstructed from a dictionary key: both travel in the figure.
+    and neither is reconstructed from a dictionary key: both travel in the figure. **`attenuation`
+    is the same kind of field and was added for the same kind of reason** (`CA-1`, story `#120`): it
+    has no default, so there is no way to build one of these without the measured attenuation of its
+    own band at **both** edges, and `Q-014`'s option D stops depending on anybody remembering.
     """
 
     band: FrequencyBand
+    attenuation: BandAttenuation
     scope: Scope
     where: str
     mapped: str
@@ -410,6 +464,10 @@ class BandPower:
             "integration": "trapezoidal over the half-open interval, numpy.trapezoid",
             "estimator": self.estimator,
             "source": self.source,
+            # RF-3, both edges and never one figure, and a zero written out rather than omitted:
+            # an absent caveat and a caveat of zero are indistinguishable to a reader. The keys are
+            # BandAttenuation's own, so #122 inherits them instead of inventing a second spelling.
+            **self.attenuation.declared(),
         }
         if self.scope is Scope.CHANNEL:
             stated["channel_as_the_referent_names_it"] = self.mapped
@@ -421,7 +479,10 @@ class BandPower:
     def __str__(self) -> str:
         return (
             f"{self.band.name} of {self.scope} {self.where}: {self.power_v2:.6g} V**2 over "
-            f"{self.bins} bins of [{self.band.low_hz:g}, {self.band.high_hz:g}) Hz"
+            f"{self.bins} bins of [{self.band.low_hz:g}, {self.band.high_hz:g}) Hz, "
+            f"{self.attenuation.lower.power_attenuated:.2%} attenuated at "
+            f"{self.band.low_hz:g} Hz and "
+            f"{self.attenuation.upper.power_attenuated:.2%} at {self.band.high_hz:g} Hz"
         )
 
 
@@ -438,6 +499,16 @@ class BandPowers:
     @property
     def n_figures(self) -> int:
         return len(self.per_channel) + len(self.per_region)
+
+    @property
+    def attenuations(self) -> Mapping[str, BandAttenuation]:
+        """`RF-3`'s five pairs, in `BANDS`' order, read back off the figures that carry them.
+
+        Not a second field holding the same thing: a mapping derived from the figures cannot
+        disagree with them, which is the whole reason `#119` derived a region from the 95 rather
+        than computing it twice.
+        """
+        return {figure.band.name: figure.attenuation for figure in self.per_channel}
 
     def of_channel(self, channel: str, band: str) -> BandPower:
         """One channel's figure in one band. The band is checked first, so `CA-3` holds here too."""
@@ -476,6 +547,7 @@ class BandPowers:
                 "per_region_figures": str(len(self.per_region)),
                 "coverage": str(self.coverage),
                 "unit": "V**2",
+                "attenuation": "; ".join(str(pair) for pair in self.attenuations.values()),
                 "source": self.source,
             }
         )
@@ -489,15 +561,23 @@ class BandPowers:
 
 
 def band_powers(spectrum: Spectrum) -> BandPowers:
-    """`RF-16`'s two objects from one `Spectrum`: 95 figures per channel and 25 derived by a mean.
+    """`RF-16`'s two objects from one `Spectrum`: 95 figures per channel and 25 derived by a mean,
+    each carrying the measured attenuation of its own band.
 
-    The named path, and the only one: a caller passes no band, no edge, no region and no
-    aggregation. What it passes is a spectrum estimated under `WELCH`, which is why the grid the
-    bin counts are a property of cannot be chosen here either.
+    The named path, and the only one: a caller passes no band, no edge, no region, no aggregation
+    and - since `#120` - **no attenuation and no filter** (`RF-5`). What it passes is a spectrum
+    estimated under `WELCH`, which is why the grid the bin counts are a property of cannot be chosen
+    here either, and which is how the filter that produced the samples arrives without being asked
+    for.
     """
     source = spectrum.source
     coverage = REGIONS.coverage(spectrum.channel_names)
     _covered(coverage, source)
+    # RF-5: the attenuation is derived from the filter the samples already carry, which reached
+    # here through the spectrum's provenance and not through an argument. A spectrum with no filter
+    # or with one MEASURED_RESPONSE was not measured on is refused here, before a single figure
+    # exists - there is no path that emits 95 numbers and then looks for their caveat.
+    attenuations = attenuations_for(BANDS.bands, spectrum.filter_parameters, source)
 
     density = np.asarray(spectrum.density, dtype=np.float64)
     frequencies_hz = np.asarray(spectrum.frequencies_hz, dtype=np.float64)
@@ -512,6 +592,7 @@ def band_powers(spectrum: Spectrum) -> BandPowers:
         per_channel.extend(
             BandPower(
                 band=band,
+                attenuation=attenuations[band.name],
                 scope=Scope.CHANNEL,
                 where=channel,
                 mapped=REGIONS.normalised(channel),
@@ -526,6 +607,7 @@ def band_powers(spectrum: Spectrum) -> BandPowers:
         per_region.extend(
             BandPower(
                 band=band,
+                attenuation=attenuations[band.name],
                 scope=Scope.REGION,
                 where=region,
                 mapped=region,
