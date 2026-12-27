@@ -288,6 +288,15 @@ out loud.
 
 ## What was **not** verified
 
+> ***Corrected 2026-12-27T2209, the same day and on the owner's ask.*** The first and third bullets
+> below **stopped being true within the hour**: he asked for the walk, it was extended to `RF-17` and
+> **run against the real copy** from this worktree, reading the data root as an argument. **1,260 in,
+> 13 rejected, 1,247 out, 149,640 features**, every `CA-9` figure reproducing. The command and its
+> unedited output are in `2026-12-27T2209-the-ca-9-walk-extended-to-features.md`. The bullets are
+> left standing rather than rewritten, because what this entry recorded at the time it was written is
+> itself part of the record; read them with this note. **The second bullet is unchanged**: `CA-9` was
+> not re-walked and is not an agent's to tick.
+
 - **No feature was computed from a recording.** `data/raw/` is absent from this worktree by
   `ADR-0003` and the suite is synthetic by `RNF-5`. Every number above is from a constructed tone.
 - **`CA-9` was not re-walked, and is not this story's to re-walk.** The owner met it on 2026-12-27
@@ -298,7 +307,8 @@ out loud.
   exists is the program quoted whole in `2026-12-27T1728-the-ca-9-walk-and-what-it-found.md`.
   Extending it to features is three lines, and they are written below **unrun**, for the owner or
   for story `#122` to run from the main checkout. **No number is quoted for it, because none was
-  read.**
+  read.** *(Run at 22:09 the same day, on the owner's ask — see the note above and the entry it
+  names.)*
 
 ```python
 # Inside that walk's per-participant loop, after `screened = screen(epochs, footing)`:
