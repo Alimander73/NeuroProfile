@@ -33,6 +33,7 @@ from numpy.typing import NDArray
 from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
+from neuroprofile.signal.filters import DS003_FILTER, FilterParameters
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, footing_of
 from neuroprofile.signal.spectra import (
     WELCH,
@@ -105,7 +106,11 @@ def sinusoids(
     return np.asarray(np.vstack(rows), dtype=np.float64)
 
 
-def provenance(n_channels: int = len(NAMES), rate_hz: float = RATE_HZ) -> Provenance:
+def provenance(
+    n_channels: int = len(NAMES),
+    rate_hz: float = RATE_HZ,
+    filter_parameters: FilterParameters | None = None,
+) -> Provenance:
     return Provenance(
         participant="sub-001",
         recording=RECORDING,
@@ -115,10 +120,16 @@ def provenance(n_channels: int = len(NAMES), rate_hz: float = RATE_HZ) -> Proven
         sampling_frequency_hz=rate_hz,
         channel_names=NAMES[:n_channels],
         channel_units=tuple("V" for _ in NAMES[:n_channels]),
+        filter_parameters=filter_parameters,
     )
 
 
-def epoch_of(data: NDArray[np.float64], *, rate_hz: float = RATE_HZ) -> Epoch:
+def epoch_of(
+    data: NDArray[np.float64],
+    *,
+    rate_hz: float = RATE_HZ,
+    filter_parameters: FilterParameters | None = None,
+) -> Epoch:
     """An `Epoch` built directly, so that a test can choose its samples exactly."""
     n_samples = int(data.shape[1])
     return Epoch(
@@ -135,7 +146,7 @@ def epoch_of(data: NDArray[np.float64], *, rate_hz: float = RATE_HZ) -> Epoch:
             requested_end_s=(n_samples / rate_hz if rate_hz > 0.0 else 0.0),
         ),
         data=data,
-        provenance=provenance(int(data.shape[0]), rate_hz),
+        provenance=provenance(int(data.shape[0]), rate_hz, filter_parameters),
         dropped=DroppedSamples(
             samples=0, annotations=0, straddling=0, lines=(), window_samples=n_samples
         ),
@@ -437,6 +448,31 @@ def test_a_rate_at_or_below_zero_is_refused() -> None:
 
 
 # --- the scope boundary, asserted rather than promised ---------------------------------------
+
+
+def test_the_spectrum_carries_the_filter_its_samples_declared_and_judges_nothing_by_it() -> None:
+    """`RF-5`'s first leg, added 2026-12-27 by story `#120`: the filter comes **with** the samples.
+
+    The attenuation a band-power figure carries is the measured response of the filter that produced
+    it, so that filter has to reach the layer which builds the figure without any caller passing it.
+    It is read off `segment.provenance` and nowhere else - `estimate_spectrum` still takes one
+    argument - and **nothing here draws a consequence from it**: a spectrum is not a feature, so an
+    unfiltered one is estimated and carries `None`, which means unfiltered and not unknown. What
+    that costs is decided one layer up, where `bands.band_powers` refuses it.
+    """
+    assert tuple(inspect.signature(estimate_spectrum).parameters) == ("segment",)
+
+    filtered = estimate_spectrum(
+        epoch_of(sinusoids((10.0,), (1.0,), 1_500)[:1], filter_parameters=DS003_FILTER)
+    )
+    assert filtered.filter_parameters == DS003_FILTER
+    assert filtered.declared()["filter"] == str(DS003_FILTER)
+    assert "zero-phase" in filtered.declared()["filter"]
+
+    unfiltered = estimate_spectrum(epoch_of(sinusoids((10.0,), (1.0,), 1_500)[:1]))
+    assert unfiltered.filter_parameters is None
+    assert unfiltered.declared()["filter"] == "unfiltered"
+    assert unfiltered.density.shape == filtered.density.shape
 
 
 def test_this_module_names_no_frequency_band_and_integrates_no_band_power() -> None:

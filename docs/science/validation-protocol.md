@@ -211,6 +211,24 @@ labelled 1-4 Hz a measurement of 2-4 Hz; **`highbeta` (30-40 Hz) ends on a -6 dB
 sentence travels with any such figure. Nothing in this repository computes a feature yet, so this is
 a rule waiting for its first number rather than one being kept.
 
+> ***Kept from 2026-12-27 by story [`#120`](https://github.com/Alimander73/NeuroProfile/issues/120)***,
+> and one sentence above needs a correction it cannot make to itself. The rule is now kept by
+> construction: every figure `src/neuroprofile/signal/bands.py` emits carries the measured
+> attenuation of its own band **at both edges**, a figure cannot be built without one, and a clean
+> band carries its zeros written out.
+>
+> **The paragraph above says `theta`, `alpha` and `beta` are clean, and that was measured on seven
+> frequencies of which three band edges were missing.** With 8, 13 and 30 Hz measured on 2026-12-27
+> by story `#61`'s own command, **`alpha` alone is clean at both of its edges**: `theta`'s lower edge
+> is `delta`'s upper, **1.21 %** attenuated at 4 Hz, and **`beta`'s upper edge loses 18.28 % of the
+> power at 30 Hz**, where 81.72 % survives. The sentence is left standing as the dated reading it
+> was, and this is the figure that replaces it.
+>
+> **What a table must therefore say about `beta` is the owner's**, not an agent's: the sentence this
+> protocol requires names `delta` and `highbeta`, `Q-014`'s closure permits no claim about those two
+> and says nothing about a third, and widening it is a decision about what a result may claim. The
+> measurement is reported here; the consequence is not drawn.
+
 ## The part that makes it real
 
 `../../src/neuroprofile/validation.py` executes the rules; `../../tests/test_validation.py` asserts

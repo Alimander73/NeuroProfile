@@ -1349,6 +1349,31 @@ rule `Q-007`'s closure put there the same day.
 > `delta`** — and `#119` makes no claim at all: it computes an absolute number and says what it
 > integrated over.
 
+> ***Carried in full 2026-12-27 by story [`#120`](https://github.com/Alimander73/NeuroProfile/issues/120)***,
+> the fourth story of that epic. **Points 2 and 3 are now discharged too.** Every band-power figure
+> carries the measured attenuation of its own band **at both of its edges**, read from
+> `MEASURED_RESPONSE` and never computed from the nominal parameters; a figure cannot be built
+> without one, because the field has no default; and a clean band carries its two zeros rather than
+> omitting them, since an absent caveat and a caveat of zero are indistinguishable to a reader.
+> `tests/test_attenuation.py` asserts the figures against a table written independently of the
+> module, and asserts over the module's own source that the **derived** response —
+> `FilterParameters.power_at_edge` and `amplitude_at_edge` — is not read there, which is the route
+> the arithmetic took wrong twice.
+>
+> **`RF-4` is discharged by measurement**: 8, 13 and 30 Hz were measured on 2026-12-27 with story
+> `#61`'s own command, so the ten frequencies now cover all ten band edges and no figure is read off
+> the curve. **One of the three is not what this question assumed.** `theta`'s 8 Hz and `alpha`'s 8
+> and 13 Hz come back clean at the table's four decimal places, as expected; **30 Hz does not —
+> 81.72 % of the power survives zero-phase**, so `beta`'s upper edge loses 18.28 % and `highbeta`'s
+> lower edge is already inside the rolloff. The sentence *"the three clean bands are unaffected"* in
+> the evidence section below was written on 2026-12-13 against the seven frequencies measured then
+> and is kept as it was; **measured at all ten edges, `alpha` alone is clean at both of its own**.
+> **Whether what this closure permits should change is not decided by that measurement and is not
+> decided here**: *no claim about `delta` or `highbeta`* is the rule in force, `beta` is not in it,
+> and adding it would be a decision about what a table may claim — the owner's, and a reopening of
+> this question rather than a consequence of it. The measurement is recorded; the reading is not
+> taken.
+
 **What would reopen it:** a change to the filter, which would change every number in the table above;
 a dataset filtered differently; or a decision to compute a band the referent does not define, which
 is a new question rather than this one biting harder.
