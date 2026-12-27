@@ -178,6 +178,18 @@ participant.** The worst footing carries 1.053 % dropped against the 2.3 % limit
 50.57 µV against 100 — both under half. The proportion rule above covers it the day a layer carries
 it; today it covers epochs only, because **nothing yet applies this**.
 
+> ***Applied 2026-12-27 by story [`#118`](https://github.com/Alimander73/NeuroProfile/issues/118).***
+> The sentence above was true for five days and is kept as it was written, because *why* it said so
+> is the useful part: a reporting rule with nothing to report on is a rule nobody can check.
+> `src/neuroprofile/signal/rejection.py` now carries both halves — `REJECTION` holds `Q-007`'s two
+> thresholds and `Q-017`'s translation of them in one constant, and the proportion rejected
+> **travels with the surviving epochs** rather than being computable from them on request, per
+> difficulty band, zero as zero, each criterion counted apart with its provenance, and the trial set
+> named. A failed reference window drops its participant to `Q-012`'s floor, **named**, and excludes
+> nobody. `PRD-002` still rejects nothing, which a test asserts. What is **not** done here is
+> `CA-9`: the 13 of 1,260 has not been reproduced against the real copy by this code, and that
+> reproduction is the owner's.
+
 ## What a band-power figure obliges
 
 **Added 2026-12-22, on the owner's decision closing `Q-014`.** The filter is `Q-013`'s, 2-40 Hz
