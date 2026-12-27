@@ -28,6 +28,18 @@ dependencies = [
     # so the factory's portability was resting on a package nobody had declared, which is the
     # shape ADR-0002 point 6 exists to prevent. Declared by the piece that first needs it.
     "tzdata>=2026.6",
+    # Story #117: src/neuroprofile/signal/spectra.py computes RF-15's Welch PSD with
+    # scipy.signal.welch, which RF-18 chose on 2026-12-24 - the referent computes its spectrum with
+    # scipy and uses MNE once, to read a .fif, so ADR-0006's own argument (match the application,
+    # not only the parameters) points here at scipy and MNE_ALLOWED does not grow a third entry.
+    # It was already installed as MNE's transitive dependency - `uv pip show scipy` reports
+    # `Required-by: mne` - and named in no pyproject.toml, which is the tzdata shape of issue #78
+    # and what ADR-0002 point 6 exists to prevent. The floor is 1.18 and not the referent's
+    # unpinned >=1.10 on purpose: RF-15's seven inherited defaults were read against 1.18.1, and a
+    # floor below the version they were read at would be a claim nobody checked. Called from one
+    # module, asserted in tests/test_layer_boundaries.py. BSD-3-Clause, verified against this
+    # repository's Apache-2.0 from the installed LICENSE.txt in this story's pull request.
+    "scipy>=1.18",
     # Story #27: src/neuroprofile/data/manifests.py parses the dataset manifests ADR-0003 puts in
     # Git. It was already a dev dependency, used by tests/test_docs_contract.py to read YAML
     # frontmatter; it becomes a runtime one because runtime code now reads YAML. safe_load only:
