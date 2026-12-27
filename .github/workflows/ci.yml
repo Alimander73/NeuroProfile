@@ -44,7 +44,9 @@ jobs:
   # covers every platform the product claims to support; macOS joined it when the repository went
   # public and its runners stopped being metered. The third amendment is this conditional:
   # **macOS runs on the weekly schedule and on workflow_dispatch only — not on pull requests and
-  # not on pushes to main.**
+  # not on pushes to main.** — *superseded on 2026-12-13; read the "Overtaken" note at the end of
+  # this block before acting on this paragraph, and the 2026-12-27 note after it. This block is
+  # kept in the order the decisions were taken, so its first paragraphs are history.*
   #
   # Why, measured twice. First: a macOS job sat 15m02s without ever being assigned a runner and
   # was cancelled with zero steps, while ubuntu finished in 8s and windows in 20s. Under ADR-0001
@@ -90,11 +92,29 @@ jobs:
   # the same three platforms on every event. What the conditional was protecting against is
   # unchanged and is now carried by ADR-0001 instead: macOS is **not** a required check and must
   # not become one, so a queued or cancelled macOS job cannot block a merge.
+  #
+  # **Amended 2026-12-27, and only for `push`.** The trigger has fired twice over - mne and numpy on
+  # 2026-12-13, scipy on 2026-12-27 in story #117 - so macOS stays on `pull_request`, where the
+  # three-platform matrix is the decision in force and a cancelled job costs nothing because the
+  # check is not required. It leaves `push` to `main`, which no decision ever asked for: the
+  # conditional's removal brought it back there as a side effect, and the third amendment's own
+  # reason returned with it. Measured over the last 14 runs of this workflow, the macOS job was
+  # assigned a runner in 7 and cancelled unassigned in 7; 9ae8ae8 on `main` is red today with
+  # `checks`, ubuntu and windows all green and macOS cancelled. A red `main` that says nothing about
+  # `main` is the thing ADR-0002's third amendment moved the job off `main` to avoid, and the two
+  # scheduled runs of 2026-12-14 and 2026-12-21 both succeeded, so the weekly coverage is real.
+  # Whether macOS becomes a **required** check is the owner's and nobody else's: this file and
+  # ADR-0001 both say it must not, and 7 cancellations in 14 runs is what that would cost.
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
+        # Three platforms on every event but `push`, where macOS is left out so that an unassigned
+        # runner cannot redden main's own signal. See the 2026-12-27 note above.
+        os: >-
+          ${{ fromJSON(github.event_name == 'push'
+          && '["ubuntu-latest", "windows-latest"]'
+          || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

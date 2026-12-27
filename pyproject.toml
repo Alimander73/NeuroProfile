@@ -70,6 +70,18 @@ packages = ["src/neuroprofile"]
 line-length = 100
 src = ["src", "tests"]
 
+[tool.ruff.format]
+# The formatter rewrites Python fenced blocks inside Markdown, and `src` does not spare `docs/`:
+# all 132 files there are Markdown and none is Python. On 2026-12-24 that rewrote a block in a
+# logbook entry quoting somebody else's source, and the complaint about one invented space is what
+# exposed a quotation that was a condensation rather than a quotation. A citation must not be
+# editable by a style tool. Nothing is lost by excluding them: `ruff check` does not look at
+# Markdown at all - over a .md file it reports "No Python files found" - so these blocks were never
+# linted, only reformatted. Our own examples therefore stop being formatted for us, which is the
+# whole of the cost. A quotation of external code still belongs in a ```text fence, which the
+# formatter leaves alone whatever this setting says.
+exclude = ["docs/**/*.md"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "PTH"]
 # PTH is deliberate: no path is built by hand, and pathlib is the rule on both platforms
