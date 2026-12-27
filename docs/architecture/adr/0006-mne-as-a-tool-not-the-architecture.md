@@ -86,6 +86,18 @@ that nobody re-reads.
    one by one as the trigger, because platform-specific wheels, BLAS backends and numerical
    differences are what a single-platform run cannot see. Today the pull-request matrix is Ubuntu and
    Windows only.
+
+   > ***Noted 2026-12-27: that last sentence is stale, and this point is already satisfied.*** It was
+   > written on 2026-12-13, the same day story `#58` removed the conditional from `ci.yml` because
+   > this very trigger had fired for **`mne` and `numpy`** — so the pull-request matrix has been the
+   > three platforms since then, and **`scipy`'s arrival on 2026-12-27 in story `#117` required no
+   > change**. What `ci.yml` was amended for that day is the opposite end: macOS leaves **`push` to
+   > `main`**, which no decision ever asked for and which the conditional's removal had reinstated as
+   > a side effect. Measured over the last 14 runs, the macOS job got a runner in 7 and was cancelled
+   > unassigned in 7, which is why `main` carried a red run with every other job green. **macOS on
+   > the pull-request matrix is not the same thing as macOS in the gate**: it is not a required
+   > check, `ADR-0001` and `ci.yml` both say it must not become one, and making it one is the
+   > owner's decision and would cost what those 7 cancellations say it would.
 5. **MNE's licence is verified against this repository's Apache-2.0 in `#58`'s pull request**, and
    recorded there. It is not asserted here from memory.
 

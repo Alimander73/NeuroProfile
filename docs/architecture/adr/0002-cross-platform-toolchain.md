@@ -61,6 +61,16 @@
   `macos-latest` leaves pushes to `main` as well, and runs on a **weekly schedule** (Mondays 06:00
   UTC) plus **`workflow_dispatch`**. It is now on no event that gates or reports on a change.
 
+  > ***Noted 2026-12-27: half of this amendment came back on 2026-12-13, and the other half is
+  > restored today.*** Story `#58` removed `ci.yml`'s conditional when `ADR-0006` brought `mne` and
+  > `numpy` in, because the second amendment names them as the trigger — so macOS returned to **both**
+  > `pull_request` and `push`. Only the first of those was asked for. The reason this amendment gave
+  > for leaving `main` held good and was measured again over the last 14 runs: a runner in **7**,
+  > cancelled unassigned in **7**, and `main` red at `9ae8ae8` with `checks`, ubuntu and windows all
+  > green. So macOS leaves `push` to `main` again and stays on `pull_request`, where it reports and
+  > cannot block, since it is not a required check. The counter-trigger below still stands, and the
+  > two scheduled runs of 2026-12-14 and 2026-12-21 both succeeded.
+
   *The amendment above was right about the gate and wrong about the destination.* It moved the job
   to pushes on `main`, and recorded as the decision's own weak point that *"a reporting check
   nobody reads is a decoration"* and that nothing in the repository forces anyone to look. What it
