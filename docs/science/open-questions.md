@@ -1368,11 +1368,36 @@ rule `Q-007`'s closure put there the same day.
 > lower edge is already inside the rolloff. The sentence *"the three clean bands are unaffected"* in
 > the evidence section below was written on 2026-12-13 against the seven frequencies measured then
 > and is kept as it was; **measured at all ten edges, `alpha` alone is clean at both of its own**.
-> **Whether what this closure permits should change is not decided by that measurement and is not
-> decided here**: *no claim about `delta` or `highbeta`* is the rule in force, `beta` is not in it,
-> and adding it would be a decision about what a table may claim — the owner's, and a reopening of
-> this question rather than a consequence of it. The measurement is recorded; the reading is not
-> taken.
+> **Whether what this closure permits should change was put to the owner and not decided by the
+> measurement**: *no claim about `delta` or `highbeta`* is the rule in force and `beta` is not in it,
+> so adding it is a decision about what a table may claim and a reopening of this question rather
+> than a consequence of it. It was asked on `#120`'s pull request with three labelled options and a
+> recommendation, and **the owner answered the same day with option A: `RF-13`'s sentence stays as
+> it is and `beta` is not named in it.**
+>
+> ***Answered 2026-12-27, option A.*** Three reasons, and the first is why the question could be
+> closed rather than held: **the figures already carry it**, so a `beta` figure states 18.28 % at
+> 30 Hz whatever the sentence says, and an omitted caveat is still detectable — which is the whole
+> of option D. Second, **`beta` is different in kind from the two named bands and not merely
+> smaller**. Counted in bins on the 0.5 Hz grid: `delta` loses three of six almost entirely,
+> `highbeta` loses all twenty between 18.28 % and about 73 %, and `beta` keeps **17 of its 34 under
+> 1 %** — below 1 % to about 21 Hz, past 6 % from 26 Hz, **16.29 % on its highest bin, 29.5 Hz**,
+> measured for that question and deliberately **not** added to `MEASURED_RESPONSE`, since 29.5 Hz is
+> not a band edge and `RF-4` adds a frequency in the change that needs it. Note that `RF-2`'s
+> interval is half open, so **`beta` does not integrate the 30 Hz bin at all**; it is `highbeta`'s
+> first bin, and `RF-3` states every band's caveat at its **nominal** edges, as this closure does
+> for `delta` at 4 Hz. Third, the published 0.269 was obtained over this same band under this same
+> filter, so a sentence equating `beta` with `delta` would cost comparability **in the reading**
+> what it does not cost in the numbers.
+>
+> **Option B** — name `beta` with its own wording — and **option C** — reopen this question and
+> decide the whole caveat list at once — were both live and are both discarded, B for over-stating
+> the defect in the one direction this project cannot afford, since `beta` is where a workload
+> effect is most often looked for, and C for costing a question where the figures already answer it.
+> **What would reopen it is named**: if `beta`'s top bins turn out to carry whatever effect `Q-005`
+> ends up measuring, the 16.29 % stops being a footnote. Nothing has measured that, and `#120`
+> measures nothing about where an effect is. Until then it is a **sensitivity experiment reported
+> beside a result**, which is where this question's own option B and `Q-013`'s both went.
 
 **What would reopen it:** a change to the filter, which would change every number in the table above;
 a dataset filtered differently; or a decision to compute a band the referent does not define, which

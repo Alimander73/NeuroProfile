@@ -224,10 +224,18 @@ a rule waiting for its first number rather than one being kept.
 > power at 30 Hz**, where 81.72 % survives. The sentence is left standing as the dated reading it
 > was, and this is the figure that replaces it.
 >
-> **What a table must therefore say about `beta` is the owner's**, not an agent's: the sentence this
-> protocol requires names `delta` and `highbeta`, `Q-014`'s closure permits no claim about those two
-> and says nothing about a third, and widening it is a decision about what a result may claim. The
-> measurement is reported here; the consequence is not drawn.
+> **What a table must therefore say about `beta` was the owner's**, not an agent's: the sentence
+> this protocol requires names `delta` and `highbeta`, `Q-014`'s closure permits no claim about
+> those two and says nothing about a third, and widening it is a decision about what a result may
+> claim. It was put to him on `#120`'s pull request with three options and a recommendation, and
+> **he answered the same day with option A: the sentence above stays as it is, and `beta` is not
+> named in it.** The reasons are with the decision, in `Q-014`.
+>
+> **So the rule this protocol writes is unchanged**, and what changed is only that the figure under
+> it is measured at all ten band edges rather than seven. A `beta` figure carries 18.28 % at 30 Hz
+> whichever way the sentence reads, which is why the sentence did not have to grow: `beta` keeps 17
+> of its 34 bins under 1 % attenuation and loses 16.29 % on its highest, against `delta` losing
+> three of six almost entirely and `highbeta` losing all twenty.
 
 ## The part that makes it real
 
