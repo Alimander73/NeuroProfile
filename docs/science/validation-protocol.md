@@ -256,6 +256,23 @@ a rule waiting for its first number rather than one being kept.
 > of its 34 bins under 1 % attenuation and loses 16.29 % on its highest, against `delta` losing
 > three of six almost entirely and `highbeta` losing all twenty.
 
+> ***Carried by a table from 2026-12-27, story [`#122`](https://github.com/Alimander73/NeuroProfile/issues/122).***
+> The rule above says the sentence *travels with any such figure*, and until today it travelled on a
+> **figure** — `bands.py`'s attenuation pair — while this file's own sentence about `delta` and
+> `highbeta` travelled only here.
+> [`src/neuroprofile/signal/provenance.py`](../../src/neuroprofile/signal/provenance.py) is where it
+> stops being this file's: the sentence is a `Caveat` carried on **every reported row**, with each
+> named band's measured pair read off that row's own figures, and a table that cannot state it is
+> **refused** rather than published. What the two named bands are has not changed and was not an
+> agent's to change — the list is a constant with option A's date on it and is deliberately not
+> derived from the figures, which would have named `beta` and `theta`.
+>
+> **And the rejection half of this file now travels the same way.** *What a rejection obliges* above
+> asks that a metric computed on a set anything was rejected from carry the proportion **per
+> condition**; that proportion is now a caveat on every row too, per difficulty band, zero as zero,
+> each criterion counted apart with its provenance and the trial set named — inherited from
+> `RejectionReport` rather than restated, so the words a reader meets are the ones `#118` wrote.
+
 ## The part that makes it real
 
 `../../src/neuroprofile/validation.py` executes the rules; `../../tests/test_validation.py` asserts

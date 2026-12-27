@@ -1409,6 +1409,24 @@ rule `Q-007`'s closure put there the same day.
 > measures nothing about where an effect is. Until then it is a **sensitivity experiment reported
 > beside a result**, which is where this question's own option B and `Q-013`'s both went.
 
+> ***The reporting half has code — 2026-12-27, story `#122`.*** Points 1 and 2 of the obligation
+> above were discharged by `#119` and `#120`; what was left was that a *table* say what it may not
+> claim, which is `RF-13`. It is now
+> [`src/neuroprofile/signal/provenance.py`](../../src/neuroprofile/signal/provenance.py): the
+> sentences are an **object carried on every row**, and a table that cannot state one of them is
+> **refused before a reader sees a figure** rather than published with a caveat somebody forgot.
+> The band sentence states each named band's measured pair — on `DS-003`, `delta` 99.98 % at 1 Hz
+> and 1.21 % at 4 Hz, `highbeta` 18.28 % at 30 Hz and 75.00 % at 40 Hz — **derived from the figures
+> and not typed into the module**, which a test asserts by refusing any segment count or window
+> length as a literal there.
+>
+> **The list of two is this closure's and not a reading of the measurement, and the code says so.**
+> `NOT_EVIDENCE_ABOUT_THE_BRAIN` is a constant naming `delta` and `highbeta` with option A's date on
+> it, deliberately **not** derived from `is_clean`: derived, it would name `beta` (18.28 % at 30 Hz)
+> and `theta` (1.21 % at 4 Hz), which is this question's option C and the owner's to take. What the
+> caveat adds, so that the omission is not read as an absence, is that **every other band carries
+> its own measured pair on every figure under `RF-3`** — an unnamed band is not an uncaveated one.
+
 **What would reopen it:** a change to the filter, which would change every number in the table above;
 a dataset filtered differently; or a decision to compute a band the referent does not define, which
 is a new question rather than this one biting harder.

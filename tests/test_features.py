@@ -986,14 +986,50 @@ def test_this_module_reaches_into_no_other_storys_work() -> None:
     assert "mne" not in imported
 
 
-def test_the_operator_is_applied_in_exactly_one_module_of_the_package() -> None:
+MAY_CALL_THE_OPERATOR: frozenset[str] = frozenset({"provenance.py"})
+"""Which other module of the package may **call** the operator's functions. Amended 2026-12-27.
+
+This assertion was written by story `#121` as *no other module names `OPERATOR`, `features_of` or
+`footing_powers_of` at all*, and story `#122` amended it **deliberately** rather than deleting it,
+which is what that story's own hand-over note asked of whoever needed one of those names.
+
+What was worth keeping is that the operator is **computed** in one place, so that there is one place
+to read to know what a feature is. What was not worth keeping is that the function is never called:
+`provenance.py` is `RF-11`'s and `RF-13`'s module and a reportable figure is a feature with its
+provenance, so it has to build one. The two halves are now asserted apart - the construction and the
+application below, which stay in `features.py` alone, and the call, which is allowed here by name
+and nowhere else.
+"""
+
+
+def test_the_operator_is_computed_in_exactly_one_module_of_the_package() -> None:
     """One place computes a feature, so there is one place to read to know what one is.
 
     `attenuation.py` also calls `math.log10` - for the decibels of a measured edge - so the thing
-    asserted is not the absence of a logarithm elsewhere but that `OPERATOR` and the two functions
-    that reach it are named in this module alone.
+    asserted is not the absence of a logarithm elsewhere but that the operator is **constructed and
+    applied** in this module alone: no other builds a `LogRatioOperator` and no other calls
+    `applied_to`, which is the one line where `log10(power / footing)` happens.
     """
     elsewhere = sorted(
+        path.name
+        for path in SIGNAL.glob("*.py")
+        if path != SOURCE
+        and any(
+            token in path.read_text(encoding="utf-8")
+            for token in ("LogRatioOperator(", ".applied_to(", "in_decibels(")
+        )
+    )
+    assert elsewhere == [], f"the operator is applied in {elsewhere}"
+
+
+def test_only_the_named_module_calls_the_operators_functions() -> None:
+    """The half of `#121`'s assertion that `#122` amended, kept as an assertion and not a comment.
+
+    A module naming `OPERATOR`, `features_of` or `footing_powers_of` is a module that reaches the
+    feature; the set of them is written out above, so adding one is an edit to a named constant with
+    a reason beside it rather than a line quietly appearing somewhere.
+    """
+    elsewhere = frozenset(
         path.name
         for path in SIGNAL.glob("*.py")
         if path != SOURCE
@@ -1002,7 +1038,10 @@ def test_the_operator_is_applied_in_exactly_one_module_of_the_package() -> None:
             for token in ("OPERATOR", "features_of", "footing_powers_of")
         )
     )
-    assert elsewhere == [], f"the operator is reached from {elsewhere}"
+    assert elsewhere == MAY_CALL_THE_OPERATOR, (
+        f"the operator is reached from {sorted(elsewhere)} and "
+        f"{sorted(MAY_CALL_THE_OPERATOR)} is what is declared"
+    )
 
 
 def test_bands_py_still_forbids_the_operator_it_forbade_before_this_story() -> None:
