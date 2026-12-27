@@ -66,6 +66,15 @@ names, **27 of `tests/test_bands.py`'s 39 tests fail** — `27 failed, 12 passed
 `test_ds003_is_covered_nineteen_of_nineteen` and
 `test_every_figure_of_the_real_montage_names_the_referents_spelling`.
 
+**A `#119` fix rides on `#120`'s pull request, and the owner was asked rather than told.** The two
+could have been split; they were not, because the measurement below cannot be reproduced without
+the fix and the walk that found it exercises `#120`. That is a scope decision and not a tidying, so
+it was put to the owner on
+[pull request `#129`](https://github.com/Alimander73/NeuroProfile/pull/129#issuecomment-8125090398)
+with the offer to split it, and **he decided on 2026-12-27 to keep it there**. A reader of the
+history who finds `bands.py` changed by a branch named for story `#120` should find this sentence
+before they find the drift.
+
 **What this claims, at its own size**: the behaviour the first-hand reading records — the referent's
 spelling for every name in its map, whatever the case. The referent's **expression** was not
 re-read, because its source is not in this repository, so unlike the four renames, which are quoted
