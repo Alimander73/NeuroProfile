@@ -473,6 +473,14 @@ first. The reporting half is in [`validation-protocol.md`](validation-protocol.m
 today, because a rejection proportion that is not published is precisely the asymmetry nobody can
 see.
 
+> ***Carried 2026-12-27 by story [`#118`](https://github.com/Alimander73/NeuroProfile/issues/118)***,
+> the second story of `PRD-003`'s epic. The obligation above is discharged in
+> `src/neuroprofile/signal/rejection.py`: the rule is applied before any number is computed from a
+> sample, and the proportion rejected per difficulty band travels with whatever survived it.
+> **`PRD-002` is unchanged** — `RF-6` and `CA-6` still reject nothing, and a test fails if the
+> criterion migrates back into that layer. The paragraph above is kept as it was written; what is
+> no longer true is only its first sentence, and it is true of the day it was written.
+
 **What would reopen it:** a tightening of either threshold; a dataset whose loss or amplitude profile
 is not `DS-003`'s; or the arrival of any artifact handling, which changes what the amplitude
 criterion is measuring.
@@ -612,6 +620,10 @@ decides nothing: **no threshold is adopted, and nothing is rejected in any layer
 > decision at the top of this question. The second sentence above is still true of every layer that
 > exists: `PRD-002` is `done` and rejects nothing, so until a PRD carries the criterion the threshold
 > is adopted on paper and applied nowhere.
+
+> ***And applied 2026-12-27***, by `PRD-003`'s story `#118`, in `signal/rejection.py`. `PRD-002`
+> still rejects nothing: the layer that computes a number is the one that carries the criterion,
+> which is what this closure named.
 
 ## Q-008 — Is COG-BCI's `RSME` the construct's label, and at what granularity?
 
@@ -1637,6 +1649,16 @@ axes.
   `DS-003`**, and the next dataset decides for itself — the lesson of 2026-12-10, which is why this
   question was not decided before its number existed.
 - It does not reopen `Q-012`, whose floor it uses, or `Q-015`, whose truncation it inherits.
+
+> ***Applied 2026-12-27 by story [`#118`](https://github.com/Alimander73/NeuroProfile/issues/118).***
+> Two of the sentences above have stopped being true and are kept as they were written. `PRD-003`
+> **was** brought into line before it merged, on 2026-12-23, and this criterion is no longer adopted
+> on paper only: `signal/rejection.py` judges the reference window on its own terms — the 100 µV
+> transferred and the 350 rescaled, chosen by *what kind of segment* is being judged and never by the
+> length of the array in hand — and a test reproduces the price of the unit error, **14 of the 18
+> footings against the rule's none**, from the table measured below. A participant whose footing
+> fails lands on `RF-10`'s floor, named, and is not excluded. It still changes **no number that
+> exists today**: on `DS-003` nothing fails, which is a fact about `DS-003`.
 
 **The question, in one sentence.** `Q-007`'s rule is written **per epoch** — above 35 dropped
 samples or 100 µV RMS — and the **reference window is not an epoch**: it carries no condition, no
