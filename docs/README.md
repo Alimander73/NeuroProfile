@@ -66,7 +66,7 @@ owner's to authorise, and it is also the box of
 |---|---|---|---|
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
-| [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | **`ready`** | `DS-003` alone |
+| [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | **done** | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -229,6 +229,26 @@ named per participant, and **is not excluded**. It rejects **no participant** on
 ***Corrected 2026-12-24***: `PRD-003` *was drafted on the superseded option* **A** *and said so, and
 it was brought into line on 2026-12-23, before merging, as* `RF-14` *and* `CA-11`*. That it is
 applied nowhere is still true, and is now a statement about code rather than about that PRD.*
+
+***And `PRD-003` is `done` since 2026-12-28***, the owner's `workflow.md` step 8, with the six
+stories of epic `#116` closed and each pull request carrying his own comment recording its boxes.
+**Both owner-only criteria are met**: `CA-10` on 2026-12-24, and `CA-9` on 2026-12-27 when he ran
+the layer himself from the main checkout — `1260 in`, **13 rejected**, `1247 out`, the spread
+**3, 2, 2, 2, 2, 2, 0** from the easiest difficulty band to the hardest across six participants,
+**18 footings** none failed, **149,640** band-power figures and **five** distinct attenuation rows.
+`CA-9` earned its place on its first run: it refused all 1,260 epochs with
+`MontageError: FP2, FP1 belong to no region of RF-16's map` **against a suite green at 1,029 tests**,
+because the fixture and the module agreed with each other and both disagreed with `channels.tsv`.
+On 2026-12-28 he ran story `#122`'s walk too and read **149,640** reported features, **0** rows
+missing a provenance field, **13 of 13** rejected epochs refused, **0** tables missing a caveat and
+**two** distinct estimator caveats — `sub-003`'s footing averages 58 Welch segments and the rest 59,
+a figure no fixture would have produced. What `PRD-003` does **not** leave behind: **no result** —
+no split, no model, no metric, no interval, and `PRD-003` section 8's bound stands, so the moment
+any of these figures feeds a classifier `Q-005` blocks that work and `Q-004` blocks interpreting it;
+**no consumer and no CLI**, so no table is reported anywhere yet; and **one open point**, `CA-12`'s
+count — the criterion says *eight* values while `#117`'s table has *nine*, the estimator included,
+and the constant carries nine. It is recorded on `#124` as open rather than closed by implication,
+because reading the eight the other way is an amendment to the PRD and the owner's.
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:
