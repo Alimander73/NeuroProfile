@@ -1,6 +1,6 @@
 ---
 id: PRD-003
-status: ready
+status: done
 priority: high
 depends_on: [PRD-001, PRD-002]
 epic: 116

@@ -69,11 +69,15 @@ Bootstrap. The repository holds the contract, the checks that enforce it, and th
 enforcement: the canon, the vision, the process, ADR-0001 to ADR-0006, and the suite that asserts
 all of it.
 
-`src/neuroprofile/data/` and `signal/` exist: the readers of `PRD-001` and the epocher of
-`PRD-002`, **both `done`** — `PRD-002` since 2026-12-13, `CA-8` ticked by the owner — so the real
-copy gives **1,260 epochs of 1,500 samples**. The **acquisition command is the only module that may
-reach the network**. **Rows are not samples**: 9,032 annotations cover 18,543, 8,137 inside the
-windows; nothing is rejected. Still absent: models, web.
+`src/neuroprofile/data/` and `signal/` exist: `PRD-001`'s readers, `PRD-002`'s epocher and
+`PRD-003`'s features, **all three `done`** — `PRD-003` since 2026-12-28, `CA-9` and `CA-10` ticked —
+so the real copy gives **1,260 epochs of 1,500 samples**, **13 rejected** by `Q-007` and **149,640
+features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields and `RF-13`'s 8
+caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
+samples**: 9,032 annotations cover 18,543, 8,137 inside the windows; **the reader and the epocher
+reject nothing** — rejection starts in `signal/rejection.py`. Still absent: **models, web, any CLI**
+— no table is reported anywhere, and **nothing here is a result**: no split, no model, no metric,
+no interval; `Q-004` and `Q-005` open.
 
 `Q-001`-`Q-003` closed on 2026-12-08 and 2026-12-09: the datasets are chosen (`DS-003` first and
 alone; original COG-BCI second, its `DS-004` written; `DS-001` third and conditional), the split
