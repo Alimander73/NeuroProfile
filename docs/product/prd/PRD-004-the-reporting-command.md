@@ -89,13 +89,33 @@ Stated so nobody builds it by inference:
 - **RF-4 — One row per reported feature, with a column for each of `RF-11`'s 13 provenance fields.**
   The row is `ReportedFeature.declared()`, written without reinterpretation: the table's columns are
   that mapping's keys, in its order.
+
+  **Amended 2026-12-28, the owner's, after story `#140` wrote the table and measured it.** A
+  declared key whose value belongs to the **table** rather than to the row is written **once, in the
+  file `RF-6` puts beside it**, and not on every row. Two kinds, each measured and not assumed:
+
+  - the **caveats**, which are one object per epoch and the same on all 120 of its rows;
+  - the keys whose value is **identical on every row** — 24 of the 59 columns on the real copy,
+    2,565 characters repeated 149,640 times, `attenuation_source` at 536 and `filter_source` at 535
+    among them.
+
+  **Nothing is lost by the move**: every declared key is in exactly one of the two files, the 13
+  provenance fields are columns whatever else is true of them, and a key is written once only if
+  **every row states it and states the same value** — the command refuses rather than writing a
+  single value the rows disagree about. The one key that is *dropped* rather than moved is
+  `trials_source`, by the owner's decision of the same day: it spells an absolute path carrying the
+  username of whoever ran the command, none of `RF_11_FIELDS` is lost with it, and rewriting the
+  value would be the reinterpretation this requirement forbids.
 - **RF-5 — A row that cannot declare a provenance field is not written.** The command fails, names
   the row and writes nothing. This is `PRD-003`'s `RF-11` carried to a file: *a row that cannot say
   one of those fields is not delivered*.
 - **RF-6 — `RF-13`'s caveats travel with the table, in a file beside it.** The two are written
   together or neither is written. A table on disk without its caveats is exactly the thing `RF-13`
   exists to prevent, and a reader who finds one file without the other has been given a figure that
-  cannot say what it may not claim.
+  cannot say what it may not claim. **Amended 2026-12-28 with `RF-4`**: that same file carries
+  everything else `RF-4` moves off the rows, because two files beside the table would double the
+  together-or-neither surface and buy nothing. Each record says what it applies to — the whole table
+  or one epoch — so the caveats of an epoch are still that epoch's and not the dataset's.
 - **RF-7 — Every file written is accompanied by its `sha256`**, in the same shape the manifest uses
   for the data it describes. A number that is reported with the command that produced it should also
   be reportable with the digest of the file it was written to.
@@ -221,4 +241,5 @@ record of what was true when it was written.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-28 | Created, `status: draft` | `PRD-003` closed the same day with 149,640 features and no command to report them. Scope chosen by the owner: report the table, with the entry point alongside. Step 3 of `workflow.md` — moving this to `ready` — is the owner's |
+| 2026-12-28 | `RF-4` and `RF-6` amended: what belongs to the table is written once, beside it | Story `#140` wrote the table and measured what it cost: **24 of 59 columns identical on every row**, 2,565 characters repeated 149,640 times, and `declared()` merges the caveats into every row so the literal reading would write eight sentences 149,640 times. The owner's decision, taken in `#140` and discharged in `#141`: one file beside the table carries both. A requirement is amended before the code and not after it (`workflow.md`) |
 | 2026-12-28 | `status: ready`, epic `#138` | `workflow.md` step 3, the owner's: no blocking question remains, which §7 states positively so review can check it. Sliced the same day into six stories, `#139` to `#144`, each requirement cited exactly once |

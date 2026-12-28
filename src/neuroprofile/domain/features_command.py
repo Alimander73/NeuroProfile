@@ -21,16 +21,17 @@ the stream and put back in front of it. That also makes the columns **derived fr
 than declared twice**, which is the same reason `RF-4` says the row is `declared()` written without
 reinterpretation.
 
-## The one place this reads `PRD-004` as having two requirements that pull apart
+## The two requirements that pulled apart, and how the owner settled them
 
-`RF-4` says the table's columns are `ReportedFeature.declared()`'s keys. `RF-6`, which is story
-`#141`, says `RF-13`'s caveats travel **in a file beside the table**. But `declared()` merges the
-caveats in, so taking `RF-4` literally would write eight sentences on each of 149,640 rows — the
-same eight, since a caveat belongs to the table and not to the row.
+`RF-4` said the table's columns are `ReportedFeature.declared()`'s keys. `RF-6` says `RF-13`'s
+caveats travel **in a file beside the table**. But `declared()` merges the caveats in, so taking
+`RF-4` literally would write eight sentences on each of 149,640 rows — the same eight, since a
+caveat belongs to the table and not to the row. Story `#140` reported that rather than resolving
+it, together with what it measured: **24 of the 59 columns identical on every row**.
 
-This writes the provenance columns and leaves the caveats out, which is what makes `#141` possible
-rather than contradictory. **It is reported in the pull request rather than resolved in code**, as
-`workflow.md` requires: the owner decides whether `RF-4` should say so in as many words.
+Both were settled by the owner on 2026-12-28 and `RF-4` was amended before this code was written:
+what belongs to the table is written **once**, beside it. This command therefore writes two files
+and `RF-6` makes that one act — `write_both` touches neither destination until both are complete.
 """
 
 from __future__ import annotations
@@ -40,15 +41,22 @@ import itertools
 from collections.abc import Iterator, Sequence
 
 from ..data.dataset import DatasetError, OpenDataset, open_dataset
-from ..data.tables import TableError, destination_for, write_table
+from ..data.tables import Draft, TableError, beside_for, destination_for, write_both
 from ..signal.provenance import RF_11_FIELDS
-from .reporting import MACHINE_PATHS, Reported, caveat_keys, reported_tables, rows_of
+from .reporting import BESIDE_COLUMNS, Beside, Reported, ReportingError, reported_tables
 
 EXIT_OK = 0
 """The table was written."""
 
 EXIT_NOT_REPORTABLE = 1
-"""A row could not state a provenance field, so nothing was written (`RF-5`)."""
+"""A row could not state a provenance field, so nothing was written (`RF-5`, `RF-6`)."""
+
+BESIDE_REQUIRED: tuple[str, ...] = ("scope", "key", "value")
+"""What a record beside the table must be able to state.
+
+Not `participant` and `trial`: a dataset-scope record leaves them empty on purpose, because it is
+true of every row and naming one epoch would be the claim this file exists to avoid.
+"""
 
 EXIT_UNUSABLE_INPUT = 2
 """The manifest or the dataset directory could not be read. `checksums` uses `2` for this too."""
@@ -94,24 +102,32 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
         print(f"{parser.prog}: {dataset.manifest.id} reported no features")
         return EXIT_NOT_REPORTABLE
 
-    # The columns come from the data rather than from a second list, and the caveats are asked of
-    # the table that carries them. Both from the first participant, who is already in memory.
-    left_out = caveat_keys(first.tables[0]) | MACHINE_PATHS
-    head = rows_of(first.tables, without=left_out)
-    # Both shapes of row are in one table's 120 — 95 per channel and 25 per region — so the union
-    # over the first participant is the union over all of them, and it is derived rather than
-    # listed. A channel row leaves `region` empty and a region row leaves `channel` empty.
+    # What belongs to the table rather than to the row is gathered as the rows go past, so the
+    # columns come from the data rather than from a second list. The first participant is already
+    # in memory, and both shapes of row are in one table's 120 — 95 per channel and 25 per
+    # region — so the union over him is the union over all of them: a channel row leaves `region`
+    # empty and a region row leaves `channel` empty.
+    beside = Beside()
+    head = list(beside.rows_of(first.tables))
     columns = tuple(dict.fromkeys(name for row in head for name in row))
-    rows = itertools.chain(
-        head, (row for rest in walking for row in rows_of(rest.tables, without=left_out))
-    )
+    rows = itertools.chain(head, (row for rest in walking for row in beside.rows_of(rest.tables)))
     destination = destination_for(dataset.manifest.id, arguments.output)
+    caveats = beside_for(destination)
 
     try:
-        written = write_table(rows, columns, destination, required=RF_11_FIELDS)
-    except TableError as refused:
+        written = write_both(
+            Draft(rows=rows, columns=columns, destination=destination, required=RF_11_FIELDS),
+            lambda: Draft(
+                rows=beside.records(),
+                columns=BESIDE_COLUMNS,
+                destination=caveats,
+                required=BESIDE_REQUIRED,
+            ),
+        )
+    except (TableError, ReportingError) as refused:
         print(f"{parser.prog}: nothing was written. {refused}")
         return EXIT_NOT_REPORTABLE
 
-    print(f"wrote {written:,} rows to {destination.as_posix()}")
+    print(f"wrote {written.table:,} rows to {destination.as_posix()}")
+    print(f"and {written.beside:,} records beside it in {caveats.as_posix()}")
     return EXIT_OK
