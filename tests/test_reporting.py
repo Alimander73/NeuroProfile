@@ -41,9 +41,17 @@ from neuroprofile.signal.provenance import (
     RF_11_FIELDS,
     RF_13_SUBJECTS,
     FeatureTable,
+    ProvenanceError,
     feature_table_of,
 )
-from neuroprofile.signal.rejection import FootingVerdict, judge_reference, screen
+from neuroprofile.signal.rejection import (
+    FootingVerdict,
+    RejectionReport,
+    Survivor,
+    judge_epoch,
+    judge_reference,
+    screen,
+)
 from neuroprofile.signal.windows import (
     DroppedSamples,
     Epoch,
@@ -382,3 +390,107 @@ def test_the_digests_of_two_runs_agree(tmp_path: Path) -> None:
 def test_the_records_beside_the_table_are_gathered_in_the_same_order_twice() -> None:
     """A set iterated somewhere in here would pass the file comparison only by luck."""
     assert beside_of(table_of())[1] == beside_of(table_of())[1]
+
+
+# --- RF-11: a rejected epoch does not reach the table --------------------------------------
+
+
+LOUD_V = 3.0e-4
+"""An amplitude whose RMS is over `Q-007`'s 100 µV limit, so the epoch is rejected by the rule
+rather than by a flag this test sets."""
+
+
+def epoch_at(trial: int, amplitude_v: float, start: int) -> Epoch:
+    return Epoch(
+        trial=trial,
+        band="3.3-4.2",
+        is_tutorial=False,
+        block="main",
+        span=span_of(EPOCH_SAMPLES, start),
+        data=tone(amplitude_v, EPOCH_SAMPLES),
+        provenance=provenance(),
+        dropped=no_dropouts(EPOCH_SAMPLES),
+    )
+
+
+def reported_of(*epochs: Epoch) -> tuple[tuple[FeatureTable, ...], RejectionReport]:
+    """The two calls `reported_tables` makes once the data layer has handed it its arrays.
+
+    `screen` first and `feature_table_of` over **`screened.survivors`** second, in that order,
+    which is the order that makes a rejected epoch unreachable rather than merely unwelcome.
+    """
+    reference = Reference(
+        marker=ADMISSIBLE_MARKER,
+        span=span_of(FOOTING_SAMPLES),
+        data=tone(REST_V, FOOTING_SAMPLES),
+        provenance=provenance(),
+        dropped=no_dropouts(FOOTING_SAMPLES),
+    )
+    screened = screen(
+        Epochs(
+            epochs=epochs,
+            reference=reference,
+            provenance=provenance(),
+            recording_dropouts=Dropouts(source=EVENTS, items=()),
+        ),
+        footing_of(reference),
+    )
+    rest = footing_powers_of(screened.footing)
+    return tuple(feature_table_of(s, rest) for s in screened.survivors), screened.report
+
+
+def test_a_rejected_epoch_contributes_no_row() -> None:
+    """`CA-6`'s second half. The epoch is rejected by `Q-007`'s RMS limit, not by a flag."""
+    tables, report = reported_of(epoch_at(7, 2.0 * REST_V, 30_000), epoch_at(8, LOUD_V, 31_500))
+    assert report.rejected == 1, "the fixture did not reject anything, so it proves nothing"
+    trials = {row["trial"] for row in rows_of(tables)}
+    assert trials == {"7"}
+
+
+def test_the_rows_and_the_count_of_rejections_agree() -> None:
+    """The agreement is the test, not the constant: both numbers come from the same run."""
+    tables, report = reported_of(epoch_at(7, 2.0 * REST_V, 30_000), epoch_at(8, LOUD_V, 31_500))
+    assert len(tables) == report.kept == report.considered - report.rejected
+    assert len(rows_of(tables)) == report.kept * 120
+
+
+def test_the_rejection_travels_per_band_with_the_rows_that_survived() -> None:
+    """`Q-007`'s rule: the proportion rejected is reported per difficulty band, never only total."""
+    tables, report = reported_of(epoch_at(7, 2.0 * REST_V, 30_000), epoch_at(8, LOUD_V, 31_500))
+    (count,) = report.per_band
+    assert (count.band, count.considered, count.rejected, count.by_rms) == ("3.3-4.2", 2, 1, 1)
+    assert rows_of(tables)[0]["rejection_criteria"] == str(report.rule)
+
+
+def test_offering_a_rejected_epoch_to_the_reporting_path_is_refused_with_its_reason() -> None:
+    """`CA-6`'s first half at this layer: not *absent from the table*, **refused**.
+
+    `screen` cannot build this survivor — it keeps the ones its judgement did not reject — so it is
+    assembled by hand, which is the only way to reach the refusal at all. A refusal no input can
+    reach would be worse than no refusal.
+    """
+    loud = epoch_at(8, LOUD_V, 31_500)
+    reference = Reference(
+        marker=ADMISSIBLE_MARKER,
+        span=span_of(FOOTING_SAMPLES),
+        data=tone(REST_V, FOOTING_SAMPLES),
+        provenance=provenance(),
+        dropped=no_dropouts(FOOTING_SAMPLES),
+    )
+    footing = footing_of(reference)
+    screened = screen(
+        Epochs(
+            epochs=(loud,),
+            reference=reference,
+            provenance=provenance(),
+            recording_dropouts=Dropouts(source=EVENTS, items=()),
+        ),
+        footing,
+    )
+    judgement = judge_epoch(loud)
+    assert judgement.rejected, "the fixture is not rejected, so the refusal is not being reached"
+    rejected = Survivor(epoch=loud, screening=screened.report, judgement=judgement)
+    with pytest.raises(ProvenanceError) as refused:
+        feature_table_of(rejected, footing_powers_of(screened.footing))
+    assert "rejected" in str(refused.value)
+    assert "rms" in str(refused.value).lower(), "the refusal does not say what it was rejected for"

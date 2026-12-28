@@ -75,31 +75,31 @@ so the real copy gives **1,260 epochs of 1,500 samples**, **13 rejected** by `Q-
 features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields and `RF-13`'s 8
 caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
 samples**: 9,032 annotations cover 18,543, 8,137 inside the windows; **the reader and the epocher
-reject nothing** — rejection starts in `signal/rejection.py`. Still absent: **models, web**;
+reject nothing**: rejection starts in `signal/rejection.py`. Still absent: **models, web**;
 `neuroprofile features` writes **three files** (`#142`): 149,640 rows in 39 columns with the 13
 fields, **9,996 records beside them** (caveats and what else is the table's) and the `sha256` of
-both. **All three or none**; two runs give the same bytes.
+both. **All three or none**; two runs give the same bytes, and **nothing is read before its
+checksum matches** (`#143`), with no way to skip it.
 **Nothing is a result**: no split, no model, no metric, no interval; `Q-004`, `Q-005` open.
 
 `Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
 alone; original COG-BCI second, its `DS-004` written; `DS-001` third and conditional), the split
 policy is accepted, and the label is decided in two levels — the
 **construct** is cognitive load relative to the individual's own capacity, the **first pipeline's
-label** is `DS-003`'s `difficulty_range`, nominal item difficulty and never experienced load. A
+label** is `DS-003`'s `difficulty_range`, nominal item difficulty, never experienced load. A
 result on one label is never reported as evidence about another.
 
-`PRD-001` (ingestion) is **`done`** since 2026-12-11, scope `DS-003` alone. Its scope ends
-where `Q-007` begins — **neither layer rejects anything**, and none does after it closed 2026-12-22.
-**`Q-007`'s rule**: above **35 dropped samples** or **100 µV RMS** an epoch is rejected, and the
-proportion rejected is reported per band. `DS-004` gates ingestion from COG-BCI, a later PRD, not
+`PRD-001` (ingestion) is **`done`** since 2026-12-11, scope `DS-003` alone. Its scope ends where
+`Q-007` begins — **neither layer rejects anything**, none does after it closed 2026-12-22.
+**`Q-007`'s rule**: above **35 dropped samples** or **100 µV RMS** an epoch is rejected, the proportion
+reported per band. `DS-004` gates ingestion from COG-BCI, a later PRD, not
 this one.
 
 The owner approved the
 `ADR-0003` download 2026-12-10, EEG only, **widened to every modality 2026-12-11**:
-`DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum
-verified,
-`sourcedata/` left behind on purpose, **nothing reads ECG or pupillometry**, and the manifest is
-versioned while the bytes are not. **18 participants, no session level.**
+`DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum verified,
+`sourcedata/` left behind on purpose, **nothing reads ECG or pupillometry**, the manifest
+versioned, the bytes not. **18 participants, no session level.**
 
 **`Q-009`–`Q-012` closed 2026-12-11**: the **cue** is the underscored row and the calc window is
 `[cue − 6 s, cue)`; tutorial items are **in**, 70 primary, 63 beside it; the baseline is **not a
@@ -109,22 +109,21 @@ bands, two carrying their attenuation. **`Q-015` closed**: a reference and a lab
 no sample**, so the baseline is truncated in samples where they meet — `RF-10`. `PRD-002`'s epic
 `#57` is **closed**. **`ADR-0006`**: MNE is a **tool at two call sites** - reading and filtering -
 never the architecture, and a test keeps its objects out of `signal/`.
-The referent applies `RF-7`'s values **zero-phase**, which squares the response; `#61`
-filters the **19 EEG channels** only.
+`RF-7`'s values are applied **zero-phase**, squaring the response; `#61` filters the **19 EEG
+channels** only.
 `#63` discharged what `Q-012` and the protocol owed: fitting a per-participant transform on
 labelled trials is **refused with its reason**; the footing is the fixation window; the **named**
 path is enforced, not a sandbox. It also raised **`Q-016`**: whether that rule
-reaches `C-2` and `C-3` is open and the strict reading is provisional.
+reaches `C-2` and `C-3` is open, the strict reading provisional.
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing the ADR point; `#77`-`#95` built it. `ops/runs/` holds **two
 rows**, `failed` and **`finished`**: 11 turns, `0.408`, a 5,055-character report on `#90`,
-`permission_denials: []`. Three defects only running found: `--max-turns` is **not a flag of
-this CLI**, `USER` missing from the child's environment made the credential unreadable,
+`permission_denials: []`. Three defects only running found: `--max-turns` is **not a flag**, `USER` missing from the child's environment made the credential unreadable,
 `max_usd_per_run: 0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0`
 a run and `15` a month — **plan allowance, not money**: the subscription has no overage. The `QA & Validation Engineer` **reports and never
-approves**: four boxes left to the owner, its inference marked as inference, a refusal to measure
-one thing and report it as another. **The guard has still never refused a real
+approves**: four boxes left to the owner, its inference marked as inference, a refusal to report
+one measurement as another. **The guard has still never refused a real
 agent action.** The ladder waits for five merged agent pull requests; this run opened a comment. Six roles stay
 `planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a recorded
 postponement, not drift.
