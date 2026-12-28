@@ -1,9 +1,9 @@
 ---
 id: PRD-004
-status: draft
+status: ready
 priority: high
 depends_on: [PRD-001, PRD-002, PRD-003]
-epic: null
+epic: 138
 ---
 
 # PRD-004 — The reporting command: the first table a person can open
@@ -221,3 +221,4 @@ record of what was true when it was written.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-28 | Created, `status: draft` | `PRD-003` closed the same day with 149,640 features and no command to report them. Scope chosen by the owner: report the table, with the entry point alongside. Step 3 of `workflow.md` — moving this to `ready` — is the owner's |
+| 2026-12-28 | `status: ready`, epic `#138` | `workflow.md` step 3, the owner's: no blocking question remains, which §7 states positively so review can check it. Sliced the same day into six stories, `#139` to `#144`, each requirement cited exactly once |
