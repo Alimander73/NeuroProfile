@@ -21,6 +21,17 @@ So this service receives what `data/` has already read — samples, channels, ev
 what `signal/` computed. It opens nothing, names no path, and imports neither `pathlib` nor `csv`.
 The caller reads before and writes after.
 
+## What belongs to the table and what belongs to the row
+
+Story `#141` adds the other half of that question. `ReportedFeature.declared()` describes **one
+figure completely** - which is what `PRD-003` built it for - so it merges in things that are true of
+the whole table: the caveats, the filter's own 535-character source, the operator's sentence about
+what a zero means. Written as columns, those are 2,565 characters repeated 149,640 times.
+
+`Beside` is where the split is made and, more importantly, where it is **checked**: a key is written
+once only if every row states it and states the same value, and a row that disagrees is a refusal
+rather than a value silently flattened.
+
 ## What it does not decide
 
 Not the output format, not where anything is written, not which participants to walk. Those belong
@@ -29,7 +40,7 @@ to the command, which is in `data/` because they are all about files.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..data.brainvision import Samples
@@ -39,7 +50,7 @@ from ..data.trials import TutorialItems, trial_table
 from ..signal.features import footing_powers_of
 from ..signal.filtering import filter_samples
 from ..signal.normalisation import footing_of
-from ..signal.provenance import FeatureTable, feature_table_of
+from ..signal.provenance import FeatureTable, ReportedFeature, feature_table_of
 from ..signal.rejection import RejectionReport, screen
 from ..signal.windows import epoch_recording
 
@@ -130,10 +141,160 @@ def rows_of(
 
     `without` exists because a caveat belongs to the **table** and is the same object on all 120 of
     its rows. Writing them per row would put eight identical sentences on each of 149,640 rows, and
-    `RF-6` puts them in a file of their own in story `#141`. The caller passes `caveat_keys`.
+    `RF-6` puts them in the file beside the table. The caller passes `caveat_keys`, or uses
+    `Beside`, which decides the same thing and checks it.
     """
-    return [
-        {name: value for name, value in row.declared().items() if name not in without}
-        for table in tables
-        for row in table.rows
-    ]
+    return [_stripped(row, without) for table in tables for row in table.rows]
+
+
+def _stripped(row: ReportedFeature, without: frozenset[str]) -> dict[str, str]:
+    """One row's declaration, less the keys that belong to the table rather than to it."""
+    return {name: value for name, value in row.declared().items() if name not in without}
+
+
+SAME_ON_EVERY_ROW: frozenset[str] = frozenset(
+    {
+        "attenuation_measured_under",
+        "attenuation_source",
+        "base",
+        "cancellation",
+        "channels_recorded",
+        "dataset",
+        "decibels",
+        "epoch_segments",
+        "estimator",
+        "expression",
+        "feature_unit",
+        "filter_source",
+        "integration",
+        "label",
+        "operator",
+        "pair_unit",
+        "sampling_frequency",
+        "symmetry",
+        "unit",
+        "zero_means",
+    }
+)
+"""The declared keys whose value this pipeline writes **once**, beside the table (`RF-4`, amended).
+
+Twenty keys, **measured and not assumed** - every one of them took a single value over all 149,640
+rows of the real copy, counted by the command this story's logbook entry of 2026-12-28 quotes.
+Four of them carry most of the cost on their own:
+`attenuation_source` at 536 characters, `filter_source` at 535, `cancellation` at 489 and `label`
+at 227.
+
+**Four constants are deliberately absent.** `filter`, `filter_phase`, `rejection_criteria` and
+`dataset_version` take one value too, and they are four of `RF_11_FIELDS`: `RF-4` asks for a column
+for each of the thirteen, and a provenance field a reader has to look up in another file is not a
+column. They cost 252 characters a row and they stay.
+
+**`aggregation` is absent for a different reason**, and it is the reason this list is checkable:
+only a region row states it, so writing it once would say of 149,640 rows something true of 31,175.
+`Beside` refuses a key that not every row states, so the list cannot quietly grow one - which is
+also why `#140` counted 24 identical columns where this names 20 plus the four that stay.
+
+The list is the explicit half. The half that protects is the check in `Beside`: **every row states
+it, and states the same value**, or nothing is written. A key that stops being constant - a second
+dataset, a participant recorded at another rate - is a refusal naming the key, not a table whose
+sidecar quietly says something false about a third of its rows.
+"""
+
+DATASET_SCOPE = "dataset"
+"""A record true of every row the table holds."""
+
+EPOCH_SCOPE = "epoch"
+"""A record true of one epoch's rows, named by the participant and trial they carry."""
+
+BESIDE_COLUMNS: tuple[str, ...] = ("scope", "participant", "trial", "key", "value")
+"""The file beside the table: what the record is about, and the declaration itself.
+
+`participant` and `trial` are empty at `DATASET_SCOPE` and filled at `EPOCH_SCOPE`, where they are
+the table's own two columns of the same name - so a reader joins the two files with what the table
+already carries and the command invents no identifier.
+"""
+
+
+class ReportingError(ValueError):
+    """A key that cannot be written once, with every row that disagrees named rather than the first.
+
+    The same shape as `TableError` and `ProvenanceError`: `.problems`, because a caller fixing one
+    should not discover the next on the following eleven-minute run.
+    """
+
+    def __init__(self, problems: Sequence[str]) -> None:
+        self.problems = tuple(problems)
+        super().__init__("; ".join(self.problems))
+
+
+class Beside:
+    """What belongs beside the table, gathered while the table's rows stream past it (`RF-6`).
+
+    It is stateful on purpose and it is the only stateful thing in this layer. The rows stream -
+    one participant is read, reported and written before the next is opened - so what goes in the
+    second file is known only once the first has been written whole. Holding 149,640 rows to
+    discover it afterwards would be holding the table in memory to avoid writing it twice.
+
+    The order it returns is **stated and not incidental** (`RF-13`): the dataset-scope records
+    first, in the order the declaration spells them, then one epoch's caveats after another in the
+    order the epochs were reported, each in `Caveats`' own order.
+    """
+
+    def __init__(self, shared: frozenset[str] = SAME_ON_EVERY_ROW) -> None:
+        self.shared = shared
+        self._once: dict[str, str] = {}
+        self._per_epoch: list[dict[str, str]] = []
+
+    def rows_of(self, tables: Sequence[FeatureTable]) -> Iterator[dict[str, str]]:
+        """Each table's rows, less what this gathers, yielded as they are read."""
+        for table in tables:
+            left_out = caveat_keys(table) | self.shared | MACHINE_PATHS
+            self._gather(table)
+            for row in table.rows:
+                self._observe(row.declared(), table.source)
+                yield _stripped(row, left_out)
+
+    def records(self) -> list[dict[str, str]]:
+        """Everything that belongs to the table rather than to a row, in the stated order."""
+        return [
+            {
+                "scope": DATASET_SCOPE,
+                "participant": "",
+                "trial": "",
+                "key": key,
+                "value": value,
+            }
+            for key, value in self._once.items()
+        ] + list(self._per_epoch)
+
+    def _gather(self, table: FeatureTable) -> None:
+        """One epoch's caveats, named by the participant and trial its rows already carry."""
+        self._per_epoch += [
+            {
+                "scope": EPOCH_SCOPE,
+                "participant": table.origin.participant,
+                "trial": str(table.origin.trial),
+                "key": key,
+                "value": value,
+            }
+            for key, value in table.caveats.declared().items()
+        ]
+
+    def _observe(self, declared: Mapping[str, str], where: str) -> None:
+        """Hold every row to what the file beside the table says about it, or refuse."""
+        problems = []
+        for key in sorted(self.shared):
+            if key not in declared:
+                problems.append(
+                    f"{where} does not state {key}, which is written once beside the table - a "
+                    f"value written once has to be true of every row, and this row has no such key"
+                )
+                continue
+            seen = self._once.setdefault(key, declared[key])
+            if seen != declared[key]:
+                problems.append(
+                    f"{where} states {key} as {declared[key]!r} where an earlier row stated "
+                    f"{seen!r}, so it is not the same on every row and cannot be written once"
+                )
+        if problems:
+            raise ReportingError(problems)

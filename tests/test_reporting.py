@@ -2,6 +2,8 @@
 
 Story `#140` of `PRD-004`: the half of `RF-4` that decides what a row carries, and the owner's
 decision of 2026-12-28 about the one key that carries a path from the machine that ran the command.
+Story `#141`: `RF-6` and `CA-4` — what belongs to the table is written **once, beside it**, and the
+rows are held to that rather than trusted with it.
 
 The fixtures are this story's own rather than imported from `tests/test_provenance.py`: a test
 module importing another does not resolve under `mypy`, and story `#139` already settled that the
@@ -12,15 +14,35 @@ Nothing here reads a dataset and nothing reaches the network.
 
 from __future__ import annotations
 
+import csv
+from pathlib import Path
+
 import numpy as np
+import pytest
 from numpy.typing import NDArray
 
 from neuroprofile.data.events import Dropouts
-from neuroprofile.domain.reporting import MACHINE_PATHS, caveat_keys, rows_of
+from neuroprofile.data.tables import Draft, beside_for, write_both
+from neuroprofile.domain.reporting import (
+    BESIDE_COLUMNS,
+    DATASET_SCOPE,
+    EPOCH_SCOPE,
+    MACHINE_PATHS,
+    SAME_ON_EVERY_ROW,
+    Beside,
+    ReportingError,
+    caveat_keys,
+    rows_of,
+)
 from neuroprofile.signal.features import footing_powers_of
 from neuroprofile.signal.filters import DS003_FILTER
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, Footing, footing_of
-from neuroprofile.signal.provenance import RF_11_FIELDS, FeatureTable, feature_table_of
+from neuroprofile.signal.provenance import (
+    RF_11_FIELDS,
+    RF_13_SUBJECTS,
+    FeatureTable,
+    feature_table_of,
+)
 from neuroprofile.signal.rejection import FootingVerdict, judge_reference, screen
 from neuroprofile.signal.windows import (
     DroppedSamples,
@@ -172,3 +194,157 @@ def test_no_cell_carries_an_absolute_path_whatever_the_key_is_called() -> None:
 def test_leaving_the_machine_path_out_removes_nothing_rf_11_requires() -> None:
     """`trials_source` is not one of the thirteen, which is why it can go."""
     assert "trials_source" not in RF_11_FIELDS
+
+
+# --- RF-6 and the amendment to RF-4: what belongs to the table is written once -------------
+
+
+def beside_of(table: FeatureTable) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """The rows as they would be written, and the records that go in the file beside them."""
+    gathered = Beside()
+    rows = list(gathered.rows_of([table]))
+    return rows, gathered.records()
+
+
+def written_pair(table: FeatureTable, tmp_path: Path) -> tuple[Path, Path]:
+    """Both files on disk, through the writer the command uses and not a copy of it."""
+    gathered = Beside()
+    destination = tmp_path / "DS-003-features.csv"
+    rows = list(gathered.rows_of([table]))
+    columns = tuple(dict.fromkeys(name for row in rows for name in row))
+    write_both(
+        Draft(rows=rows, columns=columns, destination=destination, required=RF_11_FIELDS),
+        lambda: Draft(
+            rows=gathered.records(),
+            columns=BESIDE_COLUMNS,
+            destination=beside_for(destination),
+            required=("scope", "key", "value"),
+        ),
+    )
+    return destination, beside_for(destination)
+
+
+def records_in(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_nothing_declared_is_lost_between_the_two_files() -> None:
+    """The amendment moves keys; it must not drop one. The one exception is the owner's."""
+    table = table_of()
+    rows, records = beside_of(table)
+    declared = set(table.rows[0].declared())
+    written = set(rows[0]) | {record["key"] for record in records}
+    assert declared - written == set(MACHINE_PATHS), (
+        f"these declared keys reach neither file: {sorted(declared - written - MACHINE_PATHS)}"
+    )
+    assert written - declared == set()
+
+
+def test_a_provenance_field_is_never_written_once(tmp_path: Path) -> None:
+    """`RF-4` asks for a column for each of the thirteen, and four of them are constant."""
+    assert set(RF_11_FIELDS) & SAME_ON_EVERY_ROW == set()
+    table, _ = written_pair(table_of(), tmp_path)
+    with table.open(encoding="utf-8") as handle:
+        header = handle.readline().strip().split(",")
+    assert [field for field in RF_11_FIELDS if field not in header] == []
+
+
+def test_what_is_written_once_is_no_longer_a_column(tmp_path: Path) -> None:
+    """The 664 MB the owner decided to settle here: 2,565 characters on each of 149,640 rows."""
+    table, _ = written_pair(table_of(), tmp_path)
+    with table.open(encoding="utf-8") as handle:
+        header = set(handle.readline().strip().split(","))
+    assert header & SAME_ON_EVERY_ROW == set()
+    assert header & caveat_keys(table_of()) == set()
+
+
+def test_every_key_written_once_is_stated_by_every_row() -> None:
+    """A value written once has to be true of every row, which `aggregation` is not."""
+    table = table_of()
+    for row in table.rows:
+        declared = row.declared()
+        absent = sorted(key for key in SAME_ON_EVERY_ROW if key not in declared)
+        assert absent == [], f"{row.band} of {row.where} does not state {absent}"
+
+
+def test_a_key_the_rows_disagree_about_is_refused() -> None:
+    """`band` differs between the 120 rows, so writing it once would be writing one of five."""
+    with pytest.raises(ReportingError) as refused:
+        list(Beside(shared=frozenset({"band"})).rows_of([table_of()]))
+    assert "band" in str(refused.value)
+
+
+def test_a_key_a_row_does_not_state_is_refused() -> None:
+    """`aggregation` is stated by region rows alone, and this is why it is not in the list."""
+    with pytest.raises(ReportingError) as refused:
+        list(Beside(shared=frozenset({"aggregation"})).rows_of([table_of()]))
+    assert "aggregation" in str(refused.value)
+
+
+def test_the_caveats_are_recorded_once_for_the_epoch_and_not_once_per_row() -> None:
+    """Eight sentences, not eight times 120. That is the whole of `RF-6`'s saving."""
+    _, records = beside_of(table_of())
+    epoch = [record for record in records if record["scope"] == EPOCH_SCOPE]
+    assert len(epoch) == 8
+
+
+def test_a_caveat_is_recorded_with_the_epoch_whose_rows_it_covers() -> None:
+    """The join is the table's own two columns, so the command invents no identifier."""
+    table = table_of()
+    _, records = beside_of(table)
+    epoch = [record for record in records if record["scope"] == EPOCH_SCOPE]
+    assert {record["participant"] for record in epoch} == {table.origin.participant}
+    assert {record["trial"] for record in epoch} == {str(table.origin.trial)}
+
+
+def test_a_dataset_record_names_no_epoch() -> None:
+    """A key true of every row that named one epoch would be the claim this file avoids."""
+    _, records = beside_of(table_of())
+    shared = [record for record in records if record["scope"] == DATASET_SCOPE]
+    assert shared, "nothing was written once, so the amendment bought nothing"
+    assert all(record["participant"] == "" and record["trial"] == "" for record in shared)
+
+
+def test_the_order_of_the_records_is_stated_and_not_incidental() -> None:
+    """`RF-13`. What is true of the whole table first, then each epoch in the order reported."""
+    _, records = beside_of(table_of())
+    scopes = [record["scope"] for record in records]
+    assert scopes == [DATASET_SCOPE] * len(SAME_ON_EVERY_ROW) + [EPOCH_SCOPE] * 8
+
+
+# --- CA-4: the file carries all eight sentences, named and counted -------------------------
+
+
+def test_the_file_beside_the_table_names_every_subject_rf_13_requires(tmp_path: Path) -> None:
+    """`CA-4`, the naming half. Read off the written file, not off the objects behind it."""
+    table = table_of()
+    _, caveats = written_pair(table, tmp_path)
+    written = {record["key"]: record["value"] for record in records_in(caveats)}
+    for subject in RF_13_SUBJECTS:
+        assert f"caveat {subject}" in written, (
+            f"the file beside the table says nothing about {subject}"
+        )
+        assert written[f"caveat {subject}"] == table.caveats.of(subject).stated()
+
+
+def test_the_file_beside_the_table_carries_eight_caveats(tmp_path: Path) -> None:
+    """`CA-4`, the counting half, and it is **not** the same test as the one above.
+
+    Story `#122` found why: a check that asks the caveats how many they are survives a list of
+    requirements that shrinks along with the caveat. The literal eight is the anchor — if
+    `RF_13_SUBJECTS` loses one, the test above still passes over the shortened list and this one
+    fails.
+    """
+    _, caveats = written_pair(table_of(), tmp_path)
+    sentences = [record for record in records_in(caveats) if record["key"].startswith("caveat ")]
+    assert len(sentences) == 8
+
+
+def test_a_caveat_in_the_file_is_the_sentence_and_not_only_its_name(tmp_path: Path) -> None:
+    """A file of eight labels would pass a completeness check and tell a reader nothing."""
+    _, caveats = written_pair(table_of(), tmp_path)
+    written = {record["key"]: record["value"] for record in records_in(caveats)}
+    assert "difficulty_range" in written["caveat label"]
+    assert "never experienced load" in written["caveat label"]
+    assert "Q-002" in written["caveat label"], "a sentence whose source nobody can name"
