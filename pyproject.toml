@@ -59,6 +59,11 @@ dev = [
     "types-pyyaml>=6.0",
 ]
 
+[project.scripts]
+# `RF-1` of PRD-004. The two commands that already existed stay reachable by their documented
+# `python -m` form as well: `RF-2`, because the manifest template and the logbook name it.
+neuroprofile = "neuroprofile.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

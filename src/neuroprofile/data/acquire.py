@@ -459,10 +459,15 @@ def draft(
 # --- the command --------------------------------------------------------------------------------
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """`python -m neuroprofile.data.acquire fetch|draft …`."""
+def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
+    """`python -m neuroprofile.data.acquire fetch|draft …`.
+
+    `prog` is what the usage line calls this command. It defaults to the documented `python -m`
+    form, which `RF-2` of `PRD-004` keeps working unchanged; `neuroprofile acquire` passes its own
+    name so that a usage line never names an invocation the reader did not type.
+    """
     parser = argparse.ArgumentParser(
-        prog="python -m neuroprofile.data.acquire",
+        prog=prog or "python -m neuroprofile.data.acquire",
         description="Fetch an approved dataset. ADR-0003 point 5: the approval is the owner's.",
     )
     sub = parser.add_subparsers(dest="command", required=True)

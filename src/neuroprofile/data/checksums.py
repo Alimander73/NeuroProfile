@@ -215,10 +215,15 @@ def default_root(manifest_id: str) -> Path:
     return Path("data") / "raw" / manifest_id
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Verify a manifest's files. `0` all match, `1` some failed, `2` the manifest is unusable."""
+def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
+    """Verify a manifest's files. `0` all match, `1` some failed, `2` the manifest is unusable.
+
+    `prog` is what the usage line calls this command. It defaults to the documented `python -m`
+    form that `data/manifests/_template.yaml`'s `integrity.tool` field names, which `RF-2` of
+    `PRD-004` keeps working unchanged; `neuroprofile checksums` passes its own name instead.
+    """
     parser = argparse.ArgumentParser(
-        prog="python -m neuroprofile.data.checksums",
+        prog=prog or "python -m neuroprofile.data.checksums",
         description="Verify that the files a dataset manifest names are the files it describes.",
     )
     parser.add_argument("manifest", type=Path, help="path to data/manifests/DS-NNN-slug.yaml")

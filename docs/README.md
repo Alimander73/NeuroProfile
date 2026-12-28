@@ -254,7 +254,7 @@ missing a provenance field, **13 of 13** rejected epochs refused, **0** tables m
 a figure no fixture would have produced. What `PRD-003` does **not** leave behind: **no result** —
 no split, no model, no metric, no interval, and `PRD-003` section 8's bound stands, so the moment
 any of these figures feeds a classifier `Q-005` blocks that work and `Q-004` blocks interpreting it;
-**no consumer and no CLI**, so no table is reported anywhere yet. ***Corrected 2026-12-28***, the
+**no consumer and no CLI**, so no table is reported anywhere yet. ***Corrected 2026-12-28***: *the command exists since story* `#139` *of* `PRD-004` — `neuroprofile`, *with* `acquire` *and* `checksums` *under it and the documented* `python -m` *form kept. It still reports no table:* *that is* `features`, *story* `#140`. ***Corrected 2026-12-28***, the
 same day: *this paragraph reported* `CA-12`'s *count as an **open point**, the criterion's* **eight**
 *values against the nine of* `#117`'s *table. It is not open and never was.* `RF-15`'s *own note of
 2026-12-27 already reconciled them — and there are **four** counts, not three: **seven** inherited
