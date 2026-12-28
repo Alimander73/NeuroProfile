@@ -36,6 +36,15 @@ src/neuroprofile/models/  Training and evaluation (scikit-learn, PyTorch where j
 src/neuroprofile/data/    Manifests, checksums, dataset readers. The only layer that touches disk.
 ```
 
+***`domain/` exists since 2026-12-28***, *story* `#140` *of* `PRD-004`: *the first module in it is*
+`domain/reporting.py`, *and the reason is the first rule below read for the other consumer. The
+reporting command has to chain the layers end to end;* `signal/` *may not touch disk and* `data/`
+*is the only layer that may, so the chaining belongs to neither. The owner chose this layer that day
+over putting the chain in the entry point — which is the* **structural question** *this document said
+was his when it recorded that nothing chained the layers. Nothing in* `domain/` *touches the
+filesystem: a service receives what* `data/` *has already read and returns objects, and the caller
+writes them.*
+
 Two rules follow from this, and each becomes a test in the task that creates the thing it protects
 (not before: a rule asserted over code that does not exist is not asserted). *Since 2026-12-13 the
 second one is asserted over `signal/` too, and `ADR-0006` added a third: only the two call sites it

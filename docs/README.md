@@ -67,7 +67,7 @@ owner's to authorise, and it is also the box of
 | [PRD-001](product/prd/PRD-001-dataset-ingestion.md) | Dataset ingestion: `DS-003` registered, verified and queryable | **done** | `DS-003` alone |
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
 | [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | **done** | `DS-003` alone |
-| [PRD-004](product/prd/PRD-004-the-reporting-command.md) | The reporting command: the first table a person can open | **ready**, epic [#138](https://github.com/Alimander73/NeuroProfile/issues/138) | `DS-003` alone |
+| [PRD-004](product/prd/PRD-004-the-reporting-command.md) | The reporting command: the first table a person can open | **in progress**, epic [#138](https://github.com/Alimander73/NeuroProfile/issues/138) — `#139` and `#140` done | `DS-003` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -254,7 +254,7 @@ missing a provenance field, **13 of 13** rejected epochs refused, **0** tables m
 a figure no fixture would have produced. What `PRD-003` does **not** leave behind: **no result** —
 no split, no model, no metric, no interval, and `PRD-003` section 8's bound stands, so the moment
 any of these figures feeds a classifier `Q-005` blocks that work and `Q-004` blocks interpreting it;
-**no consumer and no CLI**, so no table is reported anywhere yet. ***Corrected 2026-12-28***: *the command exists since story* `#139` *of* `PRD-004` — `neuroprofile`, *with* `acquire` *and* `checksums` *under it and the documented* `python -m` *form kept. It still reports no table:* *that is* `features`, *story* `#140`. ***Corrected 2026-12-28***, the
+**no consumer and no CLI**, so no table is reported anywhere yet. ***Corrected 2026-12-28***: *the command exists since story* `#139` *of* `PRD-004` — `neuroprofile`, *with* `acquire` *and* `checksums` *under it and the documented* `python -m` *form kept. It still reports no table:* *that is* `features`, *story* `#140`. ***Corrected again 2026-12-28***: `#140` *landed the same day.* `uv run neuroprofile features <manifest> <root>` *writes* **149,640 rows** *under* `data/processed/`, *each with all* **13** *of* `RF-11`'s *provenance fields, verified over the written file. Two findings the real copy produced and no fixture would have: a region row states no channel and a channel row states no region, so* `RF-5` *is about the thirteen and not about every column; and* `trials_source` *spells an absolute path carrying the username, left out of the table by the owner's decision.* ***Corrected 2026-12-28***, the
 same day: *this paragraph reported* `CA-12`'s *count as an **open point**, the criterion's* **eight**
 *values against the nine of* `#117`'s *table. It is not open and never was.* `RF-15`'s *own note of
 2026-12-27 already reconciled them — and there are **four** counts, not three: **seven** inherited

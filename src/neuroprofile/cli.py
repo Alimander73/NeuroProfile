@@ -67,6 +67,13 @@ def _run_checksums(argv: Sequence[str], prog: str) -> int:
     return main(argv, prog=prog)
 
 
+def _run_features(argv: Sequence[str], prog: str) -> int:
+    """`PRD-004`'s own command, added by story `#140`: the one that writes a table down."""
+    from .domain.features_command import main
+
+    return main(argv, prog=prog)
+
+
 Command = Callable[[Sequence[str], str], int]
 
 COMMANDS: dict[str, tuple[str, Command]] = {
@@ -78,12 +85,16 @@ COMMANDS: dict[str, tuple[str, Command]] = {
         "verify that a manifest's files are the files it describes",
         _run_checksums,
     ),
+    "features": (
+        "write every reported feature of a dataset, with where each came from",
+        _run_features,
+    ),
 }
 """Every command this entry point can run, with one line of what it does.
 
-`PRD-004`'s `features` joins this mapping in story `#140`. A command absent from here is not
-reachable through `neuroprofile`, which is why the test that `--help` lists exactly these names is a
-test and not a comment.
+`features` joined this mapping in story `#140`. A command absent from here is not reachable through
+`neuroprofile`, which is why the test that `--help` lists exactly these names is a test and not a
+comment.
 """
 
 
