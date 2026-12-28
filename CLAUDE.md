@@ -75,11 +75,11 @@ features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields an
 caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
 samples**: 9,032 annotations cover 18,543, 8,137 inside the windows; **the reader and the epocher
 reject nothing**: rejection starts in `signal/rejection.py`. Still absent: **models, web**;
-`neuroprofile features` writes **three files** (`#142`): 149,640 rows in 39 columns with the 13
+`PRD-004` is **`done`** (2026-12-28, `CA-7`/`CA-8` ticked): `neuroprofile features` writes **three files**: 149,640 rows in 39 columns with the 13
 fields, **9,996 records beside them** (caveats and what else is the table's) and the `sha256` of
-both. **All three or none**; two runs give the same bytes, and **nothing is read before its
-checksum matches** (`#143`), with no way to skip it, and the run **reports its own walk**
-(`#144`): epochs considered, rejected by which threshold, the proportion **per band**.
+both. **All three or none**, the same bytes twice, and **nothing is read before its
+checksum matches**, with no way to skip it. The run **reports its own walk**: epochs
+considered, rejected by which threshold, the proportion **per band**.
 **Nothing is a result**: no split, no model, no metric, no interval; `Q-004`, `Q-005` open.
 
 `Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
