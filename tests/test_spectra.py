@@ -1,4 +1,4 @@
-"""The spectrum, and the nine parameters it has to name. Story #117 of PRD-003.
+"""The spectrum, and every parameter it has to name. Story #117 of PRD-003.
 
 Requirements `RF-15`, `RF-18` and `RF-1`, criteria `CA-12` and `CA-15`.
 
@@ -23,6 +23,7 @@ stories `#118` to `#122`.
 from __future__ import annotations
 
 import ast
+import dataclasses
 import inspect
 from pathlib import Path
 
@@ -60,8 +61,9 @@ NAMES = ("Pz", "Fz", "Cz")
 EVENTS = "sub-001_task-arithmetic_events.tsv"
 RECORDING = "sub-001_task-arithmetic_eeg.vhdr"
 
-# The nine values of RF-15, written here independently of the module so that the assertions below
-# compare two statements of them rather than one statement with itself.
+# RF-15's values, written here independently of the module so that the assertions below compare
+# two statements of them rather than one statement with itself. There are TEN fields here and the
+# count is deliberate: see test_the_four_counts_of_rf_15_are_each_right_about_something_different.
 EXPECTED = {
     "estimator": "Welch",
     "segment_s": 2.0,
@@ -206,11 +208,11 @@ def welch_keywords() -> set[str]:
     return {keyword.arg for keyword in calls[0].keywords if keyword.arg is not None}
 
 
-# --- CA-12: the nine values, asserted where they are set -----------------------------------
+# --- CA-12: every value, asserted where it is set ------------------------------------------
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED), ids=sorted(EXPECTED))
-def test_every_one_of_the_nine_values_is_the_one_rf_15_states(name: str) -> None:
+def test_every_one_of_the_ten_fields_is_the_one_rf_15_states(name: str) -> None:
     """`CA-12`. A `scipy` release that moves a default breaks this instead of a figure.
 
     The seven that the referent inherits are the reason this test exists: its `requirements.txt`
@@ -220,7 +222,7 @@ def test_every_one_of_the_nine_values_is_the_one_rf_15_states(name: str) -> None
     assert getattr(WELCH, name) == EXPECTED[name]
 
 
-def test_the_nine_live_in_one_constant_and_not_in_an_argument_any_caller_passes() -> None:
+def test_they_live_in_one_constant_and_not_in_an_argument_any_caller_passes() -> None:
     """`RF-15` in `RF-7`'s shape: there is nothing for a caller to choose, so nothing to get wrong.
 
     `filters.py` made the filter's parameters a declaration; this is the same one layer up. The
@@ -229,8 +231,53 @@ def test_the_nine_live_in_one_constant_and_not_in_an_argument_any_caller_passes(
     """
     parameters = inspect.signature(estimate_spectrum).parameters
     assert list(parameters) == ["segment"], (
-        "estimate_spectrum takes an argument other than the segment. RF-15 asks that the nine "
+        "estimate_spectrum takes an argument other than the segment. RF-15 asks that its "
         "values not be an argument any caller passes."
+    )
+
+
+# RF-15's corrected note of 2026-12-27 says three counts are in play and each is right about
+# something different. There is a fourth, and the absence of this test is what let a stale
+# hand-over note report the difference between two of them as a contradiction in PRD-003 on
+# 2026-12-28. Q-014's option D over its option C, applied to a count: checkable over the output.
+INHERITED_FROM_SCIPY: frozenset[str] = frozenset(
+    {"window", "noverlap", "nfft", "detrend", "return_onesided", "scaling", "average"}
+)
+
+
+def test_the_four_counts_of_rf_15_are_each_right_about_something_different() -> None:
+    """`CA-12`'s eight and `#117`'s nine are not a contradiction, and this says so in numbers.
+
+    **Seven** are what the referent inherits from `scipy`, which is why `RF-15` writes them down at
+    all - its `requirements.txt` says `scipy>=1.10` unpinned. **Eight** are the `scipy` parameters
+    this constant fixes, `CA-12`'s count, the seven plus `nperseg`, which the referent computes
+    rather than inherits. **Nine** are the keys `declared()` hands a report, the eight plus the
+    estimator's name. **Ten** are the fields the constant carries to express them, the nine plus
+    one, because `nperseg` takes two - a segment in seconds and a floor in samples - and resolves
+    to one parameter.
+
+    None of the four is the wrong number for what it counts, and no figure changes under any of
+    them. `RF-15` records all four in prose; this records them where a reader cannot misquote them.
+    """
+    declared = dict(WELCH.declared())
+    fields = {f.name for f in dataclasses.fields(WELCH)} - {"source"}
+    scipy_parameters = set(declared) - {"estimator"}
+
+    assert len(declared) == 9, f"declared() hands a report {len(declared)} keys, not 9: {declared}"
+    assert len(scipy_parameters) == 8, (
+        f"RF-15 fixes {len(scipy_parameters)} scipy parameters, not 8"
+    )
+    assert len(fields) == 10, f"the constant carries {len(fields)} fields beside its source, not 10"
+    assert len(EXPECTED) == len(fields), "EXPECTED and the constant disagree on what RF-15 holds"
+
+    assert INHERITED_FROM_SCIPY.issubset(scipy_parameters), (
+        "the seven the referent inherits are not a subset of the eight this constant fixes"
+    )
+    assert scipy_parameters - INHERITED_FROM_SCIPY == {"nperseg"}, (
+        "the one parameter the referent computes rather than inherits is nperseg, and only that one"
+    )
+    assert "estimator" in fields and "estimator" in declared, (
+        "the ninth key and the tenth field are the estimator's name; RF-15 requires it be stated"
     )
 
 
@@ -366,7 +413,7 @@ def test_the_density_integrates_to_the_signals_variance_which_is_what_density_me
     nowhere in this suite. What is checked here is the unit - the integral of a V²/Hz density over
     the whole frequency axis is the signal's variance in V², and a sinusoid of amplitude `a` has
     variance `a**2 / 2`. Under `scaling="spectrum"` the same integral is wrong by the window's
-    equivalent noise bandwidth, which is exactly why the scaling is one of the nine values.
+    equivalent noise bandwidth, which is exactly why the scaling is one of RF-15's values.
     """
     data = sinusoids((10.0, 20.0, 30.0), (1.0, 2.0, 0.5), EPOCH_SAMPLES)
     spectrum = estimate_spectrum(epoch_of(data))

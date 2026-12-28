@@ -245,10 +245,17 @@ missing a provenance field, **13 of 13** rejected epochs refused, **0** tables m
 a figure no fixture would have produced. What `PRD-003` does **not** leave behind: **no result** —
 no split, no model, no metric, no interval, and `PRD-003` section 8's bound stands, so the moment
 any of these figures feeds a classifier `Q-005` blocks that work and `Q-004` blocks interpreting it;
-**no consumer and no CLI**, so no table is reported anywhere yet; and **one open point**, `CA-12`'s
-count — the criterion says *eight* values while `#117`'s table has *nine*, the estimator included,
-and the constant carries nine. It is recorded on `#124` as open rather than closed by implication,
-because reading the eight the other way is an amendment to the PRD and the owner's.
+**no consumer and no CLI**, so no table is reported anywhere yet. ***Corrected 2026-12-28***, the
+same day: *this paragraph reported* `CA-12`'s *count as an **open point**, the criterion's* **eight**
+*values against the nine of* `#117`'s *table. It is not open and never was.* `RF-15`'s *own note of
+2026-12-27 already reconciled them — and there are **four** counts, not three: **seven** inherited
+from* `scipy`*, **eight** parameters this constant fixes (*`CA-12`'s*, the seven plus* `nperseg`*),
+**nine** keys* `declared()` *hands a report (plus the estimator), and **ten** fields the constant
+carries to express them (*`nperseg` *takes two). None is wrong about what it counts and no figure
+moves under any of them. The error came from a hand-over note written hours before that correction
+and carried forward without checking it against the PRD; it is rectified on* `#124` *and anchored in*
+`tests/test_spectra.py` *so the four counts are checkable over the output rather than told in
+prose — which is* `Q-014`'s *option D over its option C, applied to a count.*
 
 ***`PRD-002` is `done` since 2026-12-13.*** The owner ran `CA-8` against the downloaded copy and
 read the three verdict lines — `participants: 18`, `all 70/7/63: True`, `one 60.000 s baseline each:
