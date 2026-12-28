@@ -10,6 +10,12 @@ builds no path and opens no file: `data/dataset.py` turns the two command-line s
 dataset, and `data/tables.py` writes. The owner chose this arrangement on 2026-12-28 over putting
 the chain in the entry point.
 
+## `RF-8`: the report is filled from the objects the rows came from
+
+The walk is one pass. `rows_of_walk` keeps each participant's `RejectionReport` as its rows go by,
+so the figures printed at the end are the ones the table was written from and not a second count
+of the same thing. A report that can disagree with the table beside it is worse than no report.
+
 ## Why the rows stream
 
 `DS-003` reports 149,640 features. Holding them all to write them would be holding eighteen
@@ -43,7 +49,14 @@ from collections.abc import Iterator, Sequence
 from ..data.dataset import DatasetError, OpenDataset, open_dataset
 from ..data.tables import Draft, TableError, beside_for, destination_for, write_both
 from ..signal.provenance import RF_11_FIELDS
-from .reporting import BESIDE_COLUMNS, Beside, Reported, ReportingError, reported_tables
+from .reporting import (
+    BESIDE_COLUMNS,
+    Beside,
+    Reported,
+    ReportingError,
+    Walk,
+    reported_tables,
+)
 
 EXIT_OK = 0
 """The table was written."""
@@ -83,6 +96,18 @@ def walk(dataset: OpenDataset) -> Iterator[Reported]:
         )
 
 
+def rows_of_walk(
+    walking: Iterator[Reported], beside: Beside, walk_report: Walk
+) -> Iterator[dict[str, str]]:
+    """Each participant's rows, with its screening kept for the report (`RF-8`).
+
+    One pass. The report is filled **from the same objects the rows came from**, so the figures it
+    prints cannot disagree with the table beside it.
+    """
+    for reported in walking:
+        yield from beside.rows_of(walk_report.saw(reported).tables)
+
+
 def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
     """`neuroprofile features <manifest> <data dir>`."""
     parser = argparse.ArgumentParser(
@@ -116,9 +141,15 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
     # region — so the union over him is the union over all of them: a channel row leaves `region`
     # empty and a region row leaves `channel` empty.
     beside = Beside()
-    head = list(beside.rows_of(first.tables))
+    walked = Walk(
+        dataset=dataset.manifest.id,
+        version=dataset.version,
+        files_verified=len(dataset.manifest.files),
+        bytes_verified=dataset.verified,
+    )
+    head = list(beside.rows_of(walked.saw(first).tables))
     columns = tuple(dict.fromkeys(name for row in head for name in row))
-    rows = itertools.chain(head, (row for rest in walking for row in beside.rows_of(rest.tables)))
+    rows = itertools.chain(head, rows_of_walk(walking, beside, walked))
     destination = destination_for(dataset.manifest.id, arguments.output)
     caveats = beside_for(destination)
 
@@ -137,6 +168,8 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
         print(f"{parser.prog}: nothing was written. {refused}")
         return EXIT_NOT_REPORTABLE
 
+    for line in walked.lines(rows=written.table, caveats=written.beside):
+        print(line)
     print(f"wrote {written.table:,} rows to {destination.as_posix()}")
     print(f"and {written.beside:,} records beside it in {caveats.as_posix()}")
     for entry in written.digests:

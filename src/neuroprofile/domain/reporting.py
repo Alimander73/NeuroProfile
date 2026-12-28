@@ -32,6 +32,19 @@ what a zero means. Written as columns, those are 2,565 characters repeated 149,6
 once only if every row states it and states the same value, and a row that disagrees is a refusal
 rather than a value silently flattened.
 
+## `RF-8`: the walk the owner has been running by hand
+
+Story `#144`. For four days the figures of this pipeline were checked by pasting a program out of
+a logbook entry and reading what it printed; that walk is how `PRD-003`'s `CA-9` and `CA-10` were
+ticked and how the 13 rejections were first reproduced independently.
+
+`Walk` is that walk, as an object the command fills while it streams. Every figure in it is the one
+the rows were written from - it holds the `RejectionReport` each participant already carried rather
+than counting a second time, because **a report whose numbers are computed another way is a report
+that can disagree with the table beside it**.
+
+It builds lines and prints nothing: printing is the command's, as writing is `data/`'s.
+
 ## What it does not decide
 
 Not the output format, not where anything is written, not which participants to walk. Those belong
@@ -41,7 +54,7 @@ to the command, which is in `data/` because they are all about files.
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..data.brainvision import Samples
 from ..data.events import Events, baseline_window, dropouts
@@ -51,7 +64,7 @@ from ..signal.features import footing_powers_of
 from ..signal.filtering import filter_samples
 from ..signal.normalisation import footing_of
 from ..signal.provenance import FeatureTable, ReportedFeature, feature_table_of
-from ..signal.rejection import RejectionReport, screen
+from ..signal.rejection import BandCount, RejectionReport, screen
 from ..signal.windows import epoch_recording
 
 MACHINE_PATHS: frozenset[str] = frozenset({"trials_source"})
@@ -213,6 +226,121 @@ BESIDE_COLUMNS: tuple[str, ...] = ("scope", "participant", "trial", "key", "valu
 the table's own two columns of the same name - so a reader joins the two files with what the table
 already carries and the command invents no identifier.
 """
+
+
+@dataclass(frozen=True, slots=True)
+class Walk:
+    """What one walk of a dataset saw, in the words `RF-8` asks for on standard output.
+
+    Nothing here is counted a second time: every figure is read off the `RejectionReport` that
+    travelled with the rows, which is the same object the caveats beside the table quote. The
+    order is stated - participants in the order they were walked, which `Recordings.participants`
+    sorts, and bands sorted by name so that two runs print the same lines (`RF-13`).
+    """
+
+    dataset: str
+    version: str
+    files_verified: int
+    bytes_verified: int
+    reports: list[RejectionReport] = field(default_factory=list)
+
+    def saw(self, reported: Reported) -> Reported:
+        """Keep what this participant's screening said, and hand the participant back unchanged."""
+        self.reports.append(reported.screening)
+        return reported
+
+    @property
+    def participants(self) -> tuple[str, ...]:
+        return tuple(report.participant for report in self.reports)
+
+    @property
+    def considered(self) -> int:
+        return sum(report.considered for report in self.reports)
+
+    @property
+    def rejected(self) -> int:
+        return sum(report.rejected for report in self.reports)
+
+    @property
+    def kept(self) -> int:
+        return self.considered - self.rejected
+
+    @property
+    def proportion(self) -> float:
+        """Zero is a proportion and not an absence, which is `signal/rejection.py`'s own rule."""
+        return self.rejected / self.considered if self.considered else 0.0
+
+    @property
+    def by_dropped(self) -> int:
+        return sum(report.by_dropped for report in self.reports)
+
+    @property
+    def by_rms(self) -> int:
+        return sum(report.by_rms for report in self.reports)
+
+    @property
+    def per_band(self) -> tuple[BandCount, ...]:
+        """One count per difficulty band over the whole dataset, each band's own denominator.
+
+        `Q-007`'s rule requires the proportion **per band** and never only as a total, and a walk
+        over eighteen participants has eighteen counts of each band to add up. `BandCount` is
+        `signal/rejection.py`'s own type, so the merged line is spelled by the module that spells
+        the per-participant one.
+        """
+        merged: dict[str, list[int]] = {}
+        for report in self.reports:
+            for count in report.per_band:
+                totals = merged.setdefault(count.band, [0, 0, 0, 0])
+                totals[0] += count.considered
+                totals[1] += count.rejected
+                totals[2] += count.by_dropped
+                totals[3] += count.by_rms
+        return tuple(
+            BandCount(
+                band=band,
+                considered=totals[0],
+                rejected=totals[1],
+                by_dropped=totals[2],
+                by_rms=totals[3],
+            )
+            for band, totals in sorted(merged.items())
+        )
+
+    @property
+    def footings_at_the_floor(self) -> tuple[str, ...]:
+        """Participants whose reference window failed, so `RF-10`'s floor applies to them."""
+        return tuple(report.participant for report in self.reports if report.footing.failed)
+
+    def lines(self, rows: int, caveats: int) -> list[str]:
+        """`RF-8`'s report: what was written, what was rejected and by which threshold.
+
+        `rows` and `caveats` are what the writer said it wrote, not what this expected it to -
+        the two are compared by the reader seeing them on the same screen, and by the test that
+        asserts the agreement.
+        """
+        limits = self.reports[0].rule.declared()
+        said = [
+            f"{self.dataset} {self.version}: {len(self.participants)} participant(s), "
+            f"{self.files_verified:,} file(s) and {self.bytes_verified:,} byte(s) verified "
+            f"against the manifest before anything was read (ADR-0003 point 4)",
+            f"{self.considered:,} epochs considered, {self.rejected:,} rejected "
+            f"({100 * self.proportion:.2f}%), {self.kept:,} kept",
+            f"  {self.by_dropped:,} by dropped samples ({limits['epoch_dropped_limit']}) "
+            f"and {self.by_rms:,} by RMS ({limits['rms_limit_uv']}) - two thresholds that do not "
+            f"come from the same place, and the caveats beside the table carry both",
+            "rejected per difficulty band, which Q-007 requires and a total cannot replace:",
+            *(f"  {count}" for count in self.per_band),
+        ]
+        if self.footings_at_the_floor:
+            said.append(
+                f"at RF-10's floor, no per-participant normalisation: "
+                f"{', '.join(self.footings_at_the_floor)}"
+            )
+        said += [
+            f"{rows:,} rows written over {self.kept:,} surviving epochs",
+            f"{caveats:,} records beside them, carrying what these figures may not claim",
+        ]
+        return said
 
 
 class ReportingError(ValueError):

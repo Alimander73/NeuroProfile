@@ -30,7 +30,9 @@ from neuroprofile.domain.reporting import (
     MACHINE_PATHS,
     SAME_ON_EVERY_ROW,
     Beside,
+    Reported,
     ReportingError,
+    Walk,
     caveat_keys,
     rows_of,
 )
@@ -81,9 +83,9 @@ def tone(amplitude_v: float, n_samples: int) -> NDArray[np.float64]:
     return np.asarray(np.vstack([row for _ in DS003_CHANNELS]), dtype=np.float64)
 
 
-def provenance(trials_source: str = EVENTS) -> Provenance:
+def provenance(trials_source: str = EVENTS, participant: str = "sub-001") -> Provenance:
     return Provenance(
-        participant="sub-001",
+        participant=participant,
         recording=RECORDING,
         dataset="DS-003",
         dataset_version="v1.1.0",
@@ -400,20 +402,28 @@ LOUD_V = 3.0e-4
 rather than by a flag this test sets."""
 
 
-def epoch_at(trial: int, amplitude_v: float, start: int) -> Epoch:
+def epoch_at(
+    trial: int,
+    amplitude_v: float,
+    start: int,
+    band: str = "3.3-4.2",
+    participant: str = "sub-001",
+) -> Epoch:
     return Epoch(
         trial=trial,
-        band="3.3-4.2",
+        band=band,
         is_tutorial=False,
         block="main",
         span=span_of(EPOCH_SAMPLES, start),
         data=tone(amplitude_v, EPOCH_SAMPLES),
-        provenance=provenance(),
+        provenance=provenance(participant=participant),
         dropped=no_dropouts(EPOCH_SAMPLES),
     )
 
 
-def reported_of(*epochs: Epoch) -> tuple[tuple[FeatureTable, ...], RejectionReport]:
+def reported_of(
+    *epochs: Epoch, participant: str = "sub-001"
+) -> tuple[tuple[FeatureTable, ...], RejectionReport]:
     """The two calls `reported_tables` makes once the data layer has handed it its arrays.
 
     `screen` first and `feature_table_of` over **`screened.survivors`** second, in that order,
@@ -423,14 +433,14 @@ def reported_of(*epochs: Epoch) -> tuple[tuple[FeatureTable, ...], RejectionRepo
         marker=ADMISSIBLE_MARKER,
         span=span_of(FOOTING_SAMPLES),
         data=tone(REST_V, FOOTING_SAMPLES),
-        provenance=provenance(),
+        provenance=provenance(participant=participant),
         dropped=no_dropouts(FOOTING_SAMPLES),
     )
     screened = screen(
         Epochs(
             epochs=epochs,
             reference=reference,
-            provenance=provenance(),
+            provenance=provenance(participant=participant),
             recording_dropouts=Dropouts(source=EVENTS, items=()),
         ),
         footing_of(reference),
@@ -494,3 +504,135 @@ def test_offering_a_rejected_epoch_to_the_reporting_path_is_refused_with_its_rea
         feature_table_of(rejected, footing_powers_of(screened.footing))
     assert "rejected" in str(refused.value)
     assert "rms" in str(refused.value).lower(), "the refusal does not say what it was rejected for"
+
+
+# --- RF-8: the walk the owner has been running by hand ------------------------------------
+
+
+MENTAL_STATES = ("workload", "effort", "attention", "fatigue", "engagement", "felt")
+"""Words the report may not use about a figure. `RNF-6`: the caveats say what the label is and the
+command adds no sentence of its own beyond them."""
+
+
+def walked(*participants: str, loud: bool = True) -> tuple[Walk, int]:
+    """A walk over one or more participants, and the rows it would have written.
+
+    Each participant contributes three epochs in two difficulty bands, one of them over `Q-007`'s
+    RMS limit, so there is something to reject and something that is not rejected to count beside
+    it.
+    """
+    walk = Walk(dataset="DS-003", version="v1.1.0", files_verified=209, bytes_verified=900_160_531)
+    rows = 0
+    for participant in participants:
+        tables, report = reported_of(
+            epoch_at(7, 2.0 * REST_V, 30_000, participant=participant),
+            epoch_at(8, LOUD_V if loud else 2.0 * REST_V, 31_500, participant=participant),
+            epoch_at(9, 2.0 * REST_V, 33_000, band="5.5-6.4", participant=participant),
+            participant=participant,
+        )
+        walk.saw(Reported(participant=participant, tables=tables, screening=report))
+        rows += len(rows_of(tables))
+    return walk, rows
+
+
+def test_the_report_counts_the_rows_that_were_written_over_the_epochs_that_survived() -> None:
+    """The agreement is the test and not the constant: both figures come from the same run."""
+    walk, rows = walked("sub-001")
+    assert rows == walk.kept * 120
+    assert f"{rows:,} rows written over {walk.kept:,} surviving epochs" in walk.lines(
+        rows=rows, caveats=8 * walk.kept
+    )
+
+
+def test_the_total_is_the_sum_of_the_bands_and_not_a_second_count() -> None:
+    """A report counting the same thing twice is a report that can disagree with itself."""
+    walk, _ = walked("sub-001", "sub-003")
+    assert walk.considered == sum(count.considered for count in walk.per_band)
+    assert walk.rejected == sum(count.rejected for count in walk.per_band)
+    assert walk.rejected == walk.by_dropped + walk.by_rms
+
+
+def test_the_proportion_is_reported_per_band_and_not_only_as_a_total() -> None:
+    """`Q-007`'s rule in as many words, and the line is the band's own `__str__`."""
+    walk, rows = walked("sub-001")
+    said = walk.lines(rows=rows, caveats=8 * walk.kept)
+    for count in walk.per_band:
+        assert f"  {count}" in said
+    assert {count.band for count in walk.per_band} == {"3.3-4.2", "5.5-6.4"}
+
+
+def test_a_band_that_lost_nothing_is_reported_with_a_zero() -> None:
+    """Zero is a proportion, not an absence: a band missing from the report is unexplained."""
+    walk, rows = walked("sub-001")
+    quiet = next(count for count in walk.per_band if count.band == "5.5-6.4")
+    assert (quiet.rejected, quiet.considered) == (0, 1)
+    assert "band 5.5-6.4: 0 of 1 rejected (0.00%)" in "\n".join(
+        walk.lines(rows=rows, caveats=8 * walk.kept)
+    )
+
+
+def test_two_participants_are_added_up_rather_than_reported_one_after_another() -> None:
+    """Eighteen participants have eighteen counts of each band, and `Q-007` asks for one."""
+    one, _ = walked("sub-001")
+    two, _ = walked("sub-001", "sub-003")
+    assert two.considered == 2 * one.considered
+    assert [count.band for count in two.per_band] == [count.band for count in one.per_band]
+    assert two.rejected == 2 * one.rejected
+
+
+def test_the_report_names_both_of_q_007s_thresholds_with_their_limits() -> None:
+    """`RF-8`: *by which of `Q-007`'s two thresholds*, and the limits are read off the rule.
+
+    The two paragraphs of provenance behind them are **not** printed: they are 400 characters
+    each, they are in the caveats beside the table already, and a report nobody finishes reading
+    is a report. What the terminal gets is the count, the limit and where to find the rest.
+    """
+    walk, rows = walked("sub-001")
+    said = "\n".join(walk.lines(rows=rows, caveats=8 * walk.kept))
+    limits = walk.reports[0].rule.declared()
+    assert f"{walk.by_dropped:,} by dropped samples ({limits['epoch_dropped_limit']})" in said
+    assert f"{walk.by_rms:,} by RMS ({limits['rms_limit_uv']})" in said
+    assert "35" in said and "100" in said, "the thresholds themselves are not in the report"
+
+
+def test_the_report_says_the_verification_happened_before_anything_was_read() -> None:
+    """`RF-10`'s evidence, where the owner reads it: `CA-7` is him running this and looking."""
+    walk, rows = walked("sub-001")
+    said = "\n".join(walk.lines(rows=rows, caveats=8 * walk.kept))
+    assert "209 file(s) and 900,160,531 byte(s) verified" in said
+    assert "before anything was read" in said
+
+
+def test_the_report_points_at_what_the_figures_may_not_claim() -> None:
+    """`RNF-6`: it points at the caveats rather than summarising them in words of its own."""
+    walk, rows = walked("sub-001")
+    said = "\n".join(walk.lines(rows=rows, caveats=8 * walk.kept))
+    assert f"{8 * walk.kept:,} records beside them" in said
+    assert "may not claim" in said
+
+
+def test_the_report_says_nothing_about_a_mental_state() -> None:
+    """`RNF-6`, as a property of the output: no word of this report is about what anybody felt."""
+    walk, rows = walked("sub-001")
+    said = "\n".join(walk.lines(rows=rows, caveats=8 * walk.kept)).lower()
+    offenders = [word for word in MENTAL_STATES if word in said]
+    assert offenders == [], f"the report uses {offenders}, which belongs to no figure it carries"
+
+
+def test_the_bands_are_in_a_stated_order() -> None:
+    """`RF-13`: two runs print the same lines, which a dictionary's insertion order would not."""
+    walk, _ = walked("sub-001")
+    assert [count.band for count in walk.per_band] == sorted(count.band for count in walk.per_band)
+
+
+def test_the_report_says_what_the_writer_wrote_and_not_what_it_expected() -> None:
+    """The mutation this is here for: `rows` computed as `kept × 120` instead of taken.
+
+    The two agree on every healthy run, which is exactly why the agreement test above cannot see
+    the difference. Here the writer is made to disagree, and the report must say the writer's
+    number: a report that recomputes what it is reporting cannot report a disagreement.
+    """
+    walk, _ = walked("sub-001")
+    said = "\n".join(walk.lines(rows=7, caveats=3))
+    assert "7 rows written" in said
+    assert "3 records beside them" in said
