@@ -51,6 +51,14 @@ EXIT_OK = 0
 EXIT_NOT_REPORTABLE = 1
 """A row could not state a provenance field, so nothing was written (`RF-5`, `RF-6`)."""
 
+TOOL = "neuroprofile features"
+"""What the digests name as the thing that wrote them (`RF-7`), as a manifest's `integrity.tool`
+names the command that hashed it.
+
+A constant and not `parser.prog`: `RF-2` keeps two ways of invoking this command, and two runs over
+the same bytes must not differ by which of them was typed (`RF-13`).
+"""
+
 BESIDE_REQUIRED: tuple[str, ...] = ("scope", "key", "value")
 """What a record beside the table must be able to state.
 
@@ -123,6 +131,7 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
                 destination=caveats,
                 required=BESIDE_REQUIRED,
             ),
+            TOOL,
         )
     except (TableError, ReportingError) as refused:
         print(f"{parser.prog}: nothing was written. {refused}")
@@ -130,4 +139,7 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
 
     print(f"wrote {written.table:,} rows to {destination.as_posix()}")
     print(f"and {written.beside:,} records beside it in {caveats.as_posix()}")
+    for entry in written.digests:
+        print(f"{entry.sha256}  {entry.path}  ({entry.bytes:,} bytes)")
+    print(f"digests in {written.manifest.as_posix()}")
     return EXIT_OK

@@ -36,6 +36,24 @@ calls wide, and that ordering decides which way it falls: a caveats file with no
 a reader finding nothing to misread, and a table with no caveats is exactly what `RF-6` exists to
 prevent.
 
+## `RF-7`: what was written can be checked, by anyone, later
+
+Story `#142` adds a third file, and `RF-6`'s *together or neither* now covers all three. It carries
+each written file's `sha256` **in the shape the manifest already uses for the data it describes** —
+`path`, `bytes`, `sha256`, under `files:`, with an `integrity:` block beside them — so a reader who
+can check `DS-003` can check this with the same eyes and the same command.
+
+Two decisions in it are worth their lines:
+
+- **The digest is taken of the temporary file, before the rename.** Same bytes, and it means the
+  destination is never in place unhashed.
+- **There is no date in it.** The manifest's `integrity.hashed` records a human act at a moment;
+  this records the bytes of a file the command has just written, and `RF-13` asks for *the same
+  inputs produce byte-identical outputs*. A date is not an input. It would make two runs differ on
+  the stroke of midnight and agree by luck the rest of the time, which is the worst of both.
+
+The one file with no digest is the digests file: nothing can carry its own.
+
 ## `RF-5`: *writes nothing* means nothing, including half a file
 
 A row that cannot declare a provenance field is not written — and neither is any other row, even
@@ -58,6 +76,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yaml
+
+from .checksums import digest
+
 PROCESSED = Path("data") / "processed"
 """Where a derived table goes. `.gitignore` holds this path already, and `ADR-0003` line 93 says
 derived artifacts are not versioned today."""
@@ -65,6 +87,12 @@ derived artifacts are not versioned today."""
 SUFFIX = ".csv"
 """`RNF-2`: the standard library writes this one, so reporting a table adds no dependency.
 `CA-8` is where the owner says whether it stays."""
+
+DIGESTS = "digests"
+"""What the file carrying the `sha256` of the others is called (`RF-7`)."""
+
+DIGESTS_SUFFIX = ".yaml"
+"""The manifests are YAML and this is their shape, so a reader needs no second parser."""
 
 BESIDE = "caveats"
 """What the file beside the table is called, after the thing `RF-6` exists for.
@@ -108,11 +136,40 @@ class Draft:
 
 
 @dataclass(frozen=True, slots=True)
+class Digest:
+    """One written file as the manifest spells one: the name, the bytes counted, the `sha256`.
+
+    `bytes` is **counted while hashing** and not read off `stat`, which is `checksums`' own
+    doctrine: a report that trusts the metadata of the thing it was verifying reports a number it
+    did not measure.
+    """
+
+    path: str
+    bytes: int
+    sha256: str
+
+    def declared(self) -> dict[str, object]:
+        """The three keys the manifest uses for a file, in the manifest's own order."""
+        return {"path": self.path, "bytes": self.bytes, "sha256": self.sha256}
+
+
+@dataclass(frozen=True, slots=True)
 class Written:
-    """How many rows reached each file. Both numbers, or neither file (`RF-6`)."""
+    """How many rows reached each file, and the digest of every file written (`RF-6`, `RF-7`).
+
+    `digests` is in the order the files were written — the table, then the file beside it — which
+    is stated here rather than left to whatever the loop happened to do (`RF-13`).
+    """
 
     table: int
     beside: int
+    digests: tuple[Digest, ...]
+    manifest: Path
+
+
+def digests_for(destination: Path) -> Path:
+    """Where the `sha256` of everything this command wrote goes (`RF-7`), beside the table."""
+    return destination.with_name(f"{destination.stem}-{DIGESTS}{DIGESTS_SUFFIX}")
 
 
 def beside_for(destination: Path) -> Path:
@@ -194,28 +251,61 @@ def write_table(
     return written
 
 
-def write_both(table: Draft, beside: Callable[[], Draft]) -> Written:
-    """Write a table and the file beside it, or write neither (`RF-6`).
+def _digest_of(destination: Path) -> Digest:
+    """The temporary file's `sha256`, recorded under the name it is about to be renamed to."""
+    found, read = digest(_partial_of(destination))
+    return Digest(path=destination.name, bytes=read, sha256=found)
 
-    `beside` is a callable and not a draft because its rows do not exist yet when this is called:
-    what belongs beside the table is gathered **while** the table's rows stream past, and asking for
-    it first would mean holding every row in memory to find out.
 
-    Neither destination is touched until both temporary files are complete. The file beside the
-    table is renamed first, so that the only window left — two `replace` calls, both files already
-    written — falls on the side `RF-6` cares less about: a reader finding caveats with no table has
-    nothing to misquote.
+def _digests_document(digests: Sequence[Digest], tool: str) -> str:
+    """The digests in the manifest's own shape: `files:`, and an `integrity:` block beside them.
+
+    `sort_keys=False` because the manifest spells `path`, `bytes`, `sha256` in that order and a
+    reader comparing the two files should not have to notice that one of them is alphabetical.
     """
-    drafts = [table]
+    return yaml.safe_dump(
+        {
+            "files": [entry.declared() for entry in digests],
+            "integrity": {"tool": tool, "total_bytes": sum(entry.bytes for entry in digests)},
+        },
+        sort_keys=False,
+        allow_unicode=True,
+    )
+
+
+def write_both(table: Draft, beside: Callable[[], Draft], tool: str) -> Written:
+    """Write a table, the file beside it and the digests of both, or write none of them.
+
+    `RF-6` and `RF-7`. `beside` is a callable and not a draft because its rows do not exist yet
+    when this is called: what belongs beside the table is gathered **while** the table's rows
+    stream past, and asking for it first would mean holding every row in memory to find out.
+
+    `tool` is what the digests name as the thing that wrote them, the way a manifest's
+    `integrity.tool` names the command that hashed it. It is a constant of the caller and never
+    the `prog` it was invoked by, or two runs of one command would differ by how it was typed.
+
+    No destination is touched until every temporary file is complete. They are then renamed with
+    the table **last**, so that the only window left — three `replace` calls over files already
+    written — falls where `RF-6` cares least: a reader finding caveats with no table has nothing to
+    misquote, and a table whose caveats are missing is the artifact the requirement exists to
+    prevent.
+    """
+    manifest = digests_for(table.destination)
+    partials = [_partial_of(table.destination)]
     try:
         rows = _stream(table)
         second = beside()
-        drafts.append(second)
+        partials.append(_partial_of(second.destination))
         records = _stream(second)
+        digests = (_digest_of(table.destination), _digest_of(second.destination))
+        partials.append(_partial_of(manifest))
+        with _partial_of(manifest).open("w", encoding="utf-8", newline="") as handle:
+            handle.write(_digests_document(digests, tool))
         _partial_of(second.destination).replace(second.destination)
+        _partial_of(manifest).replace(manifest)
         _partial_of(table.destination).replace(table.destination)
     except BaseException:
-        for draft in drafts:
-            _partial_of(draft.destination).unlink(missing_ok=True)
+        for partial in partials:
+            partial.unlink(missing_ok=True)
         raise
-    return Written(table=rows, beside=records)
+    return Written(table=rows, beside=records, digests=digests, manifest=manifest)
