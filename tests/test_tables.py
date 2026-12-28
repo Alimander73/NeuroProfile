@@ -16,11 +16,14 @@ Nothing here reads a dataset and nothing reaches the network. Every byte is writ
 from __future__ import annotations
 
 import csv
+import hashlib
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 import pytest
+import yaml
 
+from neuroprofile.data import tables
 from neuroprofile.data.tables import (
     PROCESSED,
     Draft,
@@ -34,6 +37,7 @@ from neuroprofile.data.tables import (
 COLUMNS = ("participant", "trial", "band", "region")
 REQUIRED = ("participant", "trial")
 ASIDE = ("scope", "key", "value")
+TOOL = "neuroprofile features"
 ASIDE_ROWS: tuple[dict[str, str], ...] = ({"scope": "dataset", "key": "unit", "value": "V**2"},)
 
 
@@ -59,6 +63,7 @@ def write(
     return write_both(
         Draft(rows=rows, columns=columns, destination=destination, required=required),
         lambda: aside(destination, beside),
+        TOOL,
     )
 
 
@@ -297,6 +302,126 @@ def test_the_table_is_not_in_place_while_the_file_beside_it_is_being_built(
     write_both(
         Draft(rows=[{"participant": "sub-001"}], columns=("participant",), destination=target),
         beside,
+        TOOL,
     )
     assert seen == [False], "the table was already in place when its caveats were asked for"
     assert target.exists()
+
+
+# --- RF-7 and RF-13: what was written can be checked, and twice gives the same bytes -------
+
+
+def document_in(path: Path) -> dict[str, object]:
+    """The digests as a reader with a YAML parser sees them — the manifests' own parser."""
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(loaded, dict)
+    return loaded
+
+
+def pair(tmp_path: Path, participant: str = "sub-001") -> Written:
+    """One run of the writer, into a directory of its own."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    return write(
+        [{"participant": participant, "trial": "1", "band": "delta", "region": ""}],
+        COLUMNS,
+        tmp_path / "DS-003-features.csv",
+        required=REQUIRED,
+    )
+
+
+def test_every_file_written_is_accompanied_by_its_sha256(tmp_path: Path) -> None:
+    """`RF-7`. Recomputed here with `hashlib` rather than with the function under test."""
+    written = pair(tmp_path)
+    recorded = {entry.path: entry.sha256 for entry in written.digests}
+    assert set(recorded) == {"DS-003-features.csv", "DS-003-features-caveats.csv"}
+    for name, stated in recorded.items():
+        assert stated == hashlib.sha256((tmp_path / name).read_bytes()).hexdigest(), (
+            f"the digest recorded for {name} is not the digest of {name}"
+        )
+
+
+def test_the_digests_are_written_in_the_shape_the_manifest_uses(tmp_path: Path) -> None:
+    """`RF-7`: *in the same shape the manifest uses for the data it describes*."""
+    written = pair(tmp_path)
+    document = document_in(written.manifest)
+    files = document["files"]
+    assert isinstance(files, list)
+    for entry in files:
+        assert list(entry) == ["path", "bytes", "sha256"]
+    assert list(document) == ["files", "integrity"]
+
+
+def test_the_bytes_recorded_are_the_bytes_the_file_has(tmp_path: Path) -> None:
+    """Counted while hashing, so a file whose length the digests got wrong is a failure here."""
+    written = pair(tmp_path)
+    for entry in written.digests:
+        assert entry.bytes == (tmp_path / entry.path).stat().st_size
+    assert document_in(written.manifest)["integrity"] == {
+        "tool": TOOL,
+        "total_bytes": sum(entry.bytes for entry in written.digests),
+    }
+
+
+def test_nothing_dated_reaches_the_digests(tmp_path: Path) -> None:
+    """`RF-13`. A manifest records when a person hashed it; a date is not an input of this.
+
+    Asserted as *these keys and no others* rather than as *no key called `hashed`*: a timestamp
+    under any name fails this, and a reader who adds one has to come here and say so.
+    """
+    written = pair(tmp_path)
+    document = document_in(written.manifest)
+    integrity = document["integrity"]
+    assert isinstance(integrity, dict)
+    assert sorted(integrity) == ["tool", "total_bytes"]
+
+
+def test_the_digests_are_in_the_order_the_files_were_written(tmp_path: Path) -> None:
+    """`RF-13`: *stated, not incidental*. The table, then the file beside it."""
+    written = pair(tmp_path)
+    assert [entry.path for entry in written.digests] == [
+        "DS-003-features.csv",
+        "DS-003-features-caveats.csv",
+    ]
+
+
+def test_two_runs_over_the_same_rows_give_byte_identical_files(tmp_path: Path) -> None:
+    """`CA-5`, and comparing bytes is the only way this can fail for the right reason.
+
+    A test comparing parsed contents would pass while the files differed in ordering, spacing or
+    line endings — and line endings are where `RNF-1`'s two platforms bite.
+    """
+    first = pair(tmp_path / "first")
+    second = pair(tmp_path / "second")
+    for one, other in zip(
+        [first.manifest, *(tmp_path / "first" / e.path for e in first.digests)],
+        [second.manifest, *(tmp_path / "second" / e.path for e in second.digests)],
+        strict=True,
+    ):
+        assert one.read_bytes() == other.read_bytes(), f"{one.name} differs between two runs"
+    assert first.digests == second.digests
+
+
+def test_a_run_over_different_rows_does_not_give_the_same_bytes(tmp_path: Path) -> None:
+    """The positive control: a test that passed whatever was written would pass above too."""
+    first = pair(tmp_path / "first")
+    other = pair(tmp_path / "other", participant="sub-002")
+    assert first.digests != other.digests
+
+
+def test_the_line_ending_of_the_digests_does_not_depend_on_the_platform(tmp_path: Path) -> None:
+    """`RNF-1`. Text written through `open` would grow `\\r\\n` on Windows and break `CA-5`."""
+    assert b"\r\n" not in pair(tmp_path).manifest.read_bytes()
+
+
+def test_no_file_survives_a_run_whose_digests_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`RF-6` covers all three: the table and its caveats are complete and still land nowhere."""
+
+    def refuse(digests: object, tool: str) -> str:
+        raise OSError("the digests could not be written")
+
+    monkeypatch.setattr(tables, "_digests_document", refuse)
+    with pytest.raises(OSError, match="digests"):
+        pair(tmp_path)
+    assert sorted(path.name for path in tmp_path.iterdir()) == []

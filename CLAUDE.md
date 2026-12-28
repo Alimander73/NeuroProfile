@@ -76,9 +76,9 @@ features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields an
 caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
 samples**: 9,032 annotations cover 18,543, 8,137 inside the windows; **the reader and the epocher
 reject nothing** — rejection starts in `signal/rejection.py`. Still absent: **models, web**;
-`neuroprofile features` writes **two files** (`#141`): 149,640 rows in 39 columns with the 13
-fields, and **9,996 records beside them** — caveats and what else is the table's, written once,
-**or neither file**.
+`neuroprofile features` writes **three files** (`#142`): 149,640 rows in 39 columns with the 13
+fields, **9,996 records beside them** (caveats and what else is the table's) and the `sha256` of
+both. **All three or none**; two runs give the same bytes.
 **Nothing is a result**: no split, no model, no metric, no interval; `Q-004`, `Q-005` open.
 
 `Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
@@ -102,7 +102,7 @@ verified,
 versioned while the bytes are not. **18 participants, no session level.**
 
 **`Q-009`–`Q-012` closed 2026-12-11**: the **cue** is the underscored row and the calc window is
-`[cue − 6 s, cue)`; tutorial items are **in**, 70 primary and 63 beside it; the baseline is **not a
+`[cue − 6 s, cue)`; tutorial items are **in**, 70 primary, 63 beside it; the baseline is **not a
 class** but the 60 s window after `started_tutorial_artihmetic`.
 `Q-013` closed the same day: Butterworth order 3, **2-40 Hz**; `Q-014` closed 2026-12-22: five
 bands, two carrying their attenuation. **`Q-015` closed**: a reference and a labelled window **share
@@ -118,13 +118,13 @@ reaches `C-2` and `C-3` is open and the strict reading is provisional.
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing the ADR point; `#77`-`#95` built it. `ops/runs/` holds **two
-rows**, one `failed` and one **`finished`**: 11 turns, `0.408`, a 5,055-character report on `#90`,
+rows**, `failed` and **`finished`**: 11 turns, `0.408`, a 5,055-character report on `#90`,
 `permission_denials: []`. Three defects only running found: `--max-turns` is **not a flag of
-this CLI**, `USER` missing from the child's environment made the credential unreadable, and
-`max_usd_per_run: 0.5` sat **below the floor of the task**. Window `21:00-07:00`, ceilings `3.0`
+this CLI**, `USER` missing from the child's environment made the credential unreadable,
+`max_usd_per_run: 0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0`
 a run and `15` a month — **plan allowance, not money**: the subscription has no overage. The `QA & Validation Engineer` **reports and never
-approves**, now demonstrated: four boxes left to the owner, its inference marked as inference, a
-refusal to measure one thing and report it as another. **The guard has still never refused a real
-agent action.** The ladder waits for five merged agent pull requests; this run opened a comment. Six
-roles stay `planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised,
-a recorded postponement, not a drift.
+approves**: four boxes left to the owner, its inference marked as inference, a refusal to measure
+one thing and report it as another. **The guard has still never refused a real
+agent action.** The ladder waits for five merged agent pull requests; this run opened a comment. Six roles stay
+`planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a recorded
+postponement, not drift.

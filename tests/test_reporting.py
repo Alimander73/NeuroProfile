@@ -22,7 +22,7 @@ import pytest
 from numpy.typing import NDArray
 
 from neuroprofile.data.events import Dropouts
-from neuroprofile.data.tables import Draft, beside_for, write_both
+from neuroprofile.data.tables import Draft, beside_for, digests_for, write_both
 from neuroprofile.domain.reporting import (
     BESIDE_COLUMNS,
     DATASET_SCOPE,
@@ -60,6 +60,7 @@ REST_V = 1.0e-5
 TONE_HZ = 10.0
 EVENTS = "sub-001_task-arithmetic_events.tsv"
 RECORDING = "sub-001_task-arithmetic_eeg.vhdr"
+TOOL = "neuroprofile features"
 DS003_CHANNELS = (
     "Pz", "Fz", "Cz", "T6", "T5", "T4", "T3", "F8", "F7", "O2",
     "O1", "P4", "P3", "C4", "C3", "F4", "F3", "FP2", "FP1",
@@ -209,6 +210,7 @@ def beside_of(table: FeatureTable) -> tuple[list[dict[str, str]], list[dict[str,
 def written_pair(table: FeatureTable, tmp_path: Path) -> tuple[Path, Path]:
     """Both files on disk, through the writer the command uses and not a copy of it."""
     gathered = Beside()
+    tmp_path.mkdir(parents=True, exist_ok=True)
     destination = tmp_path / "DS-003-features.csv"
     rows = list(gathered.rows_of([table]))
     columns = tuple(dict.fromkeys(name for row in rows for name in row))
@@ -220,6 +222,7 @@ def written_pair(table: FeatureTable, tmp_path: Path) -> tuple[Path, Path]:
             destination=beside_for(destination),
             required=("scope", "key", "value"),
         ),
+        TOOL,
     )
     return destination, beside_for(destination)
 
@@ -348,3 +351,34 @@ def test_a_caveat_in_the_file_is_the_sentence_and_not_only_its_name(tmp_path: Pa
     assert "difficulty_range" in written["caveat label"]
     assert "never experienced load" in written["caveat label"]
     assert "Q-002" in written["caveat label"], "a sentence whose source nobody can name"
+
+
+# --- RF-13: the same inputs, the same bytes ------------------------------------------------
+
+
+def test_two_runs_over_the_same_epoch_give_byte_identical_files(tmp_path: Path) -> None:
+    """`CA-5` over a real reported table rather than over made-up rows.
+
+    The two tables are built **separately**, by two calls of the same path, so this also asks the
+    pipeline behind them for the same figures twice: a spectrum, a band power, a normalisation and
+    120 declarations. Only the bytes are compared, which is the only comparison that can fail for
+    the right reason.
+    """
+    first = written_pair(table_of(), tmp_path / "first")
+    second = written_pair(table_of(), tmp_path / "second")
+    for one, other in zip(first, second, strict=True):
+        assert one.read_bytes() == other.read_bytes(), f"{one.name} differs between two runs"
+    for one in first:
+        assert one.stat().st_size > 0
+
+
+def test_the_digests_of_two_runs_agree(tmp_path: Path) -> None:
+    """`CA-5`: *digests included*. The file that says what was written says the same thing twice."""
+    first = digests_for(written_pair(table_of(), tmp_path / "first")[0])
+    second = digests_for(written_pair(table_of(), tmp_path / "second")[0])
+    assert first.read_text(encoding="utf-8") == second.read_text(encoding="utf-8")
+
+
+def test_the_records_beside_the_table_are_gathered_in_the_same_order_twice() -> None:
+    """A set iterated somewhere in here would pass the file comparison only by luck."""
+    assert beside_of(table_of())[1] == beside_of(table_of())[1]
