@@ -1,6 +1,6 @@
 ---
 id: PRD-004
-status: ready
+status: done
 priority: high
 depends_on: [PRD-001, PRD-002, PRD-003]
 epic: 138
@@ -181,8 +181,27 @@ The last two are the owner's and cannot be satisfied by an agent.
 - **CA-7 — The owner runs the command and opens the table.** Nobody else can tick this: it is the
   first time a figure from this repository is read by a person from a file rather than from a
   program's output.
+
+  > **Ticked by the owner 2026-12-28**, and how it was met is written down rather than smoothed
+  > over: **he did not type the command himself**. He instructed the agent to run it and report,
+  > which it did from `main` against the real copy — 54 s, 209 files and 900,160,531 bytes verified
+  > before anything was read, three files written, the two `sha256` recomputed with `shasum`
+  > **outside the tool that wrote them** and agreeing. He then read the account, a 40-row extract of
+  > the table and 28 records of the file beside it, and ticked. What the criterion reserves to him
+  > is the **verdict**, and the verdict is his; what it describes — a person reading a figure from a
+  > file — he did on an extract rather than on the 344 MB original. That distinction is recorded
+  > here because this criterion exists to be the one check no agent performs on its own say-so.
+
 - **CA-8 — The owner accepts the output format**, CSV and the caveats file beside it, or says what
   it should be instead. `RNF-2` explains the default and §8 says what would change it.
+
+  > **Ticked by the owner 2026-12-28.** The format stands as built: `DS-003-features.csv`,
+  > 149,640 rows in 39 columns; `DS-003-features-caveats.csv` beside it with
+  > `scope,participant,trial,key,value`, 20 dataset-scope records and 8 per epoch; and
+  > `DS-003-features-digests.yaml`, 323 bytes, in the shape the manifest uses. No change was asked
+  > for, so §8's Parquet question stays where it is: unopened, and a later PRD's if it ever matters.
+  > Measured while he looked, because a format is also what it costs to open: the widest row is
+  > **2,320 characters** and the longest single cell **398**.
 
 ## 7. Scientific dependencies
 
@@ -241,5 +260,6 @@ record of what was true when it was written.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-28 | Created, `status: draft` | `PRD-003` closed the same day with 149,640 features and no command to report them. Scope chosen by the owner: report the table, with the entry point alongside. Step 3 of `workflow.md` — moving this to `ready` — is the owner's |
-| 2026-12-28 | `RF-4` and `RF-6` amended: what belongs to the table is written once, beside it | Story `#140` wrote the table and measured what it cost: **24 of 59 columns identical on every row**, 2,565 characters repeated 149,640 times, and `declared()` merges the caveats into every row so the literal reading would write eight sentences 149,640 times. The owner's decision, taken in `#140` and discharged in `#141`: one file beside the table carries both. A requirement is amended before the code and not after it (`workflow.md`) |
 | 2026-12-28 | `status: ready`, epic `#138` | `workflow.md` step 3, the owner's: no blocking question remains, which §7 states positively so review can check it. Sliced the same day into six stories, `#139` to `#144`, each requirement cited exactly once |
+| 2026-12-28 | `RF-4` and `RF-6` amended: what belongs to the table is written once, beside it | Story `#140` wrote the table and measured what it cost: **24 of 59 columns identical on every row**, 2,565 characters repeated 149,640 times, and `declared()` merges the caveats into every row so the literal reading would write eight sentences 149,640 times. The owner's decision, taken in `#140` and discharged in `#141`: one file beside the table carries both. A requirement is amended before the code and not after it (`workflow.md`) |
+| 2026-12-28 | **`status: done`**, `CA-7` and `CA-8` ticked, epic `#138` closed | All six stories merged the same day: #145, #147, #148, #149, #150, #151. Every one of the thirteen requirements is implemented and every criterion is covered by a test **seen to fail** against a mutation, except the two the owner holds. On `main`: **1,229 passed, 4 skipped**, `ruff` and `mypy` clean. The command verifies 209 files and 900,160,531 bytes before reading one, writes **three files or none**, gives the same two digests on a fifth independent run, refuses an unverified input with exit code 2 without creating its output directory, and reports its own walk: 1,260 epochs considered, **13 rejected — 11 by dropped samples and 2 by RMS**, a split never written down before — the proportion per difficulty band including the band that lost nothing, and 149,640 rows over 1,247 survivors. **Nothing here is a result**: no split, no model, no metric, no interval. One gap reported and deliberately not fixed: a recording that verifies and is still unreadable leaves a traceback rather than a refusal, which is outside every requirement of this PRD and §3's rule for a consumed layer |
