@@ -70,8 +70,7 @@ enforcement: the canon, the vision, the process, ADR-0001 to ADR-0006, and the s
 all of it.
 
 `src/neuroprofile/data/` and `signal/` exist: `PRD-001`'s readers, `PRD-002`'s epocher and
-`PRD-003`'s features, **all three `done`** — `PRD-003` since 2026-12-28, `CA-9` and `CA-10` ticked —
-so the real copy gives **1,260 epochs of 1,500 samples**, **13 rejected** by `Q-007` and **149,640
+`PRD-003`'s features, **all three `done`** (`PRD-003` 2026-12-28, `CA-9`/`CA-10` ticked), so the real copy gives **1,260 epochs of 1,500 samples**, **13 rejected** by `Q-007` (**11** dropped, **2** RMS) and **149,640
 features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields and `RF-13`'s 8
 caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
 samples**: 9,032 annotations cover 18,543, 8,137 inside the windows; **the reader and the epocher
@@ -79,7 +78,8 @@ reject nothing**: rejection starts in `signal/rejection.py`. Still absent: **mod
 `neuroprofile features` writes **three files** (`#142`): 149,640 rows in 39 columns with the 13
 fields, **9,996 records beside them** (caveats and what else is the table's) and the `sha256` of
 both. **All three or none**; two runs give the same bytes, and **nothing is read before its
-checksum matches** (`#143`), with no way to skip it.
+checksum matches** (`#143`), with no way to skip it, and the run **reports its own walk**
+(`#144`): epochs considered, rejected by which threshold, the proportion **per band**.
 **Nothing is a result**: no split, no model, no metric, no interval; `Q-004`, `Q-005` open.
 
 `Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
@@ -113,17 +113,16 @@ never the architecture, and a test keeps its objects out of `signal/`.
 channels** only.
 `#63` discharged what `Q-012` and the protocol owed: fitting a per-participant transform on
 labelled trials is **refused with its reason**; the footing is the fixation window; the **named**
-path is enforced, not a sandbox. It also raised **`Q-016`**: whether that rule
+path is enforced. It also raised **`Q-016`**: whether that rule
 reaches `C-2` and `C-3` is open, the strict reading provisional.
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing the ADR point; `#77`-`#95` built it. `ops/runs/` holds **two
-rows**, `failed` and **`finished`**: 11 turns, `0.408`, a 5,055-character report on `#90`,
-`permission_denials: []`. Three defects only running found: `--max-turns` is **not a flag**, `USER` missing from the child's environment made the credential unreadable,
-`max_usd_per_run: 0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0`
+rows**, `failed` and **`finished`**: 11 turns, `0.408`, a 5,055-character report on `#90`.
+Three defects only running found: `--max-turns` is **not a flag**, `USER` was missing from the
+child's environment, `max_usd_per_run: 0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0`
 a run and `15` a month — **plan allowance, not money**: the subscription has no overage. The `QA & Validation Engineer` **reports and never
-approves**: four boxes left to the owner, its inference marked as inference, a refusal to report
-one measurement as another. **The guard has still never refused a real
-agent action.** The ladder waits for five merged agent pull requests; this run opened a comment. Six roles stay
+approves**: four boxes left to the owner, its inference marked as inference. **The guard has still never refused a real
+agent action.** The ladder waits for five merged agent pull requests. Six roles stay
 `planned`, the `EEG Data Engineer` among them: fourteen of its stories ran supervised, a recorded
-postponement, not drift.
+postponement.
