@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-018`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-019`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -1918,3 +1918,89 @@ artefact inside a long window, nor one bad channel diluted by eighteen good ones
 how a 1,390.9 µV epoch lives inside a recording whose footing reads 50.57 µV. Nothing here is
 evidence that the footings contain no artefact; it is evidence about their mean square, which is a
 different claim.
+
+---
+
+## Q-018 — Does the recording's DC offset leave a startup transient inside any window this project reports?
+
+**Status:** **open — raised 2026-12-28** by issue `#109`, closed as `not planned`, whose second
+observation was the only part of it worth keeping · downstream of `Q-013` (the filter) and `Q-007`
+(what rejects an epoch) · **not blocking**: no table is reported anywhere and there is no CLI, so no
+figure is in front of anybody yet
+
+**The question, in one sentence.** `filtering.py` hands `mne.filter.filter_data` the raw volts of
+the 19 EEG channels without subtracting each channel's mean first, and a Butterworth IIR filter fed
+a large step at its first sample rings before it settles — so the question is whether that ringing
+reaches far enough into the recording to land inside a window this project epochs, and if it does,
+what to do about it.
+
+**Why it exists, and where it came from, stated plainly.** Issue `#109` arrived as a technical
+report wrapped around a request to list this repository on a third-party site. Its first point —
+that the effective order doubles under `Phase.ZERO_PHASE` — was **already discharged**, and more
+strongly than it asked: `FilterParameters` carries `passes` and `effective_order` and states them on
+every figure, and story `#61` **measured** the response instead of computing it. Its second point is
+this one, and nothing in this repository had looked at it. A promotional envelope does not make an
+observation wrong, and discarding it with the envelope would have been the easy mistake.
+
+**Measured 2026-12-28, on the real downloaded copy.** The program is quoted whole with its unedited
+output in
+[`../logbook/2026-12/2026-12-28T1407-the-dc-offset-and-where-the-first-window-starts.md`](../logbook/2026-12/2026-12-28T1407-the-dc-offset-and-where-the-first-window-starts.md).
+
+| Measured | Result |
+| --- | --- |
+| Largest \|DC offset\| on any EEG channel of any participant | **1,461,507.6 µV** — 1.46 V |
+| Smallest of the 18 per-participant maxima | **133,561.4 µV** |
+| Median \|offset\| across a participant's 19 channels | **92,678 to 803,651 µV** |
+| Earliest window of all 18, epoch or reference, in samples | **3,073** — `sub-001` |
+| The same, in seconds from the first sample | **12.3 s** |
+| Latest first window | **123.0 s** — `sub-010` |
+| Participants with a rejected epoch, and their margin | `sub-005` 89.9 s, `sub-008` 20.2 s, `sub-011` 59.6 s, `sub-012` 13.8 s, `sub-013` 33.2 s, `sub-020` 29.2 s |
+| `sub-001`, the shortest margin **and** the largest offset | **no rejected epoch at all** |
+
+**So the premise is confirmed and the conclusion is not.** The offsets are real and they are large —
+the issue was right about that. What it does not establish, and what this repository has not
+measured, is **how long the transient lasts**. The smallest margin, 12.3 s, is the same order of
+magnitude as the "multi-second" the issue describes, so the margin does not settle it either way.
+
+**Three things already stand between that offset and a reported figure**, which is why this is a
+question and not a defect:
+
+1. **The filter is a 2-40 Hz band-pass.** In steady state the DC component is not in the passband at
+   all; only the settling is at issue, not the offset itself.
+2. **`RF-15`'s `detrend="constant"`**: Welch removes the mean of **each 500-sample segment** before
+   its FFT, so whatever slow residue survives inside a window is removed per segment before any band
+   power is computed. This is the referent's own setting, read first-hand on 2026-12-23.
+3. **`Q-007`'s 100 µV RMS**, which would reject an epoch whose ringing were large enough to dominate
+   it — and on `sub-001`, the worst case on both counts, it rejects nothing.
+
+None of the three is a measurement of the transient. The first two bound *which* component survives,
+not *how long*; the third is one number for a whole window and all 19 channels at once, and
+`Q-007`'s own closure says in terms that zero over a threshold is not a quality certificate.
+
+**One thing not verified, and it decides more than it looks.** Whether the referent's
+`stage2_preprocess.py` subtracts the channel mean before filtering is **unknown here**: only
+`stage4` was read first-hand, on 2026-12-23. If it does not, then subtracting it would make this
+pipeline diverge from the published one, and `C-1`'s comparison against the **0.269** group-holdout
+figure is a comparison of pipelines. That is `Q-014`'s option **B** argument again — *breaking
+comparability less visibly than changing the filter would* — and it is why option C below is not the
+obvious fix it appears to be.
+
+**The options, with the agent's recommendation and not its decision.**
+
+| | Option | What it costs, and what it buys |
+| --- | --- | --- |
+| A | Declare the margin sufficient and close this | **Cheapest, and not defensible on what is measured**: 12.3 s is not clearly longer than the transient the issue describes, and nobody has measured the transient |
+| **B** | **Measure how long the transient lasts, change nothing until the number exists** | **Recommended.** Filter each recording as it is and again with the channel mean removed, and report the first sample at which the two agree to within a stated tolerance, per participant and per channel. Changes no figure, no requirement and no code; produces the one number every other option needs. It also answers A honestly, in either direction |
+| C | Subtract the channel mean before filtering, always | Removes the cause rather than measuring it — and **may break comparability with the referent**, which the paragraph above says is unverified. It would also be a change to the preprocessing pipeline, which is the owner's |
+| D | Trim a declared lead-in from the recording before epoching | Discards real signal to avoid a transient whose length nobody knows, and needs **B**'s number to size the trim. `sub-001`'s first window at 12.3 s means a trim long enough to be safe could cost labelled trials |
+
+**What would settle it:** **B**'s measurement, then the owner. If the transient is extinguished
+inside a second, A becomes defensible with a figure behind it and this closes without touching a
+line of code. If it reaches past 12.3 s on any channel of any participant, then C and D become a
+real choice and the comparability question above has to be answered first — which means reading
+`stage2_preprocess.py` first-hand, the way `stage4` was read.
+
+**What this question does not touch.** No requirement, criterion or figure of `PRD-001`, `PRD-002`
+or `PRD-003` changes by its existence, and `PRD-003` stays `done`: its own closure rests on `CA-9`
+and `CA-10`, neither of which is about this. Nothing downstream is settled by it either way, because
+nothing downstream exists yet.
