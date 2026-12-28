@@ -216,8 +216,16 @@ feature PRD, and moving it to `ready` stays `workflow.md` step 3 and the owner's
 documentation —* `RF-2` *to* `RF-5` *carry the five bands and the attenuation each figure must
 state. That nothing is implemented is still true: the PRD holds requirements and no code.*
 **Twelve of seventeen questions are closed**, and the five that remain are `Q-004`, `Q-005`,
-`Q-006`, `Q-008` and `Q-016`. **`Q-017` was raised, measured and closed on 2026-12-23**, which no
-other question here has been: `Q-007`'s rule is written **per epoch**, and the reference window
+`Q-006`, `Q-008` and `Q-016`. ***Corrected 2026-12-28***: *now* **thirteen of eighteen**, *and the
+five that remain are the same five.* `Q-018` *was raised, measured and closed that day — the second
+to do all three in one day — on* **option A**, *after the agent ran the measurement its own option* **B**
+*asked for:* **under `Phase.ZERO_PHASE` the startup transient is zero**, 0.0 µV *at every sample of
+every channel of all 18 participants, because* `sosfiltfilt` *starts in steady state. Under*
+`Phase.SINGLE_PASS` *it would be* **2.712 s of up to 1,276,379 µV**, *which is the figure kept on the
+record rather than closed with it. Issue* `#109` *reported the phase doubling the effective order and
+the transient as two separate observations; the first is why the second does not apply here.*
+**`Q-017` was raised, measured and closed on 2026-12-23**, which no
+other question here had been before it: `Q-007`'s rule is written **per epoch**, and the reference window
 every per-participant feature is divided by **is not an epoch**. Its option **E** was run first —
 the 18 footings carry **24 to 158 dropped samples**, 0.160 % to 1.053 % of each window, and their
 RMS, **never computed in this repository until that day**, runs **19.25 to 50.57 µV** with none

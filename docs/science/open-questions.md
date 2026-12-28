@@ -1923,11 +1923,29 @@ different claim.
 
 ## Q-018 — Does the recording's DC offset leave a startup transient inside any window this project reports?
 
-**Status:** **open — raised 2026-12-28** by issue `#109`, closed as `not planned`, whose second
-observation was the only part of it worth keeping · **option B discharged the same day: the transient
-under `zero-phase` is zero** · downstream of `Q-013` (the filter) and `Q-007` (what rejects an epoch)
-· **not blocking**: no table is reported anywhere and there is no CLI, so no figure is in front of
-anybody yet
+**Status:** **closed 2026-12-28** — the thirteenth question in this file to close · **raised,
+measured and decided the same day**, the second to manage that after `Q-017` · raised by issue
+`#109`, closed as `not planned`, whose second observation was the only part of it worth keeping ·
+downstream of `Q-013` (the filter) and `Q-007` (what rejects an epoch) · it never blocked anything,
+and the closure changes **no number and no line of code**
+
+### The decision
+
+**Option A, taken by the owner on 2026-12-28** on the agent's recommendation, after the agent ran
+option **B** the same day and reported it: *the margin is sufficient, and this closes.* What makes
+A defensible is not the margin at all — it is that **under `Phase.ZERO_PHASE` there is no transient
+to have a margin against**. The measurement is below, and nothing in the repository changes.
+
+**Why A and not B as a standing obligation**, which is the only real alternative once B had run: B's
+number exists and is zero at every tolerance tried. Keeping the question open to re-measure it would
+be keeping open a question whose answer does not depend on anything that changes — not on the data,
+not on a threshold, not on a participant. It depends on the **phase**, and `RF-7` makes the phase
+travel with every figure, so a change to it cannot happen silently.
+
+**What stays on the record rather than closing with it:** `Phase.SINGLE_PASS` remains representable,
+and under it the transient is **2.712 s of up to 1,276,379 µV**. That figure is this closure's own,
+and it is the reason to read this question first if a declaration ever selects that phase. It is not
+a new question: nothing selects it, and `RF-7` means nothing can select it without saying so.
 
 **The question, in one sentence.** `filtering.py` hands `mne.filter.filter_data` the raw volts of
 the 19 EEG channels without subtracting each channel's mean first, and a Butterworth IIR filter fed
@@ -1988,12 +2006,12 @@ obvious fix it appears to be.
 
 **The options, with the agent's recommendation and not its decision.**
 
-| | Option | What it costs, and what it buys |
-| --- | --- | --- |
-| A | Declare the margin sufficient and close this | **Cheapest, and not defensible on what is measured**: 12.3 s is not clearly longer than the transient the issue describes, and nobody has measured the transient |
-| **B** | **Measure how long the transient lasts, change nothing until the number exists** | **Recommended.** Filter each recording as it is and again with the channel mean removed, and report the first sample at which the two agree to within a stated tolerance, per participant and per channel. Changes no figure, no requirement and no code; produces the one number every other option needs. It also answers A honestly, in either direction |
-| C | Subtract the channel mean before filtering, always | Removes the cause rather than measuring it — and **may break comparability with the referent**, which the paragraph above says is unverified. It would also be a change to the preprocessing pipeline, which is the owner's |
-| D | Trim a declared lead-in from the recording before epoching | Discards real signal to avoid a transient whose length nobody knows, and needs **B**'s number to size the trim. `sub-001`'s first window at 12.3 s means a trim long enough to be safe could cost labelled trials |
+| | Option | Verdict | What it costs, and what it buys |
+| --- | --- | --- | --- |
+| **A** | **Declare the margin sufficient and close this** | **taken 2026-12-28** | When written it was *cheapest and not defensible*, because nobody had measured the transient. **B** measured it at zero, so A closes on a measurement instead of on an absence of one, at no cost in code |
+| B | Measure how long the transient lasts, change nothing until the number exists | **run, and discharged the same day** | **Recommended when written, and it was the right order.** Filter each recording as it is and again with the channel mean removed, and report the first sample at which the two agree. It produced the one number every other option needed, and answered A in A's favour |
+| C | Subtract the channel mean before filtering, always | **not taken** | Removes a cause that does not exist here, and **may break comparability with the referent**, which is unverified above. A change to the preprocessing pipeline, which is the owner's |
+| D | Trim a declared lead-in from the recording before epoching | **not taken** | Would discard real signal to avoid nothing. `sub-001`'s first window at 12.3 s means a safe trim could have cost labelled trials |
 
 **Measured 2026-12-28, option B discharged the same day it was recommended.** The program and its
 unedited output are in
@@ -2033,14 +2051,15 @@ unread. **`Phase.SINGLE_PASS` stays representable**: `FilterParameters` accepts 
 transient is 2.7 s of up to 1.28 V, so a future declaration that selects it has this measurement
 waiting.
 
-**What would settle it:** the owner, on option **A** — nothing else is outstanding. **B**'s
-measurement, then the owner. If the transient is extinguished
+**What settled it:** **B**'s measurement, then the owner, both on 2026-12-28. If the transient is extinguished
 inside a second, A becomes defensible with a figure behind it and this closes without touching a
 line of code. If it reaches past 12.3 s on any channel of any participant, then C and D become a
 real choice and the comparability question above has to be answered first — which means reading
 `stage2_preprocess.py` first-hand, the way `stage4` was read.
 
-**What this question does not touch.** No requirement, criterion or figure of `PRD-001`, `PRD-002`
-or `PRD-003` changes by its existence, and `PRD-003` stays `done`: its own closure rests on `CA-9`
-and `CA-10`, neither of which is about this. Nothing downstream is settled by it either way, because
-nothing downstream exists yet.
+**What this question does not touch, before or after its closure.** No requirement, criterion or
+figure of `PRD-001`, `PRD-002` or `PRD-003` changed by its existence or by its closure, and
+`PRD-003` stays `done`: its own closure rests on `CA-9` and `CA-10`, neither of which is about this.
+Nothing downstream is settled by it either way, because nothing downstream exists yet. **This is the
+first question in this file to close without changing anything at all** — and that is the point: it
+closes because something was measured, not because it was waved away.
