@@ -1924,9 +1924,10 @@ different claim.
 ## Q-018 — Does the recording's DC offset leave a startup transient inside any window this project reports?
 
 **Status:** **open — raised 2026-12-28** by issue `#109`, closed as `not planned`, whose second
-observation was the only part of it worth keeping · downstream of `Q-013` (the filter) and `Q-007`
-(what rejects an epoch) · **not blocking**: no table is reported anywhere and there is no CLI, so no
-figure is in front of anybody yet
+observation was the only part of it worth keeping · **option B discharged the same day: the transient
+under `zero-phase` is zero** · downstream of `Q-013` (the filter) and `Q-007` (what rejects an epoch)
+· **not blocking**: no table is reported anywhere and there is no CLI, so no figure is in front of
+anybody yet
 
 **The question, in one sentence.** `filtering.py` hands `mne.filter.filter_data` the raw volts of
 the 19 EEG channels without subtracting each channel's mean first, and a Butterworth IIR filter fed
@@ -1994,7 +1995,46 @@ obvious fix it appears to be.
 | C | Subtract the channel mean before filtering, always | Removes the cause rather than measuring it — and **may break comparability with the referent**, which the paragraph above says is unverified. It would also be a change to the preprocessing pipeline, which is the owner's |
 | D | Trim a declared lead-in from the recording before epoching | Discards real signal to avoid a transient whose length nobody knows, and needs **B**'s number to size the trim. `sub-001`'s first window at 12.3 s means a trim long enough to be safe could cost labelled trials |
 
-**What would settle it:** **B**'s measurement, then the owner. If the transient is extinguished
+**Measured 2026-12-28, option B discharged the same day it was recommended.** The program and its
+unedited output are in
+[`../logbook/2026-12/2026-12-28T1701-the-transient-under-zero-phase-is-zero.md`](../logbook/2026-12/2026-12-28T1701-the-transient-under-zero-phase-is-zero.md).
+Each of the 18 recordings was filtered as this repository filters it and again with each channel's
+mean removed first; the difference between the two **is** the transient, because the two runs differ
+in nothing else.
+
+| Measured | Result |
+| --- | --- |
+| Largest \|difference\| anywhere, any channel, any participant | **0.0 µV** |
+| Settling point at 100 µV / 10 µV / 1 µV / 0.1 µV | **sample 0** at every one of the four |
+| Does the transient reach any window this project epochs? | **No**, at every tolerance |
+
+**Why, shown and not inferred.** `scipy.signal.sosfiltfilt` initialises the filter state with
+`sosfilt_zi` **scaled by the signal's first value**, so a zero-phase pass begins already in steady
+state and a constant component produces no transient at all. A 10 µV tone at 10 Hz with and without
+DS-003's worst 1.46 V offset, through this repository's own filter design:
+
+| Phase | First sample | Largest | Settles below 0.1 µV |
+| --- | --- | --- | --- |
+| **`zero-phase`** (`sosfiltfilt`) | **0.000 µV** | **0.000 µV** | sample **0** — never present |
+| `single pass` (`sosfilt`) | 74,676.227 µV | **1,276,379.483 µV** | sample **678** = **2.712 s** |
+
+**Issue `#109` was right about the transient and wrong about this pipeline, and its own two points
+are why.** Under `Phase.SINGLE_PASS` the transient is exactly the multi-second one it described;
+under `Phase.ZERO_PHASE` there is none. **The phase that doubles the effective order — its first
+point — is the same phase that removes the transient — its second.** It reported both and connected
+neither.
+
+**What this changes in the options above.** **B** is discharged. **A** — *declare the margin
+sufficient and close this* — is now defensible with a measurement behind it rather than with an
+absence of one, and costs no line of code; the 12.3 s margin turns out not to be what protects
+anything, since there is nothing to protect from. **C** and **D** have nothing left to fix, and the
+unverified `stage2_preprocess.py` above is no longer in the way of anything, though it is still
+unread. **`Phase.SINGLE_PASS` stays representable**: `FilterParameters` accepts it and under it the
+transient is 2.7 s of up to 1.28 V, so a future declaration that selects it has this measurement
+waiting.
+
+**What would settle it:** the owner, on option **A** — nothing else is outstanding. **B**'s
+measurement, then the owner. If the transient is extinguished
 inside a second, A becomes defensible with a figure behind it and this closes without touching a
 line of code. If it reaches past 12.3 s on any channel of any participant, then C and D become a
 real choice and the comparability question above has to be answered first — which means reading
