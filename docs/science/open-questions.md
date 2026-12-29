@@ -2233,7 +2233,9 @@ closes because something was measured, not because it was waved away.
 **Status:** **open — raised 2026-12-29 by issue `#160`**, itself a by-product of issue `#153`'s
 reading, which was looking for something else · downstream of `Q-004`'s third floor (the published
 **0.269** with its protocol) and of `C-1` · **not blocking**: nothing in `src/` computes a metric,
-and this question is about the referent's data and not about ours
+and this question is about the referent's data and not about ours · **option A was run and
+discharged the same day it was recommended**, and both settling tests below are answered — **what is
+left is a decision and not a measurement**
 
 **The question, in one sentence.** The referent's `stage2_preprocess.py` infers *volts or
 microvolts* **from the data itself** before filtering, and on `DS-003` that inference does not come
@@ -2307,10 +2309,69 @@ nothing is re-stated.
 
 | | Option | What it costs, and what it buys |
 | --- | --- | --- |
-| **A** | **Read `stage5` and `stage6` first-hand and answer the two tests above** | **Recommended.** It is the only option that answers the inference instead of filing it, and it is the same procedure twice proven. Costs one reading session; buys either a clean closure or a `Q-004` amendment that is the owner's |
+| **A** | **Read `stage5` and `stage6` first-hand and answer the two tests above** | **Run and discharged 2026-12-29**, the same day it was recommended, on the owner's instruction. It bought the second of the two things it was said to buy, not the first: **both tests answered against the benign reading**, so what is before the owner is a `Q-004` qualification and not a clean closure |
 | B | Leave this open and unmeasured until a result of ours actually needs the floor | Cheapest, and defensible while nothing computes a metric. The risk is that the floor gets used before the question is answered, which is the failure `Q-004` exists to prevent |
 | C | Drop the 0.269 as a floor until the question is answered | Over-correction. It would discard the only `C-1` figure this project has on an inference, and `Q-004` would have to be reopened to do it — the owner's, and not warranted by what is measured |
 | D | Reproduce the referent's run and measure the effect directly | Decisive and far the most expensive: it needs the referent's environment, its unpinned dependencies and its full pipeline. Not proportionate to a question nothing waits on |
 
 **What settles it:** the owner, after option **A**'s reading, or his decision that **B** is enough
 for now. **No code changes under any of the four.**
+
+## `Q-019`, measured 2026-12-29: option A ran, and neither test dissolves the inference
+
+The reading is recorded with its digests, its line numbers and its quotations in
+[`../logbook/2026-12/2026-12-29T1703-stage5-and-stage6-read-first-hand.md`](../logbook/2026-12/2026-12-29T1703-stage5-and-stage6-read-first-hand.md).
+Two files, fetched from branch `main`: `stage5_build_fused_table.py` (**66,734 B**, 1,642 lines,
+`sha256 bc80df00…`, `HTTP 200`) and `stage6_train_classic_ml.py` (**125,740 B**, 2,970 lines,
+`sha256 5895ae91…`, `HTTP 200`). The same directory listing re-confirms `stage2_preprocess.py` at
+**34,678 B** and `stage4_extract_features.py` at **45,073 B**, agreeing with the digests taken today
+and on 2026-12-23.
+
+**Test 1 — which features the published model consumed: all of them, the scale-carrying ones
+included.** `_select_feature_columns` (lines 1519-1535) is a **denylist, not an allowlist**: a column
+becomes a feature unless it is the target, one of the 35 names in `NON_FEATURE_COLUMNS` (lines
+75-111) or carries one of four named prefixes. `eeg_abs_{band}_{roi}` matches no exclusion, nor does
+`…_delta_base` — a plain difference of absolute band powers, read 2026-12-23 — nor `var`, `rms`,
+`mav`, `mean_power`, `median_power`, `line_length` or Hjorth `activity`. And nothing culls them later:
+the profile sets `feature_selectors: ["none"]`, so the selector step is `"passthrough"` (line 1261).
+**The factor does not cancel.**
+
+**Test 2 — whether anything re-standardises per participant: no.** The pipeline (lines 1262-1271) is
+`SimpleImputer(strategy="median")` → `QuantileClipper(0.01, 0.99)` → `RobustScaler(with_centering=True)`
+→ `VarianceThreshold(0.0)` → `"passthrough"` → the model. Every step is fitted **per column over the
+training fold pooled across participants** — `QuantileClipper.fit` walks `range(arr.shape[1])` (lines
+549-566) and `RobustScaler` takes one median and one IQR per column; there is **no `groupby` and no
+participant axis** in the chain, and `participant_id` is in `NON_FEATURE_COLUMNS` (line 79), so the
+pipeline never sees it. `stage5` applies **no transform to any feature value**: it uses
+`participant_id` for grouping, per-subject dropout thresholds, split construction and row counting,
+and fuses modalities without rescaling one.
+
+**And the fitting is correctly scoped, which is what makes it bite rather than what rescues it.**
+`_fit_predict` does `pipe.fit(X_train, y_train)` then `pipe.predict(X_test)` (lines 1369-1370) — no
+leak, and therefore a held-out participant on the other scale is transformed with bounds and a scale
+fitted on the group it is not in. The comparable run holds out **2 participants at a time, 5 repeats**
+(`group_holdout_counts: [2]`, `group_holdout_repeats: 5`).
+
+**Arithmetic on figures already in hand, not a simulation:** 3 of 18 participants sit on the other
+scale, so **≈16.7 % of rows** carry the large values while the clip truncates the top **1 %**.
+**16.7 % > 1 %**, so the clip cannot absorb the split; and the 25th, 50th and 75th percentiles that
+`RobustScaler` uses all fall inside the 83 % majority.
+
+**Inference, and only that:** the 10⁶ factor survives into the matrix those models were fitted on,
+for every scale-carrying column.
+
+**Three limits, which is why this question does not close on the reading alone.**
+
+- **Which splits ran is not knowable from the repository.** The five held-out pairs live in a run
+  artefact, and `analysis_pipeline/reports/` on `main` holds **one file, `.gitkeep`, 0 bytes**. So
+  whether any repeat held out `sub-011`, `sub-014` or `sub-020` **is unknown here** — the harmless
+  case and the worst case are both consistent with what is on disk.
+- **It is not established that this profile, protocol and model produced the published 0.269**, the
+  same limit the 2026-12-23 reading recorded and this one does not remove.
+- **No paper, figure or table has been read by this repository.**
+
+**What is now before the owner, and it is not a measurement.** `Q-004` closed on 2026-12-29 making
+the 0.269 one of three floors *with its protocol*. The agent recommends that **the protocol carry a
+dated qualification naming this**, and has **not** written it: `Q-004` is closed, amending it touches
+the validation methodology, and `CLAUDE.md` reserves that to him. Nothing is withdrawn, nothing is
+reopened, and no line of `src/` changed.
