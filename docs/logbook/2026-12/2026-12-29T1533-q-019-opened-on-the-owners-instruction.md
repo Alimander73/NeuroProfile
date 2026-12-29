@@ -88,8 +88,10 @@ the second.**
 - `docs/README.md`'s count moves from **fifteen of eighteen** to **fifteen of nineteen** in a dated
   correction, the four remaining being `Q-006`, `Q-008`, `Q-016` and `Q-019`. **The numerator does not
   move**: a question was opened, not closed.
-- Issue `#160` is closed, pointing at `Q-019`, because its own *what closing this looks like* named
-  this as one of three ways.
+- Issue `#160` **closes when the pull request carrying this entry merges** — it says `Closes #160`,
+  and the issue's own *what closing this looks like* named a question in `open-questions.md` as one of
+  three ways. It is still open as this is written, which is the accurate state and not a formality:
+  the owner has not merged yet.
 - **`CLAUDE.md` is untouched.** It carries no count of questions and names `Q-016` as the open one by
   way of example; adding `Q-019` would cost bytes against an 8,000-byte ceiling a test enforces, and
   what comes out to make room is the owner's call and not this entry's.
