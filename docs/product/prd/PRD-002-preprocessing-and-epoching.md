@@ -335,7 +335,9 @@ alone**, as it was for `PRD-001` on 2026-12-10.
 > factor** to the EEG, inferring volts or microvolts from the data itself, and on `DS-003` it rescales
 > **15 of the 18 participants and leaves 3 unchanged**. This pipeline applies no data-dependent
 > scaling at all. *Measured, with its program, in the entry above; it is an* **observation**, *the
-> consequence for* `C-1` *is an* **inference**, *and both are the owner's.*
+> consequence for* `C-1` *is an* **inference**, *and both are the owner's.* **Filed as issue** `#160`
+> *on 2026-12-29 so that it is not rediscovered, with three ways to close it and none of them taken
+> here.*
 >
 > **`epic` stays `null` and no story is cut yet, deliberately.** *(Resolved 2026-12-13: the factory
 > decision was taken, `epic` is now `#57` and six stories are cut — `#58` to `#63`. The paragraph

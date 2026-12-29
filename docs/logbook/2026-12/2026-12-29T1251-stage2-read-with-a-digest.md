@@ -323,10 +323,13 @@ normalised — would be untouched.
 **What this entry does not claim.** It does **not** claim this affected the published **0.269**.
 Which features the published model consumed, and whether anything downstream re-standardises them per
 participant, is `stage5` and `stage6` — **unread here**. It does not claim the referent is wrong; it
-records what the code does on these bytes and stops. **It changes nothing**, and whether it deserves a
-question of its own in
-[`open-questions.md`](../../science/open-questions.md) or an issue is the owner's call, not this
-entry's.
+records what the code does on these bytes and stops. **It changes nothing.**
+
+**Where it now lives.** On the owner's instruction, this finding was filed as issue **`#160`** on
+2026-12-29, with its measurement and three ways to close it: `wontfix`, a question in
+[`open-questions.md`](../../science/open-questions.md), or reading `stage5` and `stage6` first-hand.
+**Which of the three is the owner's**, and the issue recommends without deciding. Nothing in this
+repository changes until he answers.
 
 ## The two programs of §6, with their unedited output
 
