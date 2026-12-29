@@ -240,7 +240,12 @@ the four that remain are* `Q-006`, `Q-008`, `Q-016` *and* `Q-019`. *It asks whet
 unit heuristic puts* `DS-003`*'s participants on two different scales, measured at* **15 of 18
 rescaled by 1e-6 and 3 left unchanged**, *and whether that reaches* `C-1`. *It is the first question
 here raised by a reading that was looking for something else, and the first downstream of* `Q-004`*'s
-third floor.* `Q-004` *and* `Q-005` *closed the same day on
+third floor.* ***Corrected once more the same day***: **sixteen of nineteen**, *because* `Q-019`
+*closed that evening too, so the three that remain are* `Q-006`, `Q-008` *and* `Q-016`. *It is the
+first question here closed with its inference* **standing**: *both of its tests came out against the
+benign reading, and what closed it is that its last test —* **which held-out pairs ran** — *cannot be
+run from this repository at all. The floor still cites it, and the citation now points at a closed
+section with the same contents.* `Q-004` *and* `Q-005` *closed the same day on
 the owner's* **option A** *in each, the baremo in two halves:* `Q-004` *gives every result* **three
 floors** — *chance and the majority class, a single band-power feature named and frozen before any
 score is read, and the published* **0.269** *group-holdout figure with its protocol* — ***qualified

@@ -2255,12 +2255,12 @@ closes because something was measured, not because it was waved away.
 
 ## Q-019 — Does the referent's unit heuristic put `DS-003`'s participants on two different scales, and does that reach `C-1`?
 
-**Status:** **open — raised 2026-12-29 by issue `#160`**, itself a by-product of issue `#153`'s
-reading, which was looking for something else · downstream of `Q-004`'s third floor (the published
-**0.269** with its protocol) and of `C-1` · **not blocking**: nothing in `src/` computes a metric,
-and this question is about the referent's data and not about ours · **option A was run and
-discharged the same day it was recommended**, and both settling tests below are answered — **what is
-left is a decision and not a measurement**
+**Status:** **closed 2026-12-29 by the owner**, the same day issue `#160` raised it — itself a
+by-product of issue `#153`'s reading, which was looking for something else · downstream of `Q-004`'s
+third floor (the published **0.269** with its protocol) and of `C-1` · **closed with its inference
+standing and not dissolved**: everything this repository can measure was measured, the floor it
+protects now cites it, and the one fact still missing lives only with the referent's authors, who
+have been asked · **never blocking**: nothing in `src/` computes a metric
 
 **The question, in one sentence.** The referent's `stage2_preprocess.py` infers *volts or
 microvolts* **from the data itself** before filtering, and on `DS-003` that inference does not come
@@ -2408,3 +2408,54 @@ reopened, and no line of `src/` changed.
 > stands, and what it is a floor *about* is qualified rather than settled. What would still close this
 > question is the one thing the referent's repository cannot supply — **which of the five held-out
 > pairs ran**.
+
+## `Q-019` closed 2026-12-29: the measurement is done, and the residue is carried by the protocol
+
+**The owner closed it the same day it was opened, on the reading and the qualification rather than on
+an answer.** That is unusual enough to state in terms: **this question does not close because its
+inference was dissolved.** Option A was run and neither of the two tests it was expected to settle
+came out benign — the referent's model consumes the scale-carrying features and nothing downstream
+re-standardises per participant. The inference recorded above stands exactly as written.
+
+**What closes it is that the question has no answerable test left in this repository.** Each question
+here *"states what would settle it, because a question with no answerable test is an opinion"*, and
+`Q-019`'s remaining test — **which of the five held-out pairs ran** — was measured to be outside what
+the referent's repository can supply: `analysis_pipeline/reports/` on `main` holds one file,
+`.gitkeep`, 0 bytes. A question whose only remaining test cannot be run from here is not an open
+question; it is a **recorded limit on somebody else's number**, and that is what it now is.
+
+**The three things that make closing it safe, and they are not promises.**
+
+1. **The floor already carries it.** `Q-004`'s third floor cites `Q-019` by name, in the rule's dated
+   note, in `C-1`'s *Reporting* line in [`validation-protocol.md`](validation-protocol.md) and in
+   `docs/README.md`. **Closing the question does not uncite it** — the citation points at this
+   section, and this section records the inference, the arithmetic and the three limits.
+2. **Nothing downstream of it exists.** No split, no model, no metric. A closed question that turns
+   out to matter costs a reopening; there is nothing built on top of this one to unwind.
+3. **The canon states the divergence.** `CLAUDE.md` carries `Q-019`'s measurement in its current
+   state, so an agent that reads only the canon still learns that the referent rescales 15 of 18.
+
+**A question has been put to the referent's authors**, on the owner's instruction of the same day,
+asking which participants each `group_holdout` repeat held out. **This closure does not wait on it and
+does not depend on it.** What an answer would change, stated before it arrives so that the record
+cannot be written to fit it:
+
+| If they answer | What it changes here |
+| --- | --- |
+| The manifest, and no repeat held out `sub-011`, `sub-014` or `sub-020` | A note on this closed question: the worst case is excluded, the inference narrows, **the floor's citation stays** — the two-scale training matrix is unaffected by which pairs were held out |
+| The manifest, and some repeat did hold one out | A note on this closed question, and a reason to put **reopening** to the owner — the inference would then have a named instance, not only a magnitude |
+| Nothing, or that the manifest is gone | Nothing at all. This closure already assumes no answer |
+| That the heuristic never ran as read, or ran on different data | **This section is wrong and says so**, with their words quoted and the reading re-done |
+
+**Verdict on the four options as they were put.**
+
+| | Option | Verdict |
+| --- | --- | --- |
+| **A** | Read `stage5` and `stage6` first-hand | **Run 2026-12-29** and discharged the same day it was recommended. It answered both tests **against** the benign reading |
+| **B** | Leave this open and unmeasured until a result needs the floor | **Not taken as written.** Its reasoning was accepted — nothing waits on this — but leaving a question open when its last test cannot be run from here keeps a placeholder, not a question |
+| C | Drop the 0.269 as a floor | **Refused**, for the reason given when it was offered: it would discard the only `C-1` figure this project has, on an inference |
+| D | Reproduce the referent's run | **Not taken.** It was also measured to be weaker than it looks: without their commit, their environment and their seeds it would measure the heuristic's effect on their code *as it stands today*, which is not the same claim as an effect on the published figure |
+
+**No code changed under any of this**, and no requirement, criterion or metric moved. What moved is
+one status line, one count in `docs/README.md`, and the fact that a reader of the floor is now sent
+to a closed section instead of an open one — **with the same contents**.
