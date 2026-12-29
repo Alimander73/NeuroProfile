@@ -55,7 +55,9 @@ travelling with the table say so in their own words.
 
 Stated so nobody builds it by inference:
 
-- **Any model, split, metric or interval.** `Q-004` (the baseline a result must beat) and `Q-005`
+- **Any model, split, metric or interval.** ***Closed 2026-12-29, after this was written:*** *both
+  questions below now have their answer, and the exclusion stands unchanged — this PRD concludes
+  nothing either way.* `Q-004` (the baseline a result must beat) and `Q-005`
   (the metric and how uncertainty is reported) are open, and nothing in this PRD depends on them
   **because nothing in it concludes anything**.
 - **A web interface.** `web/` stays empty. This is a command.
@@ -211,7 +213,8 @@ because it is unusual here:
 - **`Q-004`** (the baseline a result must beat) and **`Q-005`** (the metric and how uncertainty is
   reported) are about **results**. This PRD produces none. It writes the figures that a later PRD
   would have to split, model and measure, and the caveats travelling with the table say in their own
-  words that nothing in it is a result.
+  words that nothing in it is a result. ***Both closed 2026-12-29***, *on the owner's option A in
+  each, which changes nothing here for the same reason: this command still produces no result.*
 - **`Q-006`** (transfer across devices and montages) is about generalisation, which needs a model.
 - **`Q-008`** is about COG-BCI's `RSME`, and COG-BCI is out of scope.
 - **`Q-016`** asks whether the strict reading of `Q-012` reaches `C-2` and `C-3`. It is about what

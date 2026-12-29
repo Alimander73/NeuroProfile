@@ -200,8 +200,8 @@ Stated so that nobody builds it by inference:
 | [`Q-001`](../../science/open-questions.md) — which datasets qualify | closed 2026-12-08 | No. Its verdict *is* this PRD's scope: *"PRD-001 ingests this one, alone."* |
 | `Q-002` — what the label is | closed 2026-12-09 | No. It supplies `RF-8` and `RF-9`: the field is `difficulty_range`, the type is nominal item difficulty |
 | `Q-003` — which split | closed 2026-12-08 | No, and nothing here splits anything. It constrains only that the reader must expose participant and session identity so a group-aware split is possible later |
-| `Q-004` — the baseline to beat | open | No. `0.269` group-holdout is the figure to beat when there is a model; ingestion produces no metric |
-| `Q-005` — metric and uncertainty | open | No. No metric is produced here |
+| `Q-004` — the baseline to beat | **closed 2026-12-29**, option A | No, and it never did. The `0.269` group-holdout is now the **third of three floors** a result must carry; ingestion produces no metric |
+| `Q-005` — metric and uncertainty | **closed 2026-12-29**, option A | No. No metric is produced here. Balanced accuracy, leave-one-participant-out, the per-participant scores with their median and interquartile range |
 | `Q-006` — cross-device transfer | open | No. One dataset, one device |
 | `Q-007` — what rejects a recording | **closed 2026-12-22** · it blocked preprocessing while open | **No, and this is the reason the scope was drawn where it is.** `RF-9`'s prohibition on rejecting anything is what let ingestion proceed with `Q-007` open. Its closure — option B, an epoch rejected above 35 dropped samples or 100 µV RMS — **changes nothing here**: this layer still rejects nothing, and a layer that drops an epoch is doing preprocessing whatever the question's state |
 
