@@ -25,6 +25,7 @@ from __future__ import annotations
 import ast
 import dataclasses
 import inspect
+import re
 from pathlib import Path
 
 import numpy as np
@@ -546,3 +547,47 @@ def test_this_module_names_no_frequency_band_and_integrates_no_band_power() -> N
     assert names & bands == set(), f"this module names a frequency band: {sorted(names & bands)}"
     assert not {"trapezoid", "trapz"} & names, "this module integrates a band power"
     assert "MEASURED_RESPONSE" not in names, "the attenuation is story #120's, carried with a band"
+
+
+# --- #154: the prose, because that is where the miscount lived ----------------------------
+
+
+COUNT_WORDS = {7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+"""The English words for the four counts, so that a test can look for one of them in prose."""
+
+
+def test_the_prose_of_this_module_counts_the_same_as_its_code() -> None:
+    """`#154`. The four counts above are asserted over objects, and objects were never wrong.
+
+    The miscount lived in **prose** for two days: `PRD-003` corrected `RF-15`'s note from 8 to 7
+    inherited on 2026-12-27, and `spectra.py` went on saying 8 four times - three in its docstring
+    and once inside `WELCH.source`, two sentences after that same string says seven. Every
+    assertion in this file passed throughout, because none of them reads the file.
+
+    So this one does, and its rule is blunt on purpose: the module says **seven** where it names
+    what the referent inherits, and the word for 8 appears nowhere in it. The count is not typed
+    here either - it comes from `INHERITED_FROM_SCIPY`, which the test above ties to the signature.
+    """
+    source = SOURCE.read_text(encoding="utf-8")
+    inherited = COUNT_WORDS[len(INHERITED_FROM_SCIPY)]
+
+    assert f"the {inherited} that were inherited" in source, (
+        f"the module's own heading no longer says {inherited} are inherited"
+    )
+    assert f"The other {inherited} are `scipy`'s" in source, (
+        f"the module no longer says the other {inherited} are scipy's defaults"
+    )
+    assert f"one of the {inherited} was verified stable" in source, (
+        "WELCH.source no longer says how many of them were not verified stable since 1.10"
+    )
+
+    word_for_eight = re.compile(rf"\b{COUNT_WORDS[8]}\b", flags=re.IGNORECASE)
+    offenders = [
+        number for number, line in enumerate(source.splitlines(), 1) if word_for_eight.search(line)
+    ]
+    assert offenders == [], (
+        f"spectra.py uses the word for 8 at line(s) {offenders}. CA-12's 8 is a real count and it "
+        "belongs in RF-15 or beside the other three in "
+        "test_the_four_counts_of_rf_15_are_each_right_about_something_different, where it cannot "
+        "be read as the number the referent inherits"
+    )
