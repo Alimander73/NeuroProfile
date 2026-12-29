@@ -57,7 +57,11 @@ They are not alternatives.
   **The primary metric is balanced accuracy.** *Decided by the owner on 2026-12-29, closing
   `Q-005`, which this line pointed at while it was open.* Every result also carries `Q-004`'s
   **three floors** — chance and majority class, a single frozen band-power feature, and the
-  published group-holdout figure with its protocol.
+  published group-holdout figure with its protocol. ***Qualified the same day:*** *the third floor's
+  protocol now includes* `Q-019` — *the referent rescales* **15 of `DS-003`'s 18 participants by
+  1e-6 and leaves 3 unchanged**, *its model consumes the scale-carrying features, and nothing
+  re-standardises per participant. The floor stands; it is cited with that question, which is*
+  **open**.
 - **Available in:** [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) (124),
   [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
   [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).
