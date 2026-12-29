@@ -234,7 +234,13 @@ state. That nothing is implemented is still true: the PRD holds requirements and
 **Twelve of seventeen questions are closed**, and the five that remain are `Q-004`, `Q-005`,
 `Q-006`, `Q-008` and `Q-016`. ***Corrected 2026-12-28***: *now* **thirteen of eighteen**, *and the
 five that remain are the same five.* ***Corrected 2026-12-29***: **fifteen of eighteen**, *and the
-three that remain are* `Q-006`, `Q-008` *and* `Q-016`. `Q-004` *and* `Q-005` *closed the same day on
+three that remain are* `Q-006`, `Q-008` *and* `Q-016`. ***Corrected again the same day***:
+**fifteen of nineteen**, *because* `Q-019` *was opened — not closed — on the owner's instruction, so
+the four that remain are* `Q-006`, `Q-008`, `Q-016` *and* `Q-019`. *It asks whether the referent's
+unit heuristic puts* `DS-003`*'s participants on two different scales, measured at* **15 of 18
+rescaled by 1e-6 and 3 left unchanged**, *and whether that reaches* `C-1`. *It is the first question
+here raised by a reading that was looking for something else, and the first downstream of* `Q-004`*'s
+third floor.* `Q-004` *and* `Q-005` *closed the same day on
 the owner's* **option A** *in each, the baremo in two halves:* `Q-004` *gives every result* **three
 floors** — *chance and the majority class, a single band-power feature named and frozen before any
 score is read, and the published* **0.269** *group-holdout figure with its protocol — and* `Q-005`

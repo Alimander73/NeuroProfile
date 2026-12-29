@@ -3,7 +3,7 @@
 What this project does **not** know yet. Anything downstream of an open question is not settled
 either, and no model work starts on top of one.
 
-Identifiers are never reused and never renumbered. **Next free identifier: `Q-019`.**
+Identifiers are never reused and never renumbered. **Next free identifier: `Q-020`.**
 *Corrected 2026-12-11: this line still said `Q-012` after `Q-012` had been opened on 2026-12-10.*
 
 Each question states what would settle it, because a question with no answerable test is an
@@ -2227,3 +2227,90 @@ figure of `PRD-001`, `PRD-002` or `PRD-003` changed by its existence or by its c
 Nothing downstream is settled by it either way, because nothing downstream exists yet. **This is the
 first question in this file to close without changing anything at all** — and that is the point: it
 closes because something was measured, not because it was waved away.
+
+## Q-019 — Does the referent's unit heuristic put `DS-003`'s participants on two different scales, and does that reach `C-1`?
+
+**Status:** **open — raised 2026-12-29 by issue `#160`**, itself a by-product of issue `#153`'s
+reading, which was looking for something else · downstream of `Q-004`'s third floor (the published
+**0.269** with its protocol) and of `C-1` · **not blocking**: nothing in `src/` computes a metric,
+and this question is about the referent's data and not about ours
+
+**The question, in one sentence.** The referent's `stage2_preprocess.py` infers *volts or
+microvolts* **from the data itself** before filtering, and on `DS-003` that inference does not come
+out the same for every participant — so the question is whether the published **0.269** is a figure
+computed over participants carried on two different scales, and if it is, whether it is still the
+floor `Q-004` made it.
+
+**What was measured, and how.** Issue `#153` fetched `analysis_pipeline/stage2_preprocess.py`
+first-hand (**34,678 B**, `sha256 78a40256…`, `HTTP 200`, branch `main`) to answer a different
+question — whether it subtracts the channel mean before filtering, which it does not. The one call
+that touches the EEG between reading and filtering, `ensure_eeg_data_in_volts` at line 383, from
+`analysis_pipeline/eeg_units.py` (**2,162 B**, `sha256 fc2de086…`), turned out not to be the no-op it
+resembles. It centres a local copy by each channel's `nanmedian` (lines 12-21), takes the 95th
+percentile of the absolute values (line 40), and **multiplies the whole recording by 1e-6** if that
+percentile exceeds `EEG_P95_ABS_SANITY_THRESHOLD_V = 1e-2` (lines 43-45, 65-71).
+
+Run against the real downloaded copy, all 18 recordings, with the program and its unedited output in
+[`../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md`](../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md)
+§6. The referent's module was **not** imported; its six decisive lines were reimplemented literally.
+
+| Measured | Result |
+| --- | --- |
+| `p95` of \|median-centred\| across the 18 participants | **0.005917488 to 0.079086600 V** |
+| The threshold it is compared against | **1e-2 V** |
+| Participants inferred `uV` and multiplied by **1e-6** | **15 of 18** |
+| Participants inferred `V` and returned **unchanged** | **3** — `sub-011` (0.00815), `sub-014` (0.00592), `sub-020` (0.00758) |
+| Distinct scale factors applied across one dataset | **two**: `1e-06` and `1.0` |
+
+**Why the threshold is straddled at all**, measured on `sub-001`: MNE applies the header's own
+calibration — `Resolution 0.1`, `Unit µV` — so `get_data()` is the `.eeg` float32 bytes times
+**1e-7** exactly (`min = max = median = 1e-07` over every non-zero sample of `Pz`). The bytes reach
+1.46e7, so MNE returns values up to **1.46 V**, which is the offset `Q-018` measured as
+1,461,507.6 µV. After median-centring what remains is drift, and the drift's `p95` falls on either
+side of 10 mV depending on the participant.
+
+**Observation and inference, kept apart.** *Observation:* the referent's pipeline applies a
+**per-participant, data-dependent 10⁶ scale factor** to 15 of `DS-003`'s 18 participants and not to
+the other 3. *Inference, and only that:* a heuristic written to catch a mislabelled unit appears to
+be tripped by drift instead, in which case the referent's **absolute** band power (`eeg_abs_*`, V²
+under `RF-15`'s `scaling="density"`) differs by **10¹²** between those two groups, while its relative
+features, its three ratios and its spectral entropy — all normalised — do not.
+
+**What this question is not.** It is **not** a defect report about this project: `PRD-001`'s reader
+applies **no** data-dependent scaling, refuses to guess a unit and carries one unit per channel, and
+that is the choice `data/brainvision.py` states in terms. It is **not** a claim that the published
+figure is wrong. And it is **not** downstream of anything that exists here: nothing in `src/`
+computes a metric, so no number of ours moves either way.
+
+**Why it is a question and not a note.** `Q-004` closed on 2026-12-29 making the published **0.269**
+one of the **three floors** every result of this project must carry, *with its protocol*. A floor is
+a claim about what a number means. If that number was computed over features that differ by 10¹²
+between two groups of the same 18 participants, then what the floor measures is in question — not
+necessarily wrong, but **not established either**, and `Q-004` did not consider it because nobody had
+read the file.
+
+**What would settle it.** Reading `stage5` and `stage6` of the referent first-hand, the way `stage2`
+and `stage4` were read, with digests, and establishing two things:
+
+1. **Which features the published model consumed.** If it used only relative features, ratios and
+   normalised quantities, the scale factor cancels and this question closes on a measurement with
+   nothing changed. If it used `eeg_abs_*` or any other scale-carrying feature, it does not.
+2. **Whether anything downstream re-standardises per participant.** A per-participant z-score applied
+   after feature extraction would absorb a constant factor, which would also close this — and would
+   itself be worth recording, since `Q-012` is about exactly that operation on our side.
+
+**Until it is settled**, the honest form of the floor is what `Q-004` already requires: the 0.269 is
+reported **with its protocol**, and this question is part of that protocol. Nothing is withdrawn and
+nothing is re-stated.
+
+**The options, with the agent's recommendation and not its decision.**
+
+| | Option | What it costs, and what it buys |
+| --- | --- | --- |
+| **A** | **Read `stage5` and `stage6` first-hand and answer the two tests above** | **Recommended.** It is the only option that answers the inference instead of filing it, and it is the same procedure twice proven. Costs one reading session; buys either a clean closure or a `Q-004` amendment that is the owner's |
+| B | Leave this open and unmeasured until a result of ours actually needs the floor | Cheapest, and defensible while nothing computes a metric. The risk is that the floor gets used before the question is answered, which is the failure `Q-004` exists to prevent |
+| C | Drop the 0.269 as a floor until the question is answered | Over-correction. It would discard the only `C-1` figure this project has on an inference, and `Q-004` would have to be reopened to do it — the owner's, and not warranted by what is measured |
+| D | Reproduce the referent's run and measure the effect directly | Decisive and far the most expensive: it needs the referent's environment, its unpinned dependencies and its full pipeline. Not proportionate to a question nothing waits on |
+
+**What settles it:** the owner, after option **A**'s reading, or his decision that **B** is enough
+for now. **No code changes under any of the four.**
