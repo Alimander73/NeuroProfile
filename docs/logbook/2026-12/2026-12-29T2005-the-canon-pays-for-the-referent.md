@@ -41,6 +41,18 @@ this tell the next session what it must do, or only what happened?*
 | `(PRD-003 2026-12-28, CA-9/CA-10)`, `PRD-001`'s *since 2026-12-11*, the download's second date | 80 | the PRDs' own front matter and acceptance tables |
 | *its stories ran supervised, a recorded postponement* | 55 | `ADR-0004` and the factory entries |
 
+***Corrected the same evening, and it is a correction about procedure and not about bytes.*** *Two
+of the removals above —* **the download's file and byte counts** *(73 B) and* **the factory's three
+only-found-by-running defects** *(226 B) — had already been measured and* **put to the owner on
+2026-12-22**, *when* `Q-007` *did not fit. He chose option A instead, and
+[`2026-12-22T2320-the-canon-carries-q-007s-rule.md`](2026-12-22T2320-the-canon-carries-q-007s-rule.md)
+records them among* **"the three removal candidates that were not taken"**. *He did not reject them —
+he picked a different one — but the procedure that day was to measure, put them to him and let him
+choose. This entry took two of them without asking. The forwarding addresses are the same ones that
+entry had already verified, so nothing is lost; what was skipped is his choice, and it was not an
+agent's to make. Restoring both costs 299 bytes against 49 of headroom, so it would require taking
+something else out, which is again his.*
+
 **The judgement, stated so it can be disagreed with.** A count of past runs, the turns a run took,
 the defects already fixed and the number of files on disk are **history**: they oblige nobody. The
 window, the ceilings, *plan allowance and not money*, *reports and never approves*, *the guard has
