@@ -2139,13 +2139,40 @@ figure is a comparison of pipelines. That is `Q-014`'s option **B** argument aga
 comparability less visibly than changing the filter would* — and it is why option C below is not the
 obvious fix it appears to be.
 
+> ***Verified 2026-12-29, and the answer is no.*** Issue `#153` asked for this one thing and nothing
+> else. `analysis_pipeline/stage2_preprocess.py` was fetched first-hand from the default branch
+> `main` — **34,678 bytes, 879 lines**, `sha256
+> 78a402563a7e091a26e3e5b6f40996e7f9c95c81c42322a0c22c769e3c5c1ada`, `HTTP 200` — and read, with the
+> commands, the line numbers and the quotations in
+> [`../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md`](../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md).
+> **It does not subtract the channel mean, it does not detrend, and nothing high-passes before the
+> band-pass.** Between reading the recording (line 377) and filtering it (lines 395-402), exactly two
+> things touch the EEG: a unit-scaling call (line 383) and a **50 Hz notch** (lines 390-393), and a
+> band-stop at 50 Hz leaves DC in its passband. `grep -c "detrend"` returns **0**.
+>
+> **The trap this question named is set twice, and the second one is in `stage2`'s own log.** Its
+> metadata carries `demeaned_p95_abs_input` and `demeaned_p95_abs_output_volts` (lines 491-492), which
+> read like evidence of demeaning and are not: `eeg_units.py` centres a **local copy** by the
+> per-channel **nanmedian** (lines 12-21) only to decide whether the input is volts or microvolts
+> against a 1e-2 V threshold (lines 29-30, 40-45), and returns either the original object or the
+> original times a scalar (lines 65-71). **The centred array is never filtered.** The same file
+> *does* centre the **ECG** before filtering it — `centered = raw_vals - np.median(raw_vals)`, line
+> 518 — so the EEG's omission is a present operation applied to one modality and not the other, not
+> an absence that has to be inferred. **The file is not ambiguous on this point.**
+>
+> **So option A is confirmed and the risk it carried was real.** C would have introduced a pre-filter
+> operation the referent does not perform, which is exactly the `Q-014` option **B** failure named
+> above. A was both the cheapest option and the one that matches the referent; the two reasons point
+> the same way. **Nothing reopens**, and the closure below stands as written — what changes is that
+> the sentence *"not answered, only no longer in the way"* now has its answer.
+
 **The options, with the agent's recommendation and not its decision.**
 
 | | Option | Verdict | What it costs, and what it buys |
 | --- | --- | --- | --- |
 | **A** | **Declare the margin sufficient and close this** | **taken 2026-12-28** | When written it was *cheapest and not defensible*, because nobody had measured the transient. **B** measured it at zero, so A closes on a measurement instead of on an absence of one, at no cost in code |
 | B | Measure how long the transient lasts, change nothing until the number exists | **run, and discharged the same day** | **Recommended when written, and it was the right order.** Filter each recording as it is and again with the channel mean removed, and report the first sample at which the two agree. It produced the one number every other option needed, and answered A in A's favour |
-| C | Subtract the channel mean before filtering, always | **not taken** | Removes a cause that does not exist here, and **may break comparability with the referent**, which is unverified above. A change to the preprocessing pipeline, which is the owner's |
+| C | Subtract the channel mean before filtering, always | **not taken** | Removes a cause that does not exist here, and **may break comparability with the referent**, which is unverified above. A change to the preprocessing pipeline, which is the owner's. ***Verified 2026-12-29***: the referent does **not** subtract it, so C **would** have broken comparability — the risk was real and C is declined on two measurements now |
 | D | Trim a declared lead-in from the recording before epoching | **not taken** | Would discard real signal to avoid nothing. `sub-001`'s first window at 12.3 s means a safe trim could have cost labelled trials |
 
 **Measured 2026-12-28, option B discharged the same day it was recommended.** The program and its
@@ -2182,7 +2209,9 @@ sufficient and close this* — is now defensible with a measurement behind it ra
 absence of one, and costs no line of code; the 12.3 s margin turns out not to be what protects
 anything, since there is nothing to protect from. **C** and **D** have nothing left to fix, and the
 unverified `stage2_preprocess.py` above is no longer in the way of anything, though it is still
-unread. **`Phase.SINGLE_PASS` stays representable**: `FilterParameters` accepts it and under it the
+unread. *(Read 2026-12-29 under issue `#153`, and it does not subtract the channel mean — the note
+above. **C** stays declined and now on two reasons instead of one.)* **`Phase.SINGLE_PASS` stays
+representable**: `FilterParameters` accepts it and under it the
 transient is 2.7 s of up to 1.28 V, so a future declaration that selects it has this measurement
 waiting.
 

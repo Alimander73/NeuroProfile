@@ -137,6 +137,21 @@ no re-referencing — was kept **on evidence**: the reference pipeline's `stage2
 keys and all four are the filter, so the exclusion matches the referent. That evidence comes from
 the configuration which parameterises that stage, and `stage2.py` itself was never read.
 
+> ***Corrected 2026-12-29, having read it under issue*** `#153`. *The file is no longer unread:
+> `analysis_pipeline/stage2_preprocess.py`,* **34,678 bytes**, `sha256 78a40256…`, `HTTP 200` *from
+> branch* `main`, *with the full reading in*
+> [`logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md`](logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md).
+> **Two of the five exclusions match the referent and three do not.** *Holding:* **no ICA**
+> (`--run-ica` off by default, as corrected on 2026-12-13) *and* **no resampling**. *Not holding:*
+> **the notch runs** (`--eeg-notch-hz` default **50.0**), **interpolation runs**
+> (`--eeg-interpolate-bads` default **`True`**, on any channel the file's own detector flags), *and*
+> **the average reference is applied unconditionally, behind no flag at all** (line 426). The run
+> profile overrides none of the three. *So the sentence above is right that the exclusions were kept
+> on evidence and wrong about what the evidence said:* **§3's exclusions are a divergence from the
+> referent, not a match with it.** *What that means for* `C-1` *is a scope question for* `PRD-002`
+> *and* **the owner's** — *recorded in that entry, acted on nowhere.* `PRD-002` *stays* `done` *and
+> no line of* `src/` *changed.*
+
 **But `epic` is still `null` and no story is cut, on purpose.** Steps 4 and 5 wait on a decision
 `PRD-002` does not contain: its stories are the first here that **decide no science**, which is the
 condition [`architecture/adr/0004-the-agent-factory.md`](architecture/adr/0004-the-agent-factory.md)
