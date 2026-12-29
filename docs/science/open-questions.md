@@ -374,6 +374,31 @@ options. The rule:
 >
 > A figure that clears none of the three is not reported as a result.
 
+> ***Qualified 2026-12-29 by the owner, hours after this closed, and the rule above is not edited.***
+> **The third floor keeps its place and gains a named caveat**, because *"cited with its protocol"*
+> now has something specific to cite. `Q-019` — opened the same day, after issue `#153`'s reading of
+> `stage2_preprocess.py` — measured that the referent **infers volts or microvolts from the data
+> itself** and, on `DS-003`, **rescales 15 of the 18 participants by 1e-6 and leaves 3 unchanged**
+> (`sub-011`, `sub-014`, `sub-020`). Reading `stage5` and `stage6` first-hand the same day closed both
+> of the ways that could have been harmless: the published model consumes the **scale-carrying**
+> features too — `_select_feature_columns` is a denylist and the profile selects none — and **nothing
+> re-standardises per participant**, since every pipeline step is fitted per column over the pooled
+> training fold.
+>
+> **So floor 3's protocol is, from today, these three sentences and not only the split.** *Observation:*
+> the 0.269 was obtained under leave-two-participants-out × 5 on features that, for 3 of 18
+> participants, are carried on a scale 10⁶ from the other 15. *Inference, and only that:* that
+> difference reaches the matrix the models were fitted on. *Unknown, and not knowable from the
+> referent's repository:* whether any of the five held-out pairs contained one of those three — the
+> split manifest is a run artefact and `analysis_pipeline/reports/` holds a 0-byte `.gitkeep`.
+>
+> **What this does not do.** It does **not** withdraw the floor, **not** reopen this question, and
+> **not** change the metric, the split or any figure. A result that fails 0.269 is still a result that
+> fails 0.269. What changes is that **the comparison may no longer be reported as a bare protocol
+> either**: whoever cites the floor cites `Q-019` with it, and `Q-019` is open. The full reading, with
+> digests and line numbers, is in
+> [`../logbook/2026-12/2026-12-29T1703-stage5-and-stage6-read-first-hand.md`](../logbook/2026-12/2026-12-29T1703-stage5-and-stage6-read-first-hand.md).
+
 **Why the second floor carries the weight, and this is the measurement the decision turned on.**
 `DS-003`'s design is balanced — 180 trials in each of the seven difficulty bands — and after
 `Q-007`'s rejection the surviving counts are `[177, 178, 178, 178, 178, 178, 180]`, 1,247 of
@@ -2375,3 +2400,11 @@ the 0.269 one of three floors *with its protocol*. The agent recommends that **t
 dated qualification naming this**, and has **not** written it: `Q-004` is closed, amending it touches
 the validation methodology, and `CLAUDE.md` reserves that to him. Nothing is withdrawn, nothing is
 reopened, and no line of `src/` changed.
+
+> ***Taken 2026-12-29 by the owner, the same day.*** The qualification is written: `Q-004`'s rule
+> carries a dated note — **the rule itself is not edited** — and `C-1`'s *Reporting* line in
+> [`validation-protocol.md`](validation-protocol.md) and `docs/README.md` both say that floor 3's
+> protocol now cites this question. **`Q-019` stays open**, which is the point of citing it: the floor
+> stands, and what it is a floor *about* is qualified rather than settled. What would still close this
+> question is the one thing the referent's repository cannot supply — **which of the five held-out
+> pairs ran**.

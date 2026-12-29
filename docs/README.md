@@ -243,7 +243,8 @@ here raised by a reading that was looking for something else, and the first down
 third floor.* `Q-004` *and* `Q-005` *closed the same day on
 the owner's* **option A** *in each, the baremo in two halves:* `Q-004` *gives every result* **three
 floors** — *chance and the majority class, a single band-power feature named and frozen before any
-score is read, and the published* **0.269** *group-holdout figure with its protocol — and* `Q-005`
+score is read, and the published* **0.269** *group-holdout figure with its protocol* — ***qualified
+the same day***, *so that protocol now cites* `Q-019` *as well as the split. And* `Q-005`
 *fixes the metric as* **balanced accuracy**, *reported as the* **per-participant scores with their
 median and interquartile range**, *never a mean with a symmetric interval. The arithmetic that
 decided which floor matters: on the surviving set chance is* **14.29 %** *and the majority class*
