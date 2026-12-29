@@ -42,6 +42,35 @@ application defeats the reason the decision was taken — and does it invisibly,
 number about a differently-shaped signal. That is the failure mode of 2026-12-10 wearing another
 costume.
 
+> ***Noted 2026-12-29: the 2026-12-13 reading above had no digest, and now it has one. This ADR's
+> footing is firmer, not narrower.*** The paragraph above cites the file by byte count alone —
+> *"34,678 B"* — and neither this ADR nor
+> [its logbook entry](../../logbook/2026-12/2026-12-13T1141-adr-0006-mne-as-a-tool.md) recorded a
+> `sha256`, so the finding this whole decision turns on could not be pinned to a specific copy. Under
+> issue `#153` the file was fetched again on 2026-12-29 from the default branch `main`: **34,678
+> bytes — the same count, to the byte — 879 lines**, `sha256
+> 78a402563a7e091a26e3e5b6f40996e7f9c95c81c42322a0c22c769e3c5c1ada`, `HTTP 200`. *The limit, stated:*
+> an identical size is strong evidence and **not** proof that the bytes are identical, since there is
+> no 2026-12-13 digest to compare against; what is proved is that everything below is true of **this**
+> copy.
+>
+> **And the zero-phase claim was re-verified rather than carried forward**, against `mne` **1.13.2**
+> as installed here. `BaseRaw.filter`'s default `phase` is **`zero`**; `mne.filter._iir_filter`
+> dispatches `phase="zero"` to **`scipy.signal.sosfiltfilt`** with `reflect_limited` padding; and
+> `construct_iir_filter({"order": 3, "ftype": "butter"})` — the referent's exact argument, with no
+> `output` key — returns **second-order sections identical** to this repository's explicit
+> `"output": "sos"` (`np.array_equal` → `True`), with the same `padlen` **209**. So the two
+> `iir_params` differ by one key that changes nothing, and **the application matches, not only the
+> four numbers** — which is this ADR's whole point, now measured at both ends. *The limit, stated:*
+> the referent's `requirements.txt` says **`mne>=1.6`, unpinned**, and this check has **not** been run
+> across every release since 1.6.
+>
+> **Point 5 of the Decision is also unchanged and worth a line**: the referent's repository is
+> **CC0-1.0**, read from GitHub's own `/license` endpoint on 2026-12-29, which is why the quotations
+> in the 2026-12-29 entry are unrestricted. The full reading, with the commands and the line numbers,
+> is in
+> [`2026-12-29T1251-stage2-read-with-a-digest.md`](../../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md).
+
 ## Options considered
 
 **1. A minimal BrainVision reader of our own, plus `numpy`, and our own filter.** The reader part is
@@ -148,3 +177,21 @@ that nobody re-reads.
   import `mne.preprocessing.ICA` and run `fastica`; it is gated by `--run-ica`, off by default, and
   the baseline profile does not set it. So the comparable run had none — but with MNE installed, ICA
   is one call away, and the exclusion holds only while somebody keeps choosing it.
+
+  > ***Noted 2026-12-29: this bullet is right about ICA and the claim it corrected was wrong about
+  > three more things, which this reading found and does not fix.*** The 2026-12-13 correction fixed
+  > *"no ICA"* and left *"no interpolation, no re-referencing, no notch"* standing on the same
+  > config-block evidence it had just declared insufficient. Read first-hand on 2026-12-29 under issue
+  > `#153`: the notch is `--eeg-notch-hz` with **`default=50.0`** (line 707) and runs at `DS-003`'s
+  > 250 Hz (lines 390-393); `--eeg-interpolate-bads` carries **`default=True`** (lines 722-728) and
+  > acts on any channel its own detector flags (lines 237-249, 418-423); and
+  > `set_eeg_reference("average", projection=False)` at **line 426** sits behind **no flag at all**.
+  > The run profile overrides none of the three. **ICA survived the correction because it is a
+  > capability that is off by default; these three are on.**
+  >
+  > **This ADR is unchanged by it** — the two call sites are two, and nothing here is about artifact
+  > handling. What it changes is the *reason* `PRD-002` §3's exclusions were kept: on 2026-12-11 they
+  > were kept because they *matched the referent*, and on this reading **they do not**. Whether that
+  > matters for `C-1` is a scope question for `PRD-002`, **and it is the owner's** — recorded, not
+  > acted on, in
+  > [`2026-12-29T1251-stage2-read-with-a-digest.md`](../../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md).

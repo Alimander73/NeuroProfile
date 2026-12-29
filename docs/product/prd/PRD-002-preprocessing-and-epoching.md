@@ -306,6 +306,37 @@ alone**, as it was for `PRD-001` on 2026-12-10.
 > `max_dropped_samples_eeg: 35.0`, the per-trial threshold `Q-007` records as a referent and §3
 > deliberately does not adopt.
 >
+> ***Corrected again 2026-12-29, under issue*** `#153`, ***and this time against three of the five.***
+> The correction above fixed *"no ICA"* and left *"no interpolation, no re-referencing, no notch"*
+> standing on exactly the evidence it had just declared insufficient — a `stage2` config block holding
+> only filter keys. Read first-hand, on a copy with a digest (**34,678 B**, `sha256 78a40256…`,
+> `HTTP 200`, branch `main`; the full reading, with line numbers, is in
+> [`2026-12-29T1251-stage2-read-with-a-digest.md`](../../logbook/2026-12/2026-12-29T1251-stage2-read-with-a-digest.md)):
+>
+> | Claim | What the file does | Line | Holds? |
+> | --- | --- | --- | --- |
+> | no ICA | `--run-ica`, `store_true`, **off** by default; profile does not set it | 735, 428 | **yes** |
+> | no resampling | nothing resamples EEG | — | **yes** |
+> | no notch | `--eeg-notch-hz` **`default=50.0`**, enabled at 250 Hz → **it runs** | 707, 390-393 | **no** |
+> | no interpolation | `--eeg-interpolate-bads` **`default=True`**, acting on any channel the file's own detector flags | 722-728, 418-423 | **no** |
+> | no re-referencing | `set_eeg_reference("average", projection=False)`, **behind no flag** | 426 | **no** |
+>
+> **ICA survived the 2026-12-13 correction because it is a capability that is *off* by default; these
+> three are *on*.** The run profile's `stage2` block overrides none of them. So the paragraph above is
+> right that the exclusion was kept on evidence and **wrong about what the evidence said**: on this
+> reading §3's exclusions are a **divergence** from the referent rather than a match with it, which is
+> the reverse of the comparability argument the owner kept them on. **§3 is not amended and no
+> requirement moves**: this PRD is `done`, changing its scope is the owner's, and what this reading
+> owes him is the finding and its consequence for `C-1`, not a fix. What `RF-7` rests on is unaffected
+> and was re-verified the same day — see `ADR-0006`'s 2026-12-29 note.
+>
+> *One further observation from the same reading, recorded because it touches this layer's inputs and
+> nothing in §3 anticipates it:* the referent applies a **per-participant, data-dependent 10⁶ scale
+> factor** to the EEG, inferring volts or microvolts from the data itself, and on `DS-003` it rescales
+> **15 of the 18 participants and leaves 3 unchanged**. This pipeline applies no data-dependent
+> scaling at all. *Measured, with its program, in the entry above; it is an* **observation**, *the
+> consequence for* `C-1` *is an* **inference**, *and both are the owner's.*
+>
 > **`epic` stays `null` and no story is cut yet, deliberately.** *(Resolved 2026-12-13: the factory
 > decision was taken, `epic` is now `#57` and six stories are cut — `#58` to `#63`. The paragraph
 > below stands as the record of why they were not cut on 2026-12-11.)* Steps 4 and 5 wait on a decision
