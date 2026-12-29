@@ -316,7 +316,10 @@ it real; the prose alone has never stopped a leak.
 
 ## Q-004 — What is the baseline each result must beat?
 
-**Status:** open · **advanced 2026-12-08** · **advanced 2026-12-11** · blocks interpreting any metric
+**Status:** **closed 2026-12-29** — the fourteenth question in this file to close · open since
+bootstrap · **advanced 2026-12-08**, when the published figures were read with their splits, and
+**advanced 2026-12-11**, when the pupillometry reached the disk · what it blocked: interpreting
+any metric
 
 *Advanced 2026-12-11, in its first half only.* `DS-003`'s **pupillometry is now on disk** — the owner
 applied `PRD-001` §8's first recommendation, so `pupil/` (36 files, 388,987,452 bytes) and `ecg/`
@@ -355,21 +358,153 @@ Two consequences, and the first one is the point of this question:
    accuracy bought by ignoring the participant grouping**, and about 11 by evaluating
    within-participant. That is `C-1`'s justification, quantified, on a dataset in this portfolio.
 
-**What would still settle it:** the trivial baseline (majority class, single band-power feature)
-computed per dataset and recorded in the experiment record — **that part is untouched and remains
-open** — and every published reference cited with its protocol, as in the table above, so the
-comparison is honest rather than flattering.
+### The decision
+
+**Option A, taken by the owner on 2026-12-29** on the agent's recommendation, from four labelled
+options. The rule:
+
+> **Every reported result carries three floors, each with the split it was obtained under.**
+>
+> 1. **The chance level and the majority class** of the set the result was evaluated on.
+> 2. **A single-feature baseline** — one band-power feature, **named and frozen before any score
+>    is read**, fitted and evaluated under the same `C-1` split as the result it is a floor for.
+> 3. **The published group-holdout figure on the same dataset**, cited with its protocol and
+>    never as a bare number. For `DS-003` that is **0.269** balanced accuracy,
+>    leave-two-participants-out five times over.
+>
+> A figure that clears none of the three is not reported as a result.
+
+**Why the second floor carries the weight, and this is the measurement the decision turned on.**
+`DS-003`'s design is balanced — 180 trials in each of the seven difficulty bands — and after
+`Q-007`'s rejection the surviving counts are `[177, 178, 178, 178, 178, 178, 180]`, 1,247 of
+1,260, from the owner's own `CA-9` walk of 2026-12-27. Arithmetic over those counts, labelled as
+arithmetic and not as measurement:
+
+| Floor | On the surviving set |
+| --- | --- |
+| Chance, one of seven | **14.29 %** |
+| Majority class, 180 of 1,247 | **14.43 %** |
+
+They are **0.14 points apart**, because the rejection is nearly uniform across the bands. So floor
+1 is free to compute and says almost nothing here: it catches a pipeline that is broken, not one
+that is empty. On this dataset the floor that separates a real result from a flattering one is
+**floor 2** — one number against 149,640.
+
+**Why the third floor is comparable at all, and where it stops being so.** `Q-010` kept the
+tutorial items, so this pipeline's footing is **ten items per band and 70 trials per
+participant**, which is the footing the published 0.269 was obtained on. What still differs is the
+preprocessing, which is this repository's, and the **13 epochs** `Q-007` rejects. Those
+differences are why the figure is carried **with its protocol** and never as a bare number to
+beat.
+
+**Why A and not the rest.** This question's own *what would settle it* named two things: the
+trivial baseline **and** every published reference with its protocol. **A** delivers both halves.
+**B** drops the only external number this portfolio has, which the question itself asked to carry.
+**C** keeps only that one, and a figure that clears chance but fails 0.269 would then have no
+reading at all — you could not tell whether the pipeline or the features were at fault, and that
+band is where a first result usually lands. **D** asks the sharpest question of the four and is a
+PRD rather than a decision.
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | **Chosen.** Three floors: chance and majority class, a single frozen feature, and the published group-holdout figure with its protocol | Delivers both halves of what this question asks. Floor 1 is free, floor 3 is already written in the table above, floor 2 is one extra fit per fold. Costs three numbers beside every result, for as long as the project lasts |
+| **B** | The trivial floors only; 0.269 kept as context and not as a bar | Safest against an unfair comparison, since the preprocessing is not theirs — but it discards the one external figure in the portfolio, which this question's own closing paragraph asked for |
+| **C** | The published 0.269 alone | Rejected. Without floor 2 a figure between chance and 0.269 is uninterpretable, and that is the band most first results land in |
+| **D** | Add a pupillometry floor now, from the `pupil/` bytes on disk since 2026-12-11 | The sharpest baseline there is — a non-EEG model answering *is the EEG needed at all* — but it needs a reader for a second modality that nothing has. It is a PRD, and it stays available: those bytes are verified and on disk |
+
+**What this closure does not license.** It chooses no model and produces no result. It does not
+authorise **reading** pupillometry or ECG: those bytes stay on disk and unread, and **D** above is
+a future PRD and not a permission. It does not make 0.269 an apples-to-apples comparison — the
+caveat two paragraphs up travels with it wherever it is cited. And it does not say **which** band-
+power feature floor 2 uses: that is named in the PRD that computes it, and the binding half of the
+rule is that it is named **before** any score is read, because choosing it afterwards is the
+hyperparameter-by-score leak `C-1` forbids in its own words.
+
+**The obligation it creates.** Whichever PRD first computes a metric inherits all three floors as
+requirements, and `Q-005`'s reporting rule applies to them too — a floor is a figure and carries
+its split. Nothing asserts this today because **nothing in `src/` computes a metric**, which is
+the same sentence `Q-015` needed for three days: documentation is not enforcement until a test
+fails without it.
+
+**What would reopen it.** A second dataset arriving with its own published figure under a
+`C-1`-compatible split — COG-BCI through `DS-004`, whose label `Q-008` is still open — or a
+better `C-1`-compatible result published on `DS-003`. A new floor is the same rule applied
+again, not a new question.
 
 ## Q-005 — Which metric, and how is uncertainty reported?
 
-**Status:** open
+**Status:** **closed 2026-12-29** — the fifteenth question in this file to close · open since
+bootstrap · closed the same day as `Q-004`, which is the other half of the same question: `Q-004`
+says what a result must beat, this one says what a result *is* · half of it had already been
+answered somewhere else, and that is the first thing below
 
 Accuracy on balanced conditions, balanced accuracy, AUC, or a regression error are different
 claims. A single number without a confidence interval over participants hides the between-subject
 variability that is the whole point of this project.
 
-**What would settle it:** the metric and the uncertainty estimator chosen, with the reason, and a
-rule that a reported metric always carries its spread across participants.
+**Half of this was already decided, in the protocol and not here.** [`validation-
+protocol.md`](validation-protocol.md)'s `C-1` has said since bootstrap that the split is **leave-
+one-participant-out at or below about twenty participants** and that a result reports **the per-
+participant scores and their dispersion, never a bare mean**. What was open was the **metric** and
+the **estimator of the spread** — and the sentence that pointed here for both.
+
+### The decision
+
+**Option A, taken by the owner on 2026-12-29** on the agent's recommendation, from three labelled
+options. The rule:
+
+> **The primary metric is balanced accuracy.** A result is reported as **the per-participant
+> scores**, their **median** and their **interquartile range**; where a single interval is wanted
+> it is a **percentile bootstrap over participants**. Never a mean with a symmetric interval, and
+> **no figure without the split that produced it.**
+
+**Why balanced accuracy.** It is the metric the one usable external figure is in — 0.269, group-
+holdout, from `Q-004`'s table — so the comparison exists at all. On `DS-003` preferring it costs
+nothing: the design is balanced and `Q-007` rejects nearly uniformly, so accuracy and balanced
+accuracy almost coincide, 1,247 of 1,260 with a worst-band loss of 3 in 180. On a dataset that is
+not balanced the two diverge, and then balanced accuracy is the one a majority class cannot
+inflate.
+
+**Why the median, the interquartile range and a bootstrap, with 18 participants.** Leave-one-
+participant-out gives **18 scores**, one per person. A mean with a symmetric interval over 18
+points assumes near-normality and hides skew: `DS-002`'s published **69.40 % ± 12.50 %** is
+exactly that shape, and it cannot tell you whether one participant sits at 40 %. The median and
+the interquartile range assume nothing, the 18 scores themselves stay as the evidence, and a
+percentile bootstrap **resamples the participants**, which is the unit the uncertainty is actually
+about. Between-subject variability is this project's object of study and not noise to be averaged
+away.
+
+| | Option | Trade-off |
+| --- | --- | --- |
+| **A** | **Chosen.** Balanced accuracy, leave-one-participant-out, the 18 scores with their median and interquartile range, and a percentile bootstrap over participants where a single interval is wanted | Comparable with the external figure, uses all 18 points, assumes no distribution, and leaves the spread visible rather than summarised |
+| **B** | Balanced accuracy with a mean and a 95 % interval over participants | One familiar line, and the shape `DS-002` publishes. Rejected: over 18 points it asserts more than the data gives, and a symmetric interval flattens exactly the asymmetry this project exists to see |
+| **C** | Two metrics — balanced accuracy as the primary, and a mean error in difficulty-band units beside it | The strongest argument against A. Not chosen **now** and not rejected on its merits — see below |
+
+**Why not C, which is the serious alternative.** Its premise is true: the label is **ordered**
+(0.6-1.5 … 6.0-6.9), confusing band 1 with band 2 is not the same error as confusing it with band
+7, and balanced accuracy is blind to the difference. Two reasons it waits. First, this question's
+job is to make **one** figure interpretable, and choosing a second metric before a single result
+exists is deciding ahead of the evidence — the argument that kept `Q-014` asleep from 2026-12-11
+to 2026-12-22. Second, it costs nothing to add later: the reporting half of the rule above is
+**metric-agnostic**, so a second metric would obey it unchanged. What C needs beside it is a
+sentence fixing which metric is the headline, because `workflow.md`'s *experiments are not
+stories* exists for exactly the temptation that two metrics create.
+
+**What this closure does not license.** No model, no result, and no split beyond the one `C-1`
+already fixed. It does not reopen `Q-002`'s label or `Q-003`'s split policy. It does not decide
+the **shape** of hyperparameter selection: that a hyperparameter may not be chosen by looking at
+scores is already `C-1`'s own rule, and whether the selection is a nested cross-validation or
+something else belongs to the PRD that first fits a model.
+
+**The obligation it creates.** `validation-protocol.md`'s `C-1` *Reporting* line stops pointing at
+an open question and states the rule. Whichever PRD first computes a metric carries it, and until
+one does this is documentation: **nothing in `src/` computes a metric**, so there is nothing for a
+test to refuse yet.
+
+**What would reopen it.** A dataset with enough participants that leave-one-out stops being the
+protocol's own prescription — `DS-001`'s 124 would be grouped *k*-fold, and then the reporting
+rule is about folds rather than about people, which is a different sentence. Or a result whose
+reading genuinely needs the ordered-label metric, which is **C**, waiting.
 
 ## Q-006 — Does anything transfer across devices and montages?
 

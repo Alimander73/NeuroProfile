@@ -39,8 +39,12 @@ its own, which is deliberate.
       land on both sides.
 - [ ] The result is in the experiment record with its seed, split, dataset version and pipeline
       commit. A metric quoted without its row does not count.
-- [ ] A baseline is reported next to it (`Q-004`).
-- [ ] Uncertainty across participants is reported, not a bare single number (`Q-005`).
+- [ ] **`Q-004`'s three floors** are reported next to it, each with its own split: the chance
+      level and the majority class, a single band-power feature named and frozen before any score
+      was read, and the published group-holdout figure with its protocol — **0.269** for `DS-003`.
+- [ ] **`Q-005`'s reporting rule** is obeyed: the metric is **balanced accuracy**, and what is
+      reported is the **per-participant scores**, their **median** and their **interquartile
+      range** — never a bare single number and never a mean with a symmetric interval.
 - [ ] The write-up states what the model may **not** claim, given its label type (`Q-002`).
 
 ## Only the owner can tick these

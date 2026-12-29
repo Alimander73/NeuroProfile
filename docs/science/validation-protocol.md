@@ -51,7 +51,13 @@ They are not alternatives.
   all count. Fitting a scaler on the whole dataset leaks without a single epoch crossing over.
 - **Protocol:** leave-one-participant-out at or below about twenty participants, where a single
   split is a lottery; grouped *k*-fold above that, with the seed recorded.
-- **Reporting:** the per-participant scores and their dispersion. Never a bare mean — see `Q-005`.
+- **Reporting:** the per-participant scores, their **median** and their **interquartile range**;
+  a percentile bootstrap over participants where a single interval is wanted. Never a bare mean,
+  never a mean with a symmetric interval, and never a figure without the split that produced it.
+  **The primary metric is balanced accuracy.** *Decided by the owner on 2026-12-29, closing
+  `Q-005`, which this line pointed at while it was open.* Every result also carries `Q-004`'s
+  **three floors** — chance and majority class, a single frozen band-power feature, and the
+  published group-holdout figure with its protocol.
 - **Available in:** [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) (124),
   [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
   [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).
@@ -141,7 +147,9 @@ a claim about sessions, not about participants.
 - **A single dataset.** The specification is explicit: *"un resultado de alta precisión sobre un
   único dataset no será suficiente para considerar validado el modelo"*. One dataset yields a
   result. Validation needs more than one.
-- **A mean without its dispersion**, for any claim (`Q-005`).
+- **A mean without its dispersion**, for any claim (`Q-005`) — and since that question closed on
+  2026-12-29, not a mean at all: the per-participant scores, their median and their interquartile
+  range.
 
 ## What a rejection obliges
 
@@ -317,8 +325,12 @@ costs nothing while it waits.
 
 ## What this protocol does not cover yet
 
-- **The baseline** each result must beat (`Q-004`) and the metric and how uncertainty is expressed
-  (`Q-005`). A split licenses a sentence; it does not say whether the number in it is any good.
+- ~~**The baseline** each result must beat (`Q-004`) and the metric and how uncertainty is
+  expressed (`Q-005`).~~ **Both closed on 2026-12-29**, on the owner's option A in each: the three
+  floors are in `Q-004`, the metric and the estimator are in `Q-005`, and `C-1`'s *Reporting* line
+  above now states them instead of pointing at an open question. The sentence that stood here
+  remains true of a split and is kept for it: *a split licenses a sentence; it does not say whether
+  the number in it is any good.*
   *(What rejects a recording stood here until 2026-12-22, when `Q-007` closed; the reporting half of
   that decision is now the section **What a rejection obliges** above.)*
 - **Dependence inside the training side.** Epochs adjacent in time are correlated even when no unit

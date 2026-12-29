@@ -74,15 +74,17 @@ participant.
 
 ## 3. Out of scope
 
-Written so that nobody builds it by inference, and two of these are the reason this PRD can exist
-while `Q-004` and `Q-005` are open:
+Written so that nobody builds it by inference, and two of these are the reason this PRD could exist
+while `Q-004` and `Q-005` were open. ***Both closed 2026-12-29***, *on the owner's option A in each;
+the exclusions below are unchanged, because they were never conditional on the answers — only on
+this layer producing no score:*
 
 - **No metric, no model, no result.** Nothing here is trained, scored or compared against the
-  published 0.269. `Q-005` (which metric, and how uncertainty is reported) and `Q-004` (the baseline
-  to beat) are open, and this layer produces no number that either one governs. A feature is not a
-  metric; the moment a feature feeds a classifier, both questions block that work, which is a later
-  PRD and an experiment under [`workflow.md`](../../process/workflow.md)'s *Experiments are not
-  stories*.
+  published 0.269. `Q-005` (which metric, and how uncertainty is reported) and `Q-004` (the
+  baseline to beat) are **closed since 2026-12-29**, and this layer produces no number that either
+  one governs. A feature is not a metric; the moment a feature feeds a classifier, both questions
+  **govern** that work — while they were open they blocked it — which is a later PRD and an
+  experiment under [`workflow.md`](../../process/workflow.md)'s *Experiments are not stories*.
 - **No split, no fold, no cross-validation.** `Q-003` is closed and `validation.py` already holds
   the splitters; this layer builds no split. It only has to leave one buildable, which is what
   `RF-11`'s provenance is for.
@@ -565,13 +567,21 @@ session level**, 19 EEG channels, 250 Hz.
 | `Q-015` — may the reference share samples with a labelled trial | closed 2026-12-13 | No. `PRD-002`'s `RF-10` guarantees it; this layer inherits the guarantee and the declared truncation |
 | `Q-016` — does `C-1`'s normalisation rule hold under `C-2` and `C-3` | **open** | **No.** `DS-003` has no session level, so nothing can run under `C-2` today, and `RF-9` applies the strict reading the checker already applies |
 | **`Q-017`** — does the rejection rule reach the reference window | **closed 2026-12-23**, option D with option B's consequence — raised, measured and decided the same day, by this PRD's drafting | **No longer.** It is **`RF-14`** and **`CA-11`**, and it amended `RF-6` and `RF-10`. The divisor is judged on its own terms: 100 µV transfers, 35 rescales to 350 of 15,000, and a failed footing falls to the floor rather than out of the set |
-| `Q-004` — the baseline to beat | **open** | **No.** This PRD computes no result to compare. It blocks the PRD that does |
-| `Q-005` — which metric, and how uncertainty is reported | **open** | **No. It bounds this PRD rather than blocking it** — see §8 |
+| `Q-004` — the baseline to beat | **closed 2026-12-29**, option A | **No.** This PRD computes no result to compare. It now **obliges** the PRD that does, with three floors rather than one |
+| `Q-005` — which metric, and how uncertainty is reported | **closed 2026-12-29**, option A | **No. It bounded this PRD rather than blocking it** — see §8, whose reasoning is kept and amended rather than rewritten |
 | `Q-006`, `Q-008` | **open** | No. Both are about datasets this PRD does not touch |
 
 ## 8. Open questions
 
-### What `Q-005` does to this PRD, since it is open and this is the layer that first computes numbers
+### What `Q-005` did to this PRD, since it was open and this is the layer that first computes numbers
+
+> ***Amended 2026-12-29: `Q-004` and `Q-005` are closed***, both on the owner's option A. Nothing
+> below changes, because the bound this section describes was never about which metric was chosen —
+> it was about this layer computing no score at all, and that is still true. What the closures add
+> is that the later work this section hands the questions to now has **the answers** rather than the
+> questions: balanced accuracy, leave-one-participant-out, the per-participant scores with their
+> median and interquartile range, and three floors to clear. The present tense below is kept as it
+> was written.
 
 **`Q-005` does not block this PRD. It bounds it**, and §3's first exclusion is where the bound is
 written.

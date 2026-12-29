@@ -251,7 +251,7 @@ Each one points at a decision already written, and the last two are the owner's.
 | `Q-012` — the normalisation reference | closed 2026-12-11 for the first pipeline | No. It is `CA-5`, and the window is `Q-011`'s |
 | `Q-003` — which split | closed 2026-12-08 | No. No split is built here, but `CA-5` exists because `C-1`'s rule reaches into this layer |
 | `Q-007` — what rejects a recording | **closed 2026-12-22** | **No, and it did not block it while open either, only because this layer rejects nothing.** `RF-6` and `CA-6` are what make that true rather than claimed, and they are unchanged by the closure: the thresholds option B adopted are applied one layer later |
-| `Q-004`, `Q-005` — the baseline to beat, and the metric | **open** | No. This PRD produces no number to compare |
+| `Q-004`, `Q-005` — the baseline to beat, and the metric | **both closed 2026-12-29**, option A in each | No, and neither did while open: this PRD produces no number to compare. What they fix lands on the PRD that first computes a metric |
 | **`Q-013`** — the filter band and method | **closed 2026-12-11** | **No longer.** `RF-7` carries its four values and `CA-9` is ticked |
 | `Q-014` — which bands may be computed on a 2-40 Hz signal | **closed 2026-12-22**, opened by `Q-013`'s closure | **No**, and it never did: this PRD computes no features. Option D leaves an obligation on the feature-extraction PRD, and the thing that obligation reads — the filter's measured response, travelling with the output — already exists here |
 | **`Q-015`** — may the reference window share samples with a labelled trial | **closed 2026-12-13**, opened the same day by `#59`'s `CA-8` walk | No. It **is** `RF-10` and `CA-10`, and story `#60` applies them |
