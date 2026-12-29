@@ -12,6 +12,13 @@ Two things, together: **close `Q-019` now** (route 1 of three put to him) and **
 authors which participants each held-out repeat used** (route 3), in parallel. He was given a third
 route — reproducing the referent's run — and did not take it.
 
+**The question went out**, after he read the wording: [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1),
+2026-12-29 20:39 UTC. It asks for the split manifest or the seed and commit that reproduce it, states
+the unit-heuristic reading with its line numbers so they can check it in two minutes, and says
+plainly that no claim is made about the published figure and that the paper has not been read here.
+**Two facts recorded so that silence is not later read as an answer**: it is the **first issue ever
+opened** on that repository, and its last push was **2026-06-08**, six months before the question.
+
 **This is the first question in this file closed with its inference intact.** `Q-019` was opened this
 afternoon, option A was run the same day, and **both tests it was expected to settle came out against
 the benign reading**: the referent's model consumes the scale-carrying features, and nothing

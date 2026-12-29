@@ -2435,9 +2435,14 @@ question; it is a **recorded limit on somebody else's number**, and that is what
 3. **The canon states the divergence.** `CLAUDE.md` carries `Q-019`'s measurement in its current
    state, so an agent that reads only the canon still learns that the referent rescales 15 of 18.
 
-**A question has been put to the referent's authors**, on the owner's instruction of the same day,
-asking which participants each `group_holdout` repeat held out. **This closure does not wait on it and
-does not depend on it.** What an answer would change, stated before it arrives so that the record
+**A question has been put to the referent's authors**, on the owner's instruction of the same day:
+[`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1), opened 2026-12-29 20:39 UTC, asking for the
+split manifest — which participants each `group_holdout` repeat held out — or the seed and commit
+that would reproduce it. It also states the unit-heuristic reading with its line numbers and invites
+correction, because they are better placed than anyone to say the reading is wrong. **Two facts about
+that channel, so no one later reads silence as an answer**: it is the **first issue ever opened** on
+that repository, and its last push was **2026-06-08**. **This closure does not wait on it and does
+not depend on it.** What an answer would change, stated before it arrives so that the record
 cannot be written to fit it:
 
 | If they answer | What it changes here |
