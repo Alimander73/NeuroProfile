@@ -3,16 +3,26 @@
 Story `#117` of `PRD-003`, requirements `RF-15`, `RF-18` and `RF-1`, criteria `CA-12` and `CA-15`.
 The first number this repository computes from a sample.
 
-## Nine values in one place, because the eight that were inherited are the risk
+## Nine values in one place, because the seven that were inherited are the risk
 
 The referent's `stage4_extract_features.py` calls `scipy.signal.welch` once, at its line 370, and
-**passes four arguments** - the data, `fs`, `nperseg` and `axis`. The other eight are `scipy`'s
-defaults, its own `requirements.txt` says `scipy>=1.10` unpinned, and the values those eight resolve
+**passes four arguments** - the data, `fs`, `nperseg` and `axis`. The other seven are `scipy`'s
+defaults, its own `requirements.txt` says `scipy>=1.10` unpinned, and the values those seven resolve
 to were read against **this repository's `scipy` 1.18.1** with no verification that any of them has
 been stable since 1.10. Inherited, a dependency upgrade moves a published number and nothing fails.
 Written, a test fails instead. That is the owner's answer to `PRD-003` §8 A, and the precedent is
 `RF-7`: `filters.py` made the filter's parameters a declaration rather than an argument any caller
 passes, and `WELCH` below is the same shape one layer up.
+
+Four counts are in play around `RF-15` and each is right about a different thing. `RF-15`'s own
+note reconciles them and `tests/test_spectra.py` asserts all four over the objects below, where no
+number can be misquoted. That is not where the miscount lived: for two days after `PRD-003`
+corrected its note to seven, this prose still put the inherited count at **8** - four times: three
+in this docstring, and once inside `WELCH.source`, two sentences after that same string says
+seven. No assertion over an object could see it (`#154`, 2026-12-29), so one reads this text
+instead, and the rule it keeps is blunt on purpose: **the English word for 8 appears nowhere in
+this file**. A sentence that needs that word belongs in `RF-15` or in that test, beside the other
+three counts.
 
 So `estimate_spectrum` takes **no parameter argument at all**. There is nothing for a caller to
 choose and therefore nothing to get wrong, and `tests/test_spectra.py` asserts over this source that
@@ -193,7 +203,7 @@ WELCH = WelchParameters(
         "recorded in docs/logbook/2026-12/2026-12-23T1012-stage4-read-first-hand.md. The other "
         "seven are what scipy 1.18.1 defaults to and what that file therefore ran with - written "
         "here rather than inherited, because its requirements.txt says scipy>=1.10 unpinned and no "
-        "one of the eight was verified stable since 1.10. These are the referent's parameters as "
+        "one of the seven was verified stable since 1.10. These are the referent's parameters as "
         "they resolve with scipy 1.18.1, which is a narrower claim than the referent's parameters, "
         "and they do not change without reopening section 8 A"
     ),
