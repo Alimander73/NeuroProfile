@@ -8,6 +8,12 @@ what separates this file from a review: a feature missing a provenance field fai
 a caveat fails, and a refusal that returns a plausible number instead of raising fails. Nothing is
 asserted about `PRD-003`'s text, and nothing here reads the logbook.
 
+***Amended 2026-12-29***, deliberately and in one place: the last test of this file reads the
+**module's own prose**, because the sentence explaining `RF_11_FIELDS` miscounted it while every
+assertion over the tuple passed. An assertion over an object cannot see a wrong sentence beside a
+right object, which is `#154`'s finding one module over. It still asserts nothing about `PRD-003`'s
+text and still reads no logbook.
+
 **The fixtures are `tests/test_features.py`'s**, deliberately: the same 10 µV tone at 10 Hz on
 `DS-003`'s own 19 recorded channel names, the same `REST_V` scale (`rejection.judge_reference`
 measures the footing's RMS in microvolts, so a 1 V tone fails `RF-14` at 707,106 µV), and the same
@@ -24,6 +30,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -819,3 +826,43 @@ def test_the_table_states_what_built_it_without_copying_a_number() -> None:
     assert stated["per_channel_features"] == "95"
     assert stated["per_region_features"] == "25"
     assert "120 reported features of trial" in str(table)
+
+
+# --- The prose, because an assertion over the tuple cannot see a wrong sentence beside it --------
+
+
+COUNT_WORDS = {9: "nine", 11: "eleven", 12: "Twelve", 13: "thirteen"}
+"""The English words for the counts in play around `RF_11_FIELDS`, so prose can be searched."""
+
+
+def test_the_prose_of_this_module_counts_the_same_as_its_tuple() -> None:
+    """2026-12-29. The tuple was right and the sentence explaining it was not.
+
+    `RF_11_FIELDS`' docstring said **11** of the thirteen keys were `RF-11`'s ten and then named
+    `dataset_version` separately, as if the manifest's field came from outside the requirement. It
+    is the tenth item of it, so the 11 keys rendered **nine** items, not ten. Nothing failed: every
+    assertion in this file reads the tuple or a row built from it, and both were always right.
+
+    So this one reads the file instead, and its rule is the blunt one `#154` settled on: the module
+    says *twelve of the thirteen*, with both words taken from `len(RF_11_FIELDS)` rather than typed
+    here, and the English word for 11 appears nowhere in it. A sentence that needs that word is a
+    sentence about the old miscount, and it belongs in the logbook entry that records it.
+    """
+    source = SOURCE.read_text(encoding="utf-8")
+    rf_11s_own = COUNT_WORDS[len(RF_11_FIELDS) - 1]
+    all_of_them = COUNT_WORDS[len(RF_11_FIELDS)]
+
+    assert f"{rf_11s_own} of the {all_of_them}" in source, (
+        f"the module no longer says {rf_11s_own} of the {all_of_them} keys are RF-11's ten; a "
+        "provenance field was added or removed without the sentence above the tuple following it"
+    )
+
+    word_for_eleven = re.compile(rf"\b{COUNT_WORDS[11]}\b", flags=re.IGNORECASE)
+    offenders = [
+        number for number, line in enumerate(source.splitlines(), 1) if word_for_eleven.search(line)
+    ]
+    assert offenders == [], (
+        f"provenance.py uses the word for 11 at line(s) {offenders}. Eleven of these keys render "
+        "nine of RF-11's ten items, which is the miscount corrected on 2026-12-29; if 11 is now a "
+        "real count of something here, it belongs in RF-11 itself rather than beside the tuple"
+    )

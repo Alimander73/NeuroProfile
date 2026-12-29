@@ -128,12 +128,20 @@ RF_11_FIELDS: tuple[str, ...] = (
 
 Written as a constant so that *a feature missing a provenance field fails* is a property of the
 **output** and not of a reviewer's attention: `feature_table_of` checks every row's declaration
-against this tuple and refuses the whole table if one key is absent or empty. Eleven of the thirteen
+against this tuple and refuses the whole table if one key is absent or empty. Twelve of the thirteen
 are `RF-11`'s ten (the filter counts twice, because *with their phase* is a separate promise, and
-the attenuation counts twice, because `RF-3` forbids one figure for a band); `footing_power_v2` is
-the amendment of 2026-12-24, the footing's **value** in that band rather than only which window it
-came from; and `dataset_version` is the one that comes from the manifest and from nowhere this layer
-can reach.
+the attenuation counts twice, because `RF-3` forbids one figure for a band), `dataset_version` among
+them - the one of the ten that comes from the manifest and from nowhere this layer can reach. The
+thirteenth, `footing_power_v2`, is the amendment of 2026-12-24: the footing's **value** in that band
+rather than only which window it came from.
+
+***Corrected 2026-12-29.*** This paragraph said **11** and then set `dataset_version` outside that
+count, as if the manifest's field were not one of `RF-11`'s ten. It is the tenth of them, so those
+11 keys rendered **nine** of the requirement's items and not ten. The tuple was right, `RF-11` was
+right, and only the arithmetic between them was wrong - the same shape as `#124` on `RF-15` and
+`#154` on `spectra.py`, three times in six days that a wrong sentence sat beside correct objects.
+`test_the_prose_of_this_module_counts_the_same_as_its_tuple` now spells both numbers from
+`len(RF_11_FIELDS)` rather than taking them on trust.
 
 Six of the keys are spelled by other stories - `attenuation_lower_edge` and `attenuation_upper_edge`
 by `#120`, `normalisation_basis` and `footing_power_v2` by `#121` - and are inherited rather than
