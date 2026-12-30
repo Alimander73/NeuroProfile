@@ -2534,7 +2534,12 @@ microvolt-scale, which is what the 2 Hz high-pass leaves.
   split manifest, still outside this repository. The correction belongs where the claim was made.
 - **Whether to measure v1.0.6's bytes** and replace the inference above with a measurement. It needs
   downloading EEG of a dataset version this project has not adopted, which is the owner's.
-- **Whether to correct the public issue.** [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1)
-  states a premise now known to be partly wrong: it describes their heuristic's behaviour on data
-  they never used. **Leaving that uncorrected in public is a small wrong done to them**, and
-  correcting it is the owner's to approve because it is his account and his words.
+- ~~**Whether to correct the public issue.**~~ ***Done 2026-12-30 12:13 UTC, on the owner's
+  instruction and after he read the wording.***
+  [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1)
+  carries [a correction](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1#issuecomment-8220491700) and is **closed as `not_planned`**. It states that their heuristic is
+  the fix for the v1.0.6 defect and not a misfire, **withdraws the request for the split manifest**
+  rather than restating it — the only reason for wanting it was a premise now known to be wrong — and
+  tells them, as information, that v1.1.0 was released **twelve days after this repository's last
+  push**. It does **not** certify the 0.269: the uniform-branch reading is an inference, and giving
+  them a clean bill of health would be the first issue's error turned around.

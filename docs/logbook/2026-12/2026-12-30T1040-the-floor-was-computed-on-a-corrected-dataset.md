@@ -84,10 +84,16 @@ after the 2–40 Hz band-pass, `Q-007` rejected **2 epochs of 1,260** on the 100
 1. **Whether to reopen `Q-019`.** The agent's view: no. A question is reopened to run a test, and the
    test that remains — the split manifest — is still outside this repository.
 2. **Whether to measure v1.0.6's bytes** and replace the inference with a measurement.
-3. **Whether to correct the public issue.**
-   [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1)
-   describes their heuristic's behaviour on data they never used. **Leaving that uncorrected in public
-   is a small wrong done to them.** It is his account and his words, so it is his to approve.
+3. ~~**Whether to correct the public issue.**~~ ***Taken the same day, 12:13 UTC.*** The issue
+   carries [a correction](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1#issuecomment-8220491700) and is **closed as `not_planned`**: their heuristic is the fix for
+   the v1.0.6 defect rather than a misfire, **the split-manifest request is withdrawn** instead of
+   restated, and they are told that v1.1.0 postdates their last push by twelve days. The comment does
+   **not** certify the 0.269 — the uniform-branch reading is an inference, and a clean bill of health
+   would be the original issue's error in reverse.
+
+   **One thing this cost, recorded because it was avoidable.** The first issue was opened on a reading
+   that had not yet included `docs/reproducibility.md`, a 7 KB file in the same repository. Four files
+   of that repository were read first-hand with digests before anyone opened its documentation.
 
 ## What did not change
 
