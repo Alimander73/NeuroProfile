@@ -55,6 +55,7 @@ from numpy.typing import NDArray
 from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.trials import Trial, TrialTable
+from neuroprofile.refusal import InvariantError, RefusalError
 from neuroprofile.signal.filters import FilteredSamples, FilterParameters
 
 __all__ = [
@@ -79,7 +80,7 @@ __all__ = [
 TIMESTAMP_DECIMALS = 6
 
 
-class WindowError(ValueError):
+class WindowError(RefusalError):
     """A window cannot be cut from this recording, and the reason is every reason at once."""
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
@@ -418,13 +419,15 @@ def epoch_recording(
     """
     samples, filter_parameters = _signal_and_filter(signal)
     if dropouts.source != table.source:
-        raise WindowError(
-            samples.source,
-            [
-                f"the dropout annotations were read from {dropouts.source!r} and the trials "
-                f"from {table.source!r}. RF-6 counts what the dataset marked as lost inside each "
-                "window, and another recording's annotations are a count of somebody else's losses"
-            ],
+        # An `InvariantError` and not a `WindowError` since `#176`: both objects were read by the
+        # layer above and handed in together, so two sources that disagree is this code pairing
+        # them wrongly. No file can arrange it, and reporting it as unusable input would send a
+        # reader to inspect two files that are each fine.
+        raise InvariantError(
+            f"{samples.source}: the dropout annotations were read from {dropouts.source!r} and "
+            f"the trials from {table.source!r}. RF-6 counts what the dataset marked as lost "
+            "inside each window, and another recording's annotations are a count of somebody "
+            "else's losses"
         )
     rate = samples.sampling_frequency_hz
     provenance = Provenance(
@@ -441,14 +444,14 @@ def epoch_recording(
     ordered = _ordered(table.trials, samples.source)
     epochs = tuple(_epoch(trial, samples, provenance, dropouts) for trial in ordered)
     if len(epochs) != len(ordered):
-        raise WindowError(
-            samples.source,
-            [
-                f"this layer was handed {len(ordered)} trials and emitted {len(epochs)} epochs. "
-                "CA-6: nothing here drops an epoch, for any reason. A count that does not match is "
-                "a rejection somebody added. Q-007 closed on 2026-12-22 and this does not "
-                "change: the threshold it adopted is applied one layer later, never here"
-            ],
+        # The same reasoning as the pairing above: a count that does not match is a rejection
+        # somebody added to this layer, which is a change to the code and never a property of a
+        # recording. It stays a tripwire that ends in a traceback (`#176`).
+        raise InvariantError(
+            f"{samples.source}: this layer was handed {len(ordered)} trials and emitted "
+            f"{len(epochs)} epochs. CA-6: nothing here drops an epoch, for any reason. A count "
+            "that does not match is a rejection somebody added. Q-007 closed on 2026-12-22 and "
+            "this does not change: the threshold it adopted is applied one layer later, never here"
         )
     reference = _reference(baseline, samples, provenance, epochs, dropouts)
     return Epochs(

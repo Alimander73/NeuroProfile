@@ -39,6 +39,20 @@ Both were settled by the owner on 2026-12-28 and `RF-4` was amended before this 
 what belongs to the table is written **once**, beside it. This command therefore writes two files
 and `RF-6` makes that one act — `write_both` touches neither destination until both are complete.
 
+## Issue `#176`: one base, not a list of names
+
+*Amended 2026-12-30.* These three `except` clauses named four exception types and the walk's
+modules raise ten more, so the list was always one module behind. They now catch `RefusalError`,
+which means **this input cannot be processed** whoever raised it, and nothing else: an
+`InvariantError` is this repository contradicting itself and ends in a traceback on purpose, where
+the person who can fix it is reading the stack. `refusal.py` carries the rule and `#176`'s comments
+carry the measurement it rests on — **five of the ten families are invariants only**, so the rule
+closes fewer doors than counting the families suggested and the right ones.
+
+`TableError` and `ReportingError` keep their own clause and their own exit code: *this run could
+not state what it was asked to state* is a fault of the run, not of the input, and the two codes
+answer different questions for whoever reads them.
+
 ## Issue `#155`: samples are read in two places, so they are refused in two places
 
 Reported by story `#143` and closed 2026-12-30. A recording that **verifies and cannot be read** is
@@ -49,6 +63,10 @@ it does not arrive in one place either:
 | --- | --- | --- |
 | the first participant | `next(walking)` | the file, and what is wrong with it |
 | every later one | inside `write_both`, as the rows are pulled | the same, and *nothing written* |
+
+Since `#176` both clauses catch `RefusalError`, so the same two places now also refuse an events
+table that contradicts itself (`EventsError`) and a recording the declared filter cannot be applied
+to (`FilterError`) — with no third clause, which is the point of the base.
 
 Both exit `EXIT_UNUSABLE_INPUT`. The second sentence can promise that nothing was written because
 `write_both` unlinks every partial file on any exception before re-raising, which the first does not
@@ -65,9 +83,9 @@ import argparse
 import itertools
 from collections.abc import Iterator, Sequence
 
-from ..data.brainvision import SamplesError
-from ..data.dataset import DatasetError, OpenDataset, open_dataset
+from ..data.dataset import OpenDataset, open_dataset
 from ..data.tables import Draft, TableError, beside_for, destination_for, write_both
+from ..refusal import RefusalError
 from ..signal.provenance import RF_11_FIELDS
 from .reporting import (
     BESIDE_COLUMNS,
@@ -152,14 +170,14 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
 
     try:
         dataset = open_dataset(arguments.manifest, arguments.root)
-    except DatasetError as unusable:
+    except RefusalError as unusable:
         print(f"{parser.prog}: {unusable}")
         return EXIT_UNUSABLE_INPUT
 
     walking = walk(dataset)
     try:
         first = next((r for r in walking if r.tables), None)
-    except SamplesError as unreadable:
+    except RefusalError as unreadable:
         print(f"{parser.prog}: {unreadable}")
         return EXIT_UNUSABLE_INPUT
     if first is None:
@@ -195,7 +213,7 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
             ),
             TOOL,
         )
-    except SamplesError as unreadable:
+    except RefusalError as unreadable:
         print(f"{parser.prog}: nothing was written. {unreadable}")
         return EXIT_UNUSABLE_INPUT
     except (TableError, ReportingError) as refused:

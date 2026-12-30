@@ -266,3 +266,33 @@ def test_the_later_refusal_names_the_recording_and_says_nothing_was_written(
     assert "nothing was written" in said
     assert "sub-002/eeg/sub-002_task-arithmetic_eeg.vhdr" in said
     assert "Traceback" not in said
+
+
+# --- #176: a door the rule opened, with no clause of its own ------------------------------
+
+
+def test_an_events_table_that_contradicts_its_declared_shape_is_refused_not_raised(
+    events_declare_six_bands: tuple[Path, Path, dict[str, bytes]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`#176`, decided 2026-12-30: `EventsError` is a `RefusalError`, and **no clause was added**.
+
+    This recording verifies and reads perfectly. What is wrong is one table's contents — six task
+    bands where `DS003_DIFFICULTY` declares seven — which `events.py` has always refused and which
+    the command had no catch for: before the rule, this dataset ended in a traceback.
+
+    It is caught now by the same `except RefusalError` that `#155` put there for unreadable
+    samples. That is the whole argument for a base over a list of names: this door closed without
+    anybody editing the command.
+    """
+    manifest, root, _ = events_declare_six_bands
+    output = tmp_path / "written"
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_UNUSABLE_INPUT
+    said = capsys.readouterr().out
+    assert "task band(s) and 7 were declared" in said
+    assert "sub-001" in said
+    assert "Traceback" not in said
+    assert not output.exists(), (
+        "the refusal is on the first participant, before anything is written"
+    )

@@ -62,6 +62,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from neuroprofile.data.recordings import Recording
+from neuroprofile.refusal import RefusalError
 
 __all__ = [
     "DS003_BRAINVISION",
@@ -106,8 +107,12 @@ channel instead. It said `V` for all 24 until this was measured; story `#61` fix
 """
 
 
-class SamplesError(ValueError):
-    """A recording's samples cannot be read, or the header does not match its own binary."""
+class SamplesError(RefusalError):
+    """A recording's samples cannot be read, or the header does not match its own binary.
+
+    A `RefusalError` since `#176`, which is what `#155` had already made true of it in practice:
+    every one of its raise sites is a statement about the file.
+    """
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
         self.source = source

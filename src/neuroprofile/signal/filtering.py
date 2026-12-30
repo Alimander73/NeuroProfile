@@ -33,16 +33,44 @@ from numpy.typing import NDArray
 
 from neuroprofile.data.brainvision import VOLTS, Samples
 from neuroprofile.data.recordings import Channel
+from neuroprofile.refusal import InvariantError, RefusalError
 from neuroprofile.signal.filters import DS003_FILTER, FilteredSamples, FilterParameters, Phase
 
-__all__ = ["MNE_PHASE", "FilterError", "filter_samples"]
+__all__ = ["MNE_PHASE", "FilterDeclarationError", "FilterError", "filter_samples"]
 
 MNE_PHASE: Mapping[Phase, str] = {Phase.ZERO_PHASE: "zero", Phase.SINGLE_PASS: "forward"}
 """This declaration's phase, in MNE's own vocabulary. The mapping is the whole translation."""
 
 
-class FilterError(ValueError):
-    """This signal cannot be filtered as declared, and the reason is every reason at once."""
+class FilterError(RefusalError):
+    """This signal cannot be filtered as declared, and the reason is every reason at once.
+
+    A `RefusalError` since `#176`, and **only for the problems that are the recording's**: the
+    counts that cannot be lined up, the names that disagree row by row, a montage with nothing
+    declared `EEG`, a unit that is not volts, a channel holding values that are not finite, and a
+    low-pass at or above **this recording's** Nyquist frequency.
+    """
+
+    def __init__(self, source: str, problems: Sequence[str]) -> None:
+        self.source = source
+        self.problems: tuple[str, ...] = tuple(problems)
+        listing = "\n".join(f"  - {problem}" for problem in self.problems)
+        super().__init__(f"{source}:\n{listing}")
+
+
+class FilterDeclarationError(InvariantError):
+    """The declaration contradicts itself, which is this repository's mistake and not a file's.
+
+    `#176`'s six-three split, decided by the owner on 2026-12-30. Three of `_check_parameters`'
+    four problems are about `FilterParameters` alone - an order below 1, a high-pass at or above
+    its low-pass, a high-pass at or below zero - and `DS003_FILTER` is frozen while
+    `reported_tables` passes no parameters, so they can only fail if the repository contradicts
+    itself. Reporting that as *unusable input* would send a reader to inspect a file that is fine,
+    which is the objection `#155` raised against catching `KeyError` at a command boundary.
+
+    The fourth, the Nyquist check, stays a `FilterError`: it compares a frozen constant against
+    **the recording's** sampling rate, so the recording is what makes it fail.
+    """
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
         self.source = source
@@ -62,8 +90,11 @@ def filter_samples(
     is. This module reads no file and infers no type from a channel's name.
     """
     problems: list[str] = []
-    _check_parameters(parameters, samples, problems)
+    declared: list[str] = []
+    _check_parameters(parameters, samples, problems, declared)
     selected = _selected(samples, channels, parameters, problems)
+    if declared:
+        raise FilterDeclarationError(str(parameters), declared)
     if problems:
         raise FilterError(samples.source, problems)
 
@@ -100,14 +131,24 @@ def filter_samples(
     )
 
 
-def _check_parameters(parameters: FilterParameters, samples: Samples, problems: list[str]) -> None:
+def _check_parameters(
+    parameters: FilterParameters,
+    samples: Samples,
+    problems: list[str],
+    declared: list[str],
+) -> None:
+    """Two lists, because the four problems are not all of one kind (`#176`).
+
+    `problems` is what the **recording** makes wrong, `declared` what the **declaration** makes
+    wrong. Only the Nyquist check belongs to the first: it is the one that reads the recording.
+    """
     nyquist = samples.sampling_frequency_hz / 2.0
     if parameters.order < 1:
-        problems.append(
+        declared.append(
             f"the declared order is {parameters.order}, and an order below 1 is not a filter"
         )
     if parameters.high_pass_hz >= parameters.low_pass_hz:
-        problems.append(
+        declared.append(
             f"the declared band is {parameters.high_pass_hz:g}-{parameters.low_pass_hz:g} Hz, "
             "whose high-pass is at or above its low-pass, so it passes nothing"
         )
@@ -118,7 +159,7 @@ def _check_parameters(parameters: FilterParameters, samples: Samples, problems: 
             "A low-pass at or above Nyquist is not a band this signal can carry"
         )
     if parameters.high_pass_hz <= 0.0:
-        problems.append(
+        declared.append(
             f"the declared high-pass is {parameters.high_pass_hz:g} Hz, and a high-pass at or "
             "below zero leaves the DC offset in - which is what RF-7's 2 Hz is there to remove"
         )

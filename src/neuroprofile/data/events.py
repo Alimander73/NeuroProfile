@@ -70,6 +70,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from neuroprofile.data.tsv import TableError, read_table
+from neuroprofile.refusal import RefusalError
 
 __all__ = [
     "BASELINE",
@@ -184,8 +185,12 @@ MAY_NOT_CLAIM: Mapping[LabelKind, str] = {
 }
 
 
-class EventsError(ValueError):
-    """An events table cannot be read, or it does not have the shape it was declared to have."""
+class EventsError(RefusalError):
+    """An events table cannot be read, or it does not have the shape it was declared to have.
+
+    A `RefusalError` since `#176`: every problem it carries is about the table's own contents - a
+    missing column, a band count that disagrees with `DS003_DIFFICULTY`, a cue with no outcome.
+    """
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
         self.source = source
