@@ -1,12 +1,20 @@
 # Current state
 
 **Where the work stands.** This file was `CLAUDE.md`'s *Current state* section until 2026-12-30, and
-its contents moved here **unedited**. The reason is in
+its contents moved here **unedited** — **and have been edited since**, which is the point of the file:
+**here a correction replaces the claim it corrects** instead of sitting beside it dated. That is the
+opposite of the convention in [`science/open-questions.md`](science/open-questions.md), and
+deliberately so: open questions record **what was believed when**, and this file is a claim about
+**now**. The reason for the move is in
 [`../tests/test_canon_size.py`](../tests/test_canon_size.py): the canon is loaded in every session
 and is the most expensive text in the project, so it carries the **rules**, which change slowly. The
 state changes with every piece of work, and it had grown to 60 % of the canon — **4,804 bytes against
 3,147 of rules** — which is why three separate edits in one evening had to pay for a fact by deleting
-another.
+another. After the split the canon's ceiling came down **8,000 → 5,000** on the owner's instruction,
+since 8,000 over a 4,637-byte file had stopped being a ceiling and become a permission: **the canon is
+4,637 bytes with 363 to spare, its state section 1,320 of an allowed 1,500, and a third test checks
+that those two numbers still agree.** **This file has no ceiling**, and that is what lets a fact be
+added here without another being deleted to pay for it.
 
 **What belongs here**: what is done, the numbers the work produced, which questions closed and when,
 what the referent was measured to do. **What does not**: anything an agent must obey. A rule found
@@ -85,8 +93,11 @@ with the owner's authorisation, each verified against its own `SHA256E` annex ke
 entering Git** and all of it deleted afterwards. **The factor is exactly 1e6 on the 19 EEG channels**
 (999999.94 to 1000000.06, the spread being `float32` precision) and `D1`-`D5` are **bit-identical**;
 run on v1.0.6 the referent's heuristic takes **one branch for all 18**. **There were never two
-scales.** What remains unknown is **which held-out pairs ran**, which lives only in a run artefact
-that repository does not publish, and **no publication has been read here**.
+scales.** A question was put to the authors on 2026-12-29 — the first issue in that repository's
+history — and **corrected and closed by us the next day**, because the premise it rested on was the one
+the measurement overturned; nothing is outstanding on their side. What remains unknown is **which
+held-out pairs ran**, which lives only in a run artefact that repository does not publish, and **no
+publication has been read here**.
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing its ADR point. Three defects only running found:
