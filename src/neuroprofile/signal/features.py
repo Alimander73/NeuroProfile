@@ -101,6 +101,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from neuroprofile.refusal import InvariantError, RefusalError
 from neuroprofile.signal.attenuation import BandAttenuation
 from neuroprofile.signal.bands import BandPower, BandPowers, FrequencyBand, Scope, band_powers
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, Footing
@@ -119,6 +120,7 @@ __all__ = [
     "Reconstruction",
     "SegmentAsymmetry",
     "Stated",
+    "UndefinedRatioError",
     "Unit",
     "features_of",
     "footing_powers_of",
@@ -139,6 +141,14 @@ argument.
 class FeatureError(ValueError):
     """A feature that would have been a number meaning something other than what it says.
 
+    **Deliberately neither base** (`#182`, option C, 2026-12-30). Three sites still raise it and
+    none of the three was clear enough to decide in passing: a footing that failed `RF-14`, which
+    is a fact about the recording *and* about a caller that asked anyway; a declaration the
+    normalisation checker rejects, which is `#63`'s half and not a file's doing; and two sides
+    filtered differently, which is either a dataset with two rates or a pairing mistake. Until
+    `#182` decides them this class behaves exactly as it did: nothing catches it, and it ends in a
+    traceback.
+
     `.problems` like `SpectrumError`, `RejectionError`, `MontageError` and `AttenuationError`, and
     for the same reason: every reason at once, so that a caller fixing one does not discover the
     next on the following run.
@@ -148,6 +158,15 @@ class FeatureError(ValueError):
         self.source = source
         self.problems = tuple(problems)
         super().__init__(f"{source}: " + "; ".join(problems))
+
+
+class UndefinedRatioError(FeatureError, RefusalError):
+    """A band power of zero on either side, so `log10(power / footing)` is not a number.
+
+    A **refusal** since `#182`: a flat band is a property of the recording, and `RF-17` asks in so
+    many words for a refusal with its reason rather than a `0`, an `inf` or an `"n/a"`. It inherits
+    `FeatureError` as well, so every caller and test that names the family still catches it.
+    """
 
 
 class Unit(enum.StrEnum):
@@ -574,8 +593,8 @@ class Features:
         for feature in self.per_channel:
             if feature.epoch_power is wanted:
                 return feature
-        raise FeatureError(  # pragma: no cover - unreachable while every figure yields a feature
-            self.source, ("a band power exists for which no feature was built",)
+        raise InvariantError(  # pragma: no cover - unreachable while every figure yields a feature
+            f"{self.source}: a band power exists for which no feature was built"
         )
 
     def of_region(self, region: str, band: str) -> Feature:
@@ -584,8 +603,8 @@ class Features:
         for feature in self.per_region:
             if feature.epoch_power is wanted:
                 return feature
-        raise FeatureError(  # pragma: no cover - unreachable while every figure yields a feature
-            self.source, ("a band power exists for which no feature was built",)
+        raise InvariantError(  # pragma: no cover - unreachable while every figure yields a feature
+            f"{self.source}: a band power exists for which no feature was built"
         )
 
     def declared(self) -> Mapping[str, str]:
@@ -720,7 +739,7 @@ def _divisible(epoch_power: BandPower, footing_power: BandPower, source: str) ->
             "is refused the same way rather than reported as a -inf"
         )
     if problems:
-        raise FeatureError(source, problems)
+        raise UndefinedRatioError(source, problems)
 
 
 def _comparable(powers: BandPowers, footing: FootingPowers, source: str) -> None:

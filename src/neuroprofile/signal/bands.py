@@ -98,6 +98,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from neuroprofile.refusal import InvariantError, RefusalError
 from neuroprofile.signal.attenuation import BandAttenuation, attenuations_for
 from neuroprofile.signal.spectra import Spectrum
 
@@ -110,6 +111,7 @@ __all__ = [
     "BandSet",
     "Coverage",
     "FrequencyBand",
+    "MontageCoverageError",
     "MontageError",
     "Region",
     "RegionMap",
@@ -123,13 +125,33 @@ class BandError(ValueError):
 
 
 class MontageError(ValueError):
-    """A montage `REGIONS` does not cover, refused with every channel that makes it so."""
+    """A region or channel name this object does not hold.
+
+    **Deliberately neither base** (`#182`, option C, 2026-12-30). Its two remaining sites are
+    `region()` and `of_channel()` refusing a name, and whether a name that does not exist can ever
+    be a statement about a *file* is the judgement `#182` left open: `#175` closed on the
+    convention for a surface that looked the same, but these accessors have callers in `src/` and
+    `#175`'s had none, so the measurement points the other way. Until that is decided this class
+    behaves exactly as it did before the rule existed: nothing catches it, and it ends in a
+    traceback.
+    """
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
         self.source = source
         self.problems: tuple[str, ...] = tuple(problems)
         listing = "\n".join(f"  - {problem}" for problem in self.problems)
         super().__init__(f"{source}:\n{listing}")
+
+
+class MontageCoverageError(MontageError, RefusalError):
+    """A montage `REGIONS` does not cover, refused with every channel that makes it so.
+
+    A **refusal** since `#182`: `ROI_CHANNELS` is frozen by `RF-16` and the montage is the
+    recording's, so what fails is the recording against a constant of ours — the same reading that
+    made the filter's Nyquist check a refusal while its three declaration checks are not. It
+    inherits `MontageError` as well, so every caller and test that names the family still catches
+    it and nothing about the older name changed.
+    """
 
 
 class Scope(enum.StrEnum):
@@ -531,9 +553,9 @@ class BandPowers:
         for figure in self.per_region:
             if figure.where == name and figure.band == wanted:
                 return figure
-        raise MontageError(  # pragma: no cover - unreachable while the coverage check holds
-            f"region {region!r} of {self.source}",
-            ("the montage was covered and the region was not derived, which cannot both be true",),
+        raise InvariantError(  # pragma: no cover - unreachable while the coverage check holds
+            f"region {region!r} of {self.source}: the montage was covered and the region was not "
+            "derived, which cannot both be true"
         )
 
     def declared(self) -> Mapping[str, str]:
@@ -671,4 +693,4 @@ def _covered(coverage: Coverage, source: str) -> None:
             "not record them, so a region would be the mean of fewer channels than its name says"
         )
     if problems:
-        raise MontageError(f"the montage of {source}", problems)
+        raise MontageCoverageError(f"the montage of {source}", problems)
