@@ -506,9 +506,13 @@ def test_no_test_builds_a_path_into_the_repositorys_own_raw_data() -> None:
 
     `CA-6` is about no test *leaning on* a local copy — the thing that makes a suite pass on one
     machine and nowhere else. So that is what is asserted now, and the dataset is allowed to exist.
+
+    *Widened 2026-12-30:* `conftest.py` is read too. It arrived that day carrying the fixture every
+    other module gets its recording from, and a shared fixture is the one file where a path into the
+    real copy would spread furthest — while being the one file a glob for `test_*.py` does not see.
     """
     offenders: list[str] = []
-    for path in sorted(TESTS.glob("test_*.py")):
+    for path in sorted([*TESTS.glob("test_*.py"), *TESTS.glob("conftest.py")]):
         hits = repo_rooted_raw_paths(path.read_text(encoding="utf-8"))
         offenders.extend(f"{relative(path)}, {hit}" for hit in hits)
     assert offenders == [], (
