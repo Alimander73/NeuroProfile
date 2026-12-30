@@ -18,6 +18,11 @@ another does not resolve under `mypy` and story `#139` settled that the answer i
 import work.
 
 Nothing here reads the real dataset and nothing reaches the network. Every byte is in `tmp_path`.
+
+Issue `#155`, closed 2026-12-30, is tested here too and for the same reason: it is the other half
+of what verification does **not** say. A file can match its digest and still be unreadable, and the
+fixture this module already had — a `.vhdr` of one line, an `.eeg` of 32 arbitrary bytes, both
+matching their manifest — turned out to be exactly that case.
 """
 
 from __future__ import annotations
@@ -33,6 +38,7 @@ import yaml
 
 from neuroprofile.data import dataset as dataset_module
 from neuroprofile.data.dataset import DatasetError, open_dataset
+from neuroprofile.domain import features_command
 from neuroprofile.domain.features_command import EXIT_UNUSABLE_INPUT
 from neuroprofile.domain.features_command import main as features
 
@@ -238,3 +244,76 @@ def test_the_command_says_which_file_and_why(
     said = capsys.readouterr().out
     assert "sub-003/eeg/sub-003_task-arithmetic_eeg.json" in said
     assert "missing" in said
+
+
+# --- #155: a recording that verifies and still cannot be read -----------------------------
+
+
+def test_a_recording_that_verifies_and_cannot_be_read_is_refused_not_raised(
+    copy_on_disk: tuple[Path, Path, dict[str, bytes]], tmp_path: Path
+) -> None:
+    """Issue `#155`, closed 2026-12-30: byte-perfect and internally inconsistent is a real case.
+
+    The fixture **is** the case and needs no sabotage: every file matches its manifest, and the
+    `.vhdr` is one version line declaring no channels while the `.eeg` is 32 arbitrary bytes.
+    `ADR-0003`'s verification answers *are these the bytes we were given?* and nothing more, so this
+    is precisely the inconsistency the checksum cannot see.
+
+    Before the fix this call ended in a `SamplesError` traceback instead of a sentence.
+    """
+    manifest, root, _ = copy_on_disk
+    output = tmp_path / "written"
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_UNUSABLE_INPUT
+    assert not output.exists(), "the command made its output directory before reading the samples"
+
+
+def test_the_refusal_names_the_recording_and_what_is_wrong_with_it(
+    copy_on_disk: tuple[Path, Path, dict[str, bytes]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The same shape as a checksum refusal: which file, what about it.
+
+    Asserted on the header and not on the participant, because `sub-001` names a directory the
+    reader would have to be told apart from the file it actually could not parse.
+    """
+    manifest, root, _ = copy_on_disk
+    features([str(manifest), str(root), "--output", str(tmp_path / "written")])
+    said = capsys.readouterr().out
+    assert "sub-001/eeg/sub-001_task-arithmetic_eeg.vhdr" in said
+    assert "the header declares no NumberOfChannels" in said
+    assert "Traceback" not in said
+
+
+def test_an_unreadable_recording_is_not_reported_as_an_unreportable_run(
+    copy_on_disk: tuple[Path, Path, dict[str, bytes]], tmp_path: Path
+) -> None:
+    """`2` and not `1`: the two exit codes answer different questions, and a reader acts on them.
+
+    `EXIT_NOT_REPORTABLE` says *this run could not state what it was asked to state*, which is a
+    fault of the run. This is unusable input, which is a fault of the file and is fixed elsewhere.
+    """
+    manifest, root, _ = copy_on_disk
+    exit_code = features([str(manifest), str(root), "--output", str(tmp_path / "written")])
+    assert exit_code != features_command.EXIT_NOT_REPORTABLE
+
+
+def test_both_places_that_read_samples_refuse_rather_than_raise() -> None:
+    """The reason `#155` is not closed by one `except`, pinned where a later edit would undo it.
+
+    Samples are read lazily, so a recording reaches the reader at **two** moments: the first
+    participant at `next(walking)`, and every later one as `write_both` pulls the rows. Catching
+    only the first leaves a dataset whose first recording happens to read ending in the same
+    traceback at its fifth.
+
+    Asserted over the source because the behavioural test cannot be written here: the second
+    moment needs a dataset whose first recording **reads and reports**, and no fixture in this
+    repository builds a readable `DS-003` recording — every test of the pipeline above the reader
+    builds its `FeatureTable` objects directly. Reported rather than faked: a test that patched the
+    walk would assert the mock and not the command.
+    """
+    source = inspect.getsource(features_command.main)
+    assert source.count("except SamplesError") == 2, (
+        "one of the two places samples are read no longer refuses; a verified recording that "
+        "cannot be read is back to ending in a traceback (#155)"
+    )
