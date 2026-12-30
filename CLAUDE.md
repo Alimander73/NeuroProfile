@@ -19,12 +19,14 @@ uv run ruff format .     # format
 ## Read this before working
 
 1. `docs/README.md` — the documentation map and the reading order.
-2. `docs/logbook/` — what was done and **why**. Start with the current month.
-3. `docs/product/vision.md` and the PRD you were assigned.
-4. `docs/architecture/adr/` — the decisions in force.
-5. `docs/science/open-questions.md` — what is **not** decided yet. Nothing downstream of an open
+2. `docs/current-state.md` — where the work stands: what is done, the numbers, the questions
+   closed. **It is state and not rules**, and it is the file that changes.
+3. `docs/logbook/` — what was done and **why**. Start with the current month.
+4. `docs/product/vision.md` and the PRD you were assigned.
+5. `docs/architecture/adr/` — the decisions in force.
+6. `docs/science/open-questions.md` — what is **not** decided yet. Nothing downstream of an open
    question is settled.
-6. `docs/process/workflow.md` and `definition-of-done.md`.
+7. `docs/process/workflow.md` and `definition-of-done.md`.
 
 ## Repository rules
 
@@ -65,62 +67,20 @@ the rest.
 
 ## Current state
 
-`src/neuroprofile/data/` and `signal/` exist: `PRD-001`'s readers, `PRD-002`'s epocher and
-`PRD-003`'s features, **all three `done`**, so the real copy gives **1,260 epochs of 1,500 samples**, **13 rejected** by `Q-007` and **149,640
-features** over the 1,247 survivors, each with `RF-11`'s 13 provenance fields and `RF-13`'s 8
-caveats. The **acquisition command is the only module that may reach the network**. **Rows are not
-samples**: 9,032 annotations cover 18,543, 8,137 inside the windows. Still absent: **models, web**;
-`PRD-004` is **`done`** (2026-12-28): `neuroprofile features` writes the rows, the records beside
-them and the `sha256` of both — **all three or none**, the same bytes twice, **nothing read before
-its checksum matches**, no way to skip, and the run **reports its own walk**.
-**Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
-2026-12-29**: every result carries **three floors** — chance/majority, one band-power feature
-**frozen before any score**, the published **0.269** with its protocol — in **balanced accuracy**, as
-**per-participant scores with median and IQR**, never a symmetric interval. **The third floor is qualified**: the
-0.269 is cited with **`Q-019`**. Nothing in `src/` computes a metric yet.
+It is in [`docs/current-state.md`](docs/current-state.md), step 2 of the reading order, because it
+changes with the work while this file changes with the rules. **Read it before you touch anything.**
 
-`Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
-alone; original COG-BCI second, its `DS-004` written; `DS-001` third and conditional), the split
-policy is accepted, and the label is decided in two levels — the
-**construct** is cognitive load relative to the individual's own capacity, the **first pipeline's
-label** is `DS-003`'s `difficulty_range`, nominal item difficulty, never experienced load. A
-result on one label is never reported as evidence about another.
+What it holds that **binds you even if you read nothing else**:
 
-`PRD-001` (ingestion) is **`done`**, scope `DS-003` alone. **Neither the reader nor
-the epocher rejects anything**: rejection starts in `signal/rejection.py`. **`Q-007`'s rule**, closed
-2026-12-22: above **35 dropped samples** or **100 µV RMS** an epoch is rejected, the proportion
-reported per band. `DS-004` gates COG-BCI, a later PRD.
-
-The `ADR-0003` download was approved 2026-12-10, EEG only, **widened to every modality**:
-`DS-003` is on disk, `eeg/` + `ecg/` + `pupil/`, **209 files, 900,160,531 bytes**, every checksum
-verified, **nothing reads ECG or pupillometry**, the manifest versioned, the bytes not. **18
-participants, no session level.**
-
-**`Q-009`–`Q-012` closed 2026-12-11**: the **cue** is the underscored row and the calc window is
-`[cue − 6 s, cue)`; tutorial items are **in**; the baseline is **not a
-class** but the 60 s window after `started_tutorial_artihmetic`.
-`Q-013` closed the same day: Butterworth order 3, **2-40 Hz**, applied **zero-phase** (which squares
-the response) to the **19 EEG channels** only; `Q-014` closed 2026-12-22: five bands, two carrying
-their attenuation. **`Q-015` closed**: a reference and a labelled window **share no sample**, so the
-baseline is truncated in samples where they meet — `RF-10`. **`ADR-0006`**: MNE is a **tool at two
-call sites** - reading and filtering - never the architecture, and a test keeps its objects out of
-`signal/`. Fitting a per-participant transform on labelled trials is **refused with its reason**;
-the footing is the fixation window; the **named** path is enforced (`#63`). **`Q-016` is open**:
-whether that rule reaches `C-2`/`C-3`, the strict reading provisional.
-
-**`stage2`, `stage4`, `stage5` and `stage6` of the referent are read first-hand, each with its
-`sha256`.** It does **not** subtract the channel mean and does not detrend; its filter is MNE's
-zero-phase IIR, measured identical to ours. Two divergences stand, recorded and **not** fixed:
-`PRD-002` §3's exclusion of **notch, interpolation and average reference** is a divergence from it,
-not the match it was kept as; and **`Q-019` is open** — it rescales **15 of `DS-003`'s 18
-participants by 1e-6**, its model consumes the scale-carrying features, and nothing re-standardises
-per participant.
-
-**The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
-`workflow.md`, one issue per piece citing its ADR point. Three defects only running found:
-`--max-turns` is **not a flag**, `USER` was missing from the child environment, `max_usd_per_run:
-0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0` a run and `15` a month —
-**plan allowance, not money**: no overage. The `QA & Validation Engineer` **reports and never
-approves**: four boxes left to the owner, its inference marked as inference. **The guard has still never refused a real agent action.** The
-ladder waits for five merged agent pull requests. Six roles stay `planned`, the `EEG Data
-Engineer` among them.
+- **Nothing is a result.** No split, no model, no metric, no interval exists yet, and `src/` computes
+  none. No number from this repository may be reported as one.
+- **Every result carries three floors** — chance/majority, one band-power feature frozen before any
+  score is read, and the published **0.269** with its protocol, which cites `Q-019` — in **balanced
+  accuracy**, as per-participant scores with **median and IQR**, never a symmetric interval
+  (`Q-004`/`Q-005`, closed 2026-12-29).
+- **The acquisition command is the only module that may reach the network** (`ADR-0003`).
+- **Rejection starts in `signal/rejection.py`.** Neither the reader nor the epocher rejects anything.
+- **A result on one label is never reported as evidence about another.** The construct is cognitive
+  load relative to the individual's own capacity; the first pipeline's label is `DS-003`'s
+  `difficulty_range`, nominal item difficulty and never experienced load.
+- **`Q-016` is open**, and nothing downstream of an open question is settled.
