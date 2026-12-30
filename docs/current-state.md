@@ -54,7 +54,15 @@ raise said **ten**, **reading** their raise sites one by one said **three** whol
 (`DatasetError`, `SamplesError`, `EventsError`), **two** splits (`FilterError`, 6 sites of 9;
 `WindowError`, 4 of 6) and **five guards** — `RejectionError`, `SpectrumError`, `AttenuationError`,
 `BandError`, `ProvenanceError` — that **no file can arrange**, so their traceback is correct and they
-were left alone. `FeatureError` and `MontageError` are **undecided**, named rather than swept in.
+were left alone. **`#182` then decided the two sites of `FeatureError` and `MontageError` that a
+dataset can reach** (option C, the same day): a montage `RF-16`'s frozen map was not written for and
+a band power of zero where `RF-17`'s ratio is undefined are refusals now —
+`MontageCoverageError` and `UndefinedRatioError`, each inheriting its old family as well, so no
+caller changed — and both were **driven end to end** before they were written, by an electrode
+labelled `Oz` instead of `O2` and by one flat from end to end, which is what a disconnected
+electrode writes to disk. **Four sites stay undecided** and `#182` stays open for them, with
+`tests/test_refusal.py` asserting that both families are **neither base**, so *undecided* keeps
+meaning *unchanged*.
 `refusal.py` is imported by `data/` and `signal/` alike, which
 [`architecture/overview.md`](architecture/overview.md) records as a deliberate exception. **`#175`
 closed the same day on option A**: the `KeyError` for a name that does not exist stays, because there
