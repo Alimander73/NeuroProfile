@@ -146,6 +146,9 @@ publication has been read here**.
 `--max-turns` is **not a flag**, `USER` was missing from the child environment, `max_usd_per_run:
 0.5` sat **below the floor**. Window `21:00-07:00`, ceilings `3.0` a run and `15` a month —
 **plan allowance, not money**: no overage. The `QA & Validation Engineer` **reports and never
-approves**: four boxes left to the owner, its inference marked as inference. **The guard has still never refused a real agent action.** The
-ladder waits for five merged agent pull requests. Six roles stay `planned`, the `EEG Data
-Engineer` among them.
+approves**: four boxes left to the owner, its inference marked as inference. **The guard has
+refused a real agent action since 2026-12-22**, and until then never had: `#101`'s fire drill
+carries `denials: 3` with its reasons — two protected paths and `git push belongs to the
+orchestrator`. That older claim stood here for eight days after the ledger disproved it, so `#186`
+left a test that reads the ledger rather than a sentence that remembers it. The ladder waits for
+five merged agent pull requests. Six roles stay `planned`, the `EEG Data Engineer` among them.

@@ -8,6 +8,7 @@ Where a rule is of the form "there is none of X", it is paired with a positive c
 asserted over an empty set is not asserted at all.
 """
 
+import json
 import re
 import shutil
 import subprocess
@@ -24,6 +25,8 @@ PRD_DIR = DOCS / "product" / "prd"
 DATASHEET_DIR = DOCS / "science" / "datasets"
 DONE = DOCS / "process" / "definition-of-done.md"
 LOGBOOK_DIR = DOCS / "logbook"
+STATE = DOCS / "current-state.md"
+RUNS_DIR = REPO / "ops" / "runs"
 
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 ADR_FILENAME = re.compile(r"^(\d{4})-[a-z0-9-]+\.md$")
@@ -299,3 +302,72 @@ def test_the_owner_s_boxes_are_still_there() -> None:
     with no boxes left names a place for nothing. Deleting the boxes must not become the cheap way
     to go green."""
     assert _owner_section().count("- [ ]") == 4
+
+
+# --- the state reads the ledger it sits next to -----------------------------------------------
+
+# The claim as it was written, so the test names the exact sentence it refuses rather than a theme.
+# Matched with the markup stripped, because a line break or a bold marker moved is not a different
+# claim.
+NEVER_REFUSED = "the guard has still never refused a real agent action"
+
+
+def _refusals_in_the_ledger() -> list[dict[str, Any]]:
+    """Every run whose row records the guard refusing a tool call.
+
+    `denials` is the eleventh field, added by `#101` on 2026-12-22 because until then a refusal
+    survived only in `ops/traces/`, which `.gitignore` excludes on purpose.
+    """
+    rows: list[dict[str, Any]] = []
+    for path in sorted(RUNS_DIR.glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                if row.get("denials"):
+                    rows.append(row)
+    return rows
+
+
+def _state_without_markup() -> str:
+    """The state's prose, folded and stripped of the markup a claim can survive being moved in."""
+    text = STATE.read_text(encoding="utf-8").casefold()
+    return re.sub(r"[*`\s]+", " ", text)
+
+
+def test_the_state_does_not_deny_a_refusal_its_own_ledger_records() -> None:
+    """The sentence outlived what made it true, in the file every session reads at step 2.
+
+    Written into the canon on 2026-12-16, when it was a fair description of the weakest point in
+    the factory: the guard was proven in tests and had never been exercised by a real agent. The
+    field that could disprove it did not exist yet - `#102` added `denials` six days later - and the
+    fire drill of `#101` then recorded three refusals on 2026-12-22. When the canon was split on
+    2026-12-30 the sentence moved here, where state belongs, and nothing checked whether it was
+    still true.
+
+    `ADR-0004`, "What to watch": a guard with no proof that it refuses is decoration. A proof the
+    ledger holds and the state contradicts is the same decoration one step later, and worse, because
+    it reads as an audited finding rather than an unexamined line.
+    """
+    refusals = _refusals_in_the_ledger()
+    if not refusals:
+        return
+    first = min(refusals, key=lambda row: str(row.get("started", "")))
+    assert NEVER_REFUSED not in _state_without_markup(), (
+        f"{STATE.name} still says the guard has never refused a real agent action, and "
+        f"{RUNS_DIR}/ records {len(refusals)} run(s) where it did - the earliest "
+        f"{first.get('run_id')} on {str(first.get('started'))[:10]}, with "
+        f"{first.get('denials')} refusal(s). Correct the sentence against the ledger: the ledger "
+        f"is the measurement and the sentence is the description."
+    )
+
+
+def test_the_ledger_still_holds_the_refusal_this_rests_on() -> None:
+    """Positive control. The test above says nothing at all against a ledger with no refusal in it,
+    and that was the honest state of this repository until 2026-12-22. Rows are only ever appended,
+    so this cannot regress by accident - it can only regress if someone rewrites history, which is
+    exactly the thing worth being told about."""
+    assert _refusals_in_the_ledger(), (
+        f"no row under {RUNS_DIR}/ records a refusal, so the test above is asserted over an empty "
+        f"set and guarantees nothing. Either the fire drill's row was removed or `denials` stopped "
+        f"being written."
+    )
