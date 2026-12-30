@@ -298,22 +298,18 @@ def test_an_unreadable_recording_is_not_reported_as_an_unreportable_run(
     assert exit_code != features_command.EXIT_NOT_REPORTABLE
 
 
-def test_both_places_that_read_samples_refuse_rather_than_raise() -> None:
-    """The reason `#155` is not closed by one `except`, pinned where a later edit would undo it.
-
-    Samples are read lazily, so a recording reaches the reader at **two** moments: the first
-    participant at `next(walking)`, and every later one as `write_both` pulls the rows. Catching
-    only the first leaves a dataset whose first recording happens to read ending in the same
-    traceback at its fifth.
-
-    Asserted over the source because the behavioural test cannot be written here: the second
-    moment needs a dataset whose first recording **reads and reports**, and no fixture in this
-    repository builds a readable `DS-003` recording — every test of the pipeline above the reader
-    builds its `FeatureTable` objects directly. Reported rather than faked: a test that patched the
-    walk would assert the mock and not the command.
-    """
-    source = inspect.getsource(features_command.main)
-    assert source.count("except SamplesError") == 2, (
-        "one of the two places samples are read no longer refuses; a verified recording that "
-        "cannot be read is back to ending in a traceback (#155)"
-    )
+# The source-level test that stood here until 2026-12-30 is gone, and this is its obituary.
+#
+# It asserted `inspect.getsource(features_command.main).count("except SamplesError") == 2`, because
+# samples are read at two moments - the first participant at `next(walking)`, every later one as
+# `write_both` pulls the rows - and only the first could be provoked. No fixture in this repository
+# built a readable DS-003 recording, so the second site had no behavioural test and a test reading
+# the source was better than nothing.
+#
+# `tests/conftest.py` now builds one, and `tests/test_features_command.py` walks a dataset whose
+# first participant reads and reports and whose second verifies and cannot be read: three tests
+# over what the command *does* at that moment - exit 2, an empty output directory, and a sentence
+# naming sub-002's header - all three seen to fail with the catch removed. A test that reads the
+# source alongside tests that run the code is a decoration, and it would break on a refactor that
+# changed nothing. Removed rather than kept "just in case": the thing it was standing in for is
+# here now.

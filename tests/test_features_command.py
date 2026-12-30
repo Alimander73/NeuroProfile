@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from neuroprofile.data.tsv import parse_table
-from neuroprofile.domain.features_command import EXIT_OK
+from neuroprofile.domain.features_command import EXIT_OK, EXIT_UNUSABLE_INPUT
 from neuroprofile.domain.features_command import main as features
 from neuroprofile.signal.bands import BANDS, REGIONS
 
@@ -212,3 +212,57 @@ def test_two_runs_over_the_same_bytes_write_the_same_bytes(
     two_table, two_caveats, _ = written_by(manifest, root, tmp_path / "second")
     assert one_table.read_bytes() == two_table.read_bytes()
     assert one_caveats.read_bytes() == two_caveats.read_bytes()
+
+
+# --- #174's second refusal, reached while the rows are already streaming --------------------
+
+
+def test_a_later_participant_that_cannot_be_read_is_refused_and_not_raised(
+    first_reads_second_does_not: tuple[Path, Path, dict[str, bytes]], tmp_path: Path
+) -> None:
+    """The half of `#155` that `#174` could only pin over the source until this fixture existed.
+
+    `sub-001` reads and reports, so the command gets past `next(walking)` with a first table in
+    hand and starts writing. `sub-002` is reached **inside** `write_both`, as the rows are pulled
+    through the generator, and it verifies and cannot be read. Unusable input, so `2`.
+    """
+    manifest, root, _ = first_reads_second_does_not
+    output = tmp_path / "written"
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_UNUSABLE_INPUT
+
+
+def test_the_later_refusal_leaves_the_output_directory_empty(
+    first_reads_second_does_not: tuple[Path, Path, dict[str, bytes]], tmp_path: Path
+) -> None:
+    """*Nothing was written* is a promise, and this is the shape of it at this moment.
+
+    Unlike the first participant's refusal, which never creates the directory at all, this one has
+    already written rows: `_stream` makes the directory and fills a `.partial`. What `write_both`
+    guarantees is that **no destination is touched** — every partial is unlinked on the way out —
+    so the directory is here and holds none of the three files.
+    """
+    manifest, root, _ = first_reads_second_does_not
+    output = tmp_path / "written"
+    features([str(manifest), str(root), "--output", str(output)])
+    assert output.is_dir(), "the rows had started streaming, so the directory exists"
+    assert sorted(path.name for path in output.iterdir()) == [], (
+        "a partial file or a destination survived a refusal; RF-6 is all three or none"
+    )
+
+
+def test_the_later_refusal_names_the_recording_and_says_nothing_was_written(
+    first_reads_second_does_not: tuple[Path, Path, dict[str, bytes]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A refusal a reader cannot act on gets worked around, and this one has two things to say.
+
+    Which file — `sub-002`'s header and not `sub-001`'s, the one that read perfectly — and that
+    the run wrote nothing, which is the question a reader who sees a directory asks first.
+    """
+    manifest, root, _ = first_reads_second_does_not
+    features([str(manifest), str(root), "--output", str(tmp_path / "written")])
+    said = capsys.readouterr().out
+    assert "nothing was written" in said
+    assert "sub-002/eeg/sub-002_task-arithmetic_eeg.vhdr" in said
+    assert "Traceback" not in said
