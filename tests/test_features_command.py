@@ -296,3 +296,49 @@ def test_an_events_table_that_contradicts_its_declared_shape_is_refused_not_rais
     assert not output.exists(), (
         "the refusal is on the first participant, before anything is written"
     )
+
+
+# --- #182: the two sites a dataset can actually reach -------------------------------------
+
+
+def test_a_montage_the_frozen_map_was_not_written_for_is_refused(
+    a_montage_the_map_was_not_written_for: tuple[Path, Path, dict[str, bytes]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`#182`, option C, decided 2026-12-30: `MontageCoverageError` is a refusal.
+
+    `RF-16`'s `ROI_CHANNELS` is frozen and the montage is the recording's, so what fails here is a
+    recording against a constant of ours — the same reading that made the filter's Nyquist check a
+    refusal. Before this it was a traceback, and the recording that produces it is not exotic: one
+    electrode labelled `Oz` instead of `O2`.
+    """
+    manifest, root, _ = a_montage_the_map_was_not_written_for
+    output = tmp_path / "written"
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_UNUSABLE_INPUT
+    said = capsys.readouterr().out
+    assert "Oz belong to no region" in said
+    assert "the map declares O2 and this montage does not record them" in said
+    assert "Traceback" not in said
+    assert not output.exists()
+
+
+def test_a_dead_electrode_is_refused_rather_than_divided_by(
+    a_dead_electrode: tuple[Path, Path, dict[str, bytes]],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The other half of `#182`'s option C: a band power of zero is the recording's doing.
+
+    `RF-17` asks in so many words for a refusal with its reason rather than a `0`, an `inf` or an
+    `"n/a"`, and a flat channel is what a disconnected electrode writes to disk. Both sides of the
+    ratio are zero here, so the message carries both reasons at once.
+    """
+    manifest, root, _ = a_dead_electrode
+    output = tmp_path / "written"
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_UNUSABLE_INPUT
+    said = capsys.readouterr().out
+    assert "the footing's band power in delta of channel O2 is zero" in said
+    assert "the epoch's band power in delta of channel O2 is zero" in said
+    assert "Traceback" not in said
+    assert not output.exists()

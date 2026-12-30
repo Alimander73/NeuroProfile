@@ -162,10 +162,16 @@ def _marker_file(stem: str) -> str:
     )
 
 
-def _binary(channels: int, samples: int) -> bytes:
-    """Multiplexed little-endian float32: channel 1 sample 1, channel 2 sample 1, ..."""
+def _binary(channels: int, samples: int, flat: frozenset[int] = frozenset()) -> bytes:
+    """Multiplexed little-endian float32: channel 1 sample 1, channel 2 sample 1, ...
+
+    A channel in `flat` is written as zeros from end to end — a dead electrode, which a montage
+    records and a filter leaves at zero, so its band power is **exactly** zero.
+    """
     interleaved = [
-        _microvolts(channel, sample) for sample in range(samples) for channel in range(channels)
+        0.0 if channel in flat else _microvolts(channel, sample)
+        for sample in range(samples)
+        for channel in range(channels)
     ]
     return struct.pack(f"<{len(interleaved)}f", *interleaved)
 
@@ -224,12 +230,22 @@ def _events_tsv(bands: tuple[str, ...] = BANDS) -> str:
     return "\t".join(columns) + "\n" + body
 
 
-def recording_files(participant: str, bands: tuple[str, ...] = BANDS) -> dict[str, bytes]:
+def recording_files(
+    participant: str,
+    bands: tuple[str, ...] = BANDS,
+    channels: tuple[str, ...] = CHANNELS,
+    flat: frozenset[str] = frozenset(),
+) -> dict[str, bytes]:
     """One participant's five files plus its marker file, in `DS-003`'s own layout.
 
-    `bands` is how many task bands the events table carries. The default is `DS003_DIFFICULTY`'s
-    seven; fewer makes a table that **contradicts its own declared shape**, which `events.py`
-    refuses and which since `#176` the command reports rather than raising.
+    Three arguments make a recording that is **well formed and still cannot be used**, each
+    reaching a different refusal, and all three verify against the manifest:
+
+    | | What it makes | Who refuses it |
+    | --- | --- | --- |
+    | `bands` | an events table contradicting its declared shape | `EventsError` (`#176`) |
+    | `channels` | a montage `RF-16`'s frozen map was not written for | `MontageCoverageError` |
+    | `flat` | a dead electrode, whose band power is exactly zero | `UndefinedRatioError` |
     """
     stem = f"{participant}_task-arithmetic"
     prefix = f"{participant}/eeg/{stem}"
@@ -240,11 +256,13 @@ def recording_files(participant: str, bands: tuple[str, ...] = BANDS) -> dict[st
         "EEGReference": "linked ears",
     }
     return {
-        f"{prefix}_eeg.vhdr": _header(f"{stem}_eeg", CHANNELS, samples).encode("utf-8"),
+        f"{prefix}_eeg.vhdr": _header(f"{stem}_eeg", channels, samples).encode("utf-8"),
         f"{prefix}_eeg.vmrk": _marker_file(f"{stem}_eeg").encode("utf-8"),
-        f"{prefix}_eeg.eeg": _binary(len(CHANNELS), samples),
+        f"{prefix}_eeg.eeg": _binary(
+            len(channels), samples, frozenset(channels.index(name) for name in flat)
+        ),
         f"{prefix}_eeg.json": json.dumps(sidecar).encode("utf-8"),
-        f"{prefix}_channels.tsv": _channels_tsv(CHANNELS).encode("utf-8"),
+        f"{prefix}_channels.tsv": _channels_tsv(channels).encode("utf-8"),
         f"{prefix}_events.tsv": _events_tsv(bands).encode("utf-8"),
     }
 
@@ -314,6 +332,8 @@ def write_dataset(
     participants: list[str],
     unreadable: frozenset[str] = frozenset(),
     bands: tuple[str, ...] = BANDS,
+    channels: tuple[str, ...] = CHANNELS,
+    flat: frozenset[str] = frozenset(),
 ) -> dict[str, bytes]:
     """Write the tree and the manifest that describes it, and hand back the bytes.
 
@@ -325,7 +345,7 @@ def write_dataset(
         if participant in unreadable:
             files.update(truncated_recording_files(participant))
         else:
-            files.update(recording_files(participant, bands))
+            files.update(recording_files(participant, bands, channels, flat))
     for relative, payload in files.items():
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -391,4 +411,38 @@ def events_declare_six_bands(
     root = base / "raw"
     manifest = base / "DS-003-arithmetic-8-level.yaml"
     files = write_dataset(root, manifest, ["sub-001"], bands=BANDS[:6])
+    return manifest, root, files
+
+
+@pytest.fixture(scope="session")
+def a_montage_the_map_was_not_written_for(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path, dict[str, bytes]]:
+    """`O2` recorded as `Oz`: the instance `bands.py` names, and a real one.
+
+    `Oz` is in the referent's alias table and in none of its five regions, so the map has a channel
+    it cannot place **and** declares one this montage does not record. Both directions at once,
+    which is what `RF-16`'s check is for. Since `#182` this is a refusal rather than a traceback.
+    """
+    base = tmp_path_factory.mktemp("other_montage")
+    root = base / "raw"
+    manifest = base / "DS-003-arithmetic-8-level.yaml"
+    montage = tuple("Oz" if name == "O2" else name for name in CHANNELS)
+    files = write_dataset(root, manifest, ["sub-001"], channels=montage)
+    return manifest, root, files
+
+
+@pytest.fixture(scope="session")
+def a_dead_electrode(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path, dict[str, bytes]]:
+    """`O2` flat from end to end, which is what a disconnected electrode writes to disk.
+
+    Its band power is exactly zero on both sides of `RF-17`'s ratio, so `log10(power / footing)`
+    is not a number. Since `#182` the command says so and exits `2`.
+    """
+    base = tmp_path_factory.mktemp("dead_electrode")
+    root = base / "raw"
+    manifest = base / "DS-003-arithmetic-8-level.yaml"
+    files = write_dataset(root, manifest, ["sub-001"], flat=frozenset({"O2"}))
     return manifest, root, files
