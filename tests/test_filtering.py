@@ -17,7 +17,12 @@ from neuroprofile.data.brainvision import NOT_DECLARED, VOLTS, Samples
 from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.recordings import Channel
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
-from neuroprofile.signal.filtering import FilterError, filter_samples
+from neuroprofile.refusal import InvariantError, RefusalError
+from neuroprofile.signal.filtering import (
+    FilterDeclarationError,
+    FilterError,
+    filter_samples,
+)
 from neuroprofile.signal.filters import (
     DS003_FILTER,
     MEASURED_RESPONSE,
@@ -238,9 +243,18 @@ def test_values_that_are_not_finite_are_refused() -> None:
 
 
 # --- parameters that cannot be applied ---------------------------------------------------------
+#
+# `#176`'s six-three split, decided 2026-12-30: three of the four problems below are about the
+# declaration alone and one is about the recording, so they are no longer the same kind of failure.
+# The Nyquist one stays a `FilterError` - a refusal, which the command reports and exits 2 on -
+# because it compares a frozen constant against **this recording's** sampling rate. The other three
+# can only fail if the repository contradicts itself, so they are `FilterDeclarationError`, an
+# invariant, which nothing catches and which ends in a traceback where the person who can fix it
+# is reading the stack.
 
 
-def test_a_low_pass_at_or_above_nyquist_is_refused() -> None:
+def test_a_low_pass_at_or_above_nyquist_is_refused_as_the_recordings_problem() -> None:
+    """The one of the four that reads the recording, and therefore the one that is a refusal."""
     parameters = FilterParameters(
         method="IIR Butterworth",
         order=3,
@@ -250,11 +264,15 @@ def test_a_low_pass_at_or_above_nyquist_is_refused() -> None:
         channel_type="EEG",
         source="this test",
     )
-    with pytest.raises(FilterError, match="Nyquist frequency is 125 Hz"):
+    with pytest.raises(FilterError, match="Nyquist frequency is 125 Hz") as raised:
         filter_samples(sinusoid(10.0), channels(), parameters)
+    assert isinstance(raised.value, RefusalError), (
+        "a low-pass above this recording's Nyquist is a fact about the recording, so the command "
+        "must be able to refuse it with a sentence rather than a traceback"
+    )
 
 
-def test_a_band_that_passes_nothing_is_refused() -> None:
+def test_a_band_that_passes_nothing_is_the_declarations_own_contradiction() -> None:
     parameters = FilterParameters(
         method="IIR Butterworth",
         order=3,
@@ -264,11 +282,15 @@ def test_a_band_that_passes_nothing_is_refused() -> None:
         channel_type="EEG",
         source="this test",
     )
-    with pytest.raises(FilterError, match="passes nothing"):
+    with pytest.raises(FilterDeclarationError, match="passes nothing") as raised:
         filter_samples(sinusoid(10.0), channels(), parameters)
+    assert not isinstance(raised.value, RefusalError), (
+        "a band that passes nothing is a declaration contradicting itself; reporting it as "
+        "unusable input would send a reader to inspect a file that is fine (#176)"
+    )
 
 
-def test_an_order_below_one_is_refused() -> None:
+def test_an_order_below_one_is_the_declarations_own_contradiction() -> None:
     parameters = FilterParameters(
         method="IIR Butterworth",
         order=0,
@@ -278,11 +300,12 @@ def test_an_order_below_one_is_refused() -> None:
         channel_type="EEG",
         source="this test",
     )
-    with pytest.raises(FilterError, match="order below 1 is not a filter"):
+    with pytest.raises(FilterDeclarationError, match="order below 1 is not a filter") as raised:
         filter_samples(sinusoid(10.0), channels(), parameters)
+    assert isinstance(raised.value, InvariantError)
 
 
-def test_a_high_pass_at_zero_is_refused() -> None:
+def test_a_high_pass_at_zero_is_the_declarations_own_contradiction() -> None:
     """`RF-7`'s 2 Hz is what removes the DC offset a DC-coupled recording carries."""
     parameters = FilterParameters(
         method="IIR Butterworth",
@@ -293,8 +316,9 @@ def test_a_high_pass_at_zero_is_refused() -> None:
         channel_type="EEG",
         source="this test",
     )
-    with pytest.raises(FilterError, match="leaves the DC offset in"):
+    with pytest.raises(FilterDeclarationError, match="leaves the DC offset in") as raised:
         filter_samples(sinusoid(10.0), channels(), parameters)
+    assert isinstance(raised.value, InvariantError)
 
 
 # --- RNF-6 -------------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ import pytest
 from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow, Dropout, Dropouts
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
+from neuroprofile.refusal import InvariantError, RefusalError
 from neuroprofile.signal.windows import (
     Epoch,
     Epochs,
@@ -531,7 +532,14 @@ def test_every_trial_in_the_table_becomes_an_epoch() -> None:
     assert len(epochs_of(*trials)) == len(trials) == 5
 
 
-def test_annotations_from_another_recording_are_refused() -> None:
-    """A count of somebody else's losses is worse than no count."""
-    with pytest.raises(WindowError, match="somebody else's losses"):
+def test_annotations_from_another_recording_are_an_invariant_and_not_a_refusal() -> None:
+    """A count of somebody else's losses is worse than no count — and it is **our** mistake.
+
+    `#176`, decided 2026-12-30: both objects are read by the layer above and handed in together, so
+    two sources that disagree is this code pairing them wrongly. No file can arrange it, which is
+    why it is not a `RefusalError`: the command does not report it as unusable input, it ends in a
+    traceback where the person who can fix it is reading the stack.
+    """
+    with pytest.raises(InvariantError, match="somebody else's losses") as raised:
         epochs_of(trial(0, 76.0), dropped=dropouts_at((71.0, 3), source="sub-009_events.tsv"))
+    assert not isinstance(raised.value, RefusalError)

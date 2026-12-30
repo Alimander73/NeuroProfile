@@ -39,6 +39,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..refusal import RefusalError
 from .brainvision import Samples, read_samples
 from .checksums import Report, VerificationError, require_verified
 from .events import Events, read_events
@@ -46,8 +47,12 @@ from .manifests import Manifest, load_manifest
 from .recordings import Recording, Recordings, read_recordings
 
 
-class DatasetError(ValueError):
-    """What stops this dataset being read, named rather than raised as the first `OSError`."""
+class DatasetError(RefusalError):
+    """What stops this dataset being read, named rather than raised as the first `OSError`.
+
+    A `RefusalError` since `#176`: a manifest that does not match its bytes is the input's problem
+    and not this code's, so the command refuses with the reason and exits `2`.
+    """
 
 
 @dataclass(frozen=True, slots=True)

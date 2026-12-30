@@ -175,7 +175,7 @@ def _channels_tsv(channels: tuple[str, ...]) -> str:
     return "name\ttype\tunits\n" + rows
 
 
-def _events_tsv() -> str:
+def _events_tsv(bands: tuple[str, ...] = BANDS) -> str:
     """The rows `Q-009` through `Q-011` describe, in time order, cue before outcome.
 
     The columns are `DS-003`'s: a cue carries no `difficulty_range`, an outcome carries it with
@@ -203,10 +203,10 @@ def _events_tsv() -> str:
         ]
 
     for index, cue_s in enumerate(TUTORIAL_CUES_S):
-        rows += pair(cue_s, BANDS[index], tutorial=True)
+        rows += pair(cue_s, bands[index], tutorial=True)
     rows.append(("85.0", "0.0", "finished_tutorial_arithmetic", "n/a", "n/a", "n/a", "n/a"))
     rows.append(("90.0", "0.0", "started_arithmetic", "n/a", "n/a", "n/a", "n/a"))
-    for band, cue_s in zip(BANDS, MAIN_CUES_S, strict=True):
+    for band, cue_s in zip(bands, MAIN_CUES_S[: len(bands)], strict=True):
         rows += pair(cue_s, band, tutorial=False)
     rows.append(("170.0", "0.0", "finished_arithmetic", "n/a", "n/a", "n/a", "n/a"))
     rows.append(
@@ -224,8 +224,13 @@ def _events_tsv() -> str:
     return "\t".join(columns) + "\n" + body
 
 
-def recording_files(participant: str) -> dict[str, bytes]:
-    """One participant's five files plus its marker file, in `DS-003`'s own layout."""
+def recording_files(participant: str, bands: tuple[str, ...] = BANDS) -> dict[str, bytes]:
+    """One participant's five files plus its marker file, in `DS-003`'s own layout.
+
+    `bands` is how many task bands the events table carries. The default is `DS003_DIFFICULTY`'s
+    seven; fewer makes a table that **contradicts its own declared shape**, which `events.py`
+    refuses and which since `#176` the command reports rather than raising.
+    """
     stem = f"{participant}_task-arithmetic"
     prefix = f"{participant}/eeg/{stem}"
     samples = int(DURATION_S * RATE_HZ)
@@ -240,7 +245,7 @@ def recording_files(participant: str) -> dict[str, bytes]:
         f"{prefix}_eeg.eeg": _binary(len(CHANNELS), samples),
         f"{prefix}_eeg.json": json.dumps(sidecar).encode("utf-8"),
         f"{prefix}_channels.tsv": _channels_tsv(CHANNELS).encode("utf-8"),
-        f"{prefix}_events.tsv": _events_tsv().encode("utf-8"),
+        f"{prefix}_events.tsv": _events_tsv(bands).encode("utf-8"),
     }
 
 
@@ -308,6 +313,7 @@ def write_dataset(
     manifest_path: Path,
     participants: list[str],
     unreadable: frozenset[str] = frozenset(),
+    bands: tuple[str, ...] = BANDS,
 ) -> dict[str, bytes]:
     """Write the tree and the manifest that describes it, and hand back the bytes.
 
@@ -319,7 +325,7 @@ def write_dataset(
         if participant in unreadable:
             files.update(truncated_recording_files(participant))
         else:
-            files.update(recording_files(participant))
+            files.update(recording_files(participant, bands))
     for relative, payload in files.items():
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -366,4 +372,23 @@ def first_reads_second_does_not(
     root = base / "raw"
     manifest = base / "DS-003-arithmetic-8-level.yaml"
     files = write_dataset(root, manifest, ["sub-001", "sub-002"], frozenset({"sub-002"}))
+    return manifest, root, files
+
+
+@pytest.fixture(scope="session")
+def events_declare_six_bands(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path, dict[str, bytes]]:
+    """A recording that **reads** and whose events table contradicts its own declared shape.
+
+    Six task bands where `DS003_DIFFICULTY` declares seven. Every file verifies - the manifest is
+    computed over these bytes - and the samples read perfectly: the problem is one table's
+    contents, which is what `EventsError` is for and what, since `#176`, the command reports with a
+    sentence instead of raising. Before that rule this dataset ended `neuroprofile features` in a
+    traceback.
+    """
+    base = tmp_path_factory.mktemp("six_bands")
+    root = base / "raw"
+    manifest = base / "DS-003-arithmetic-8-level.yaml"
+    files = write_dataset(root, manifest, ["sub-001"], bands=BANDS[:6])
     return manifest, root, files

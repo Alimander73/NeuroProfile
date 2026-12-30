@@ -50,6 +50,16 @@ Two rules follow from this, and each becomes a test in the task that creates the
 second one is asserted over `signal/` too, and `ADR-0006` added a third: only the two call sites it
 names may import MNE, so no MNE object crosses into `signal/`.*
 
+*Amended 2026-12-30 with the owner's decision on issue `#176`: one module, `neuroprofile/refusal.py`,
+is imported by both `data/` and `signal/`, and that is deliberate.* It holds two base classes and
+nothing else — `RefusalError`, *this input cannot be processed*, and `InvariantError`, *this code
+contradicts itself* — so that the reporting command can catch **one** base instead of a list of
+exception names that was always one module behind. *It imports nothing at all, from this package or
+outside it, which is what keeps a shared module from becoming the place the layers leak into each
+other. The measurement behind the rule is in* `#176`*'s comments and the rule itself is asserted in*
+`tests/test_refusal.py`*: five of the ten families the walk can raise are* **guards**, *not
+refusals, and a test keeps them from quietly becoming refusals.*
+
 - **`api/` never imports `signal/` or `models/` directly** — it goes through a service in
   `domain/`, so that the pipeline can run without a web server.
 - **No module outside `data/` builds a filesystem path, and no module asks which operating system
