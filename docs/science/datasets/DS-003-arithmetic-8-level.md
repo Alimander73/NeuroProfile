@@ -574,6 +574,19 @@ The pipeline's README targets `ds007262` **v1.0.6**; the copy on this disk is **
 publication was **not** re-read for this section, so none of it establishes how the published
 **0.269** was obtained — only what the authors' checked-in default profile does.
 
+***Measured 2026-12-30, and this is no longer a footnote.*** *The copy on this disk is v1.1.0* **by
+its bytes** *and not by its DOI string:* `sub-001`*'s* `.eeg` *is* `sha256 e07c82e1…`, *which is the
+v1.1.0 annex key exactly, against* `dbeabc72…` *for v1.0.6. The two snapshots differ in* **38 files
+over 42 commits** — *every participant's* `.eeg` **and** `events.tsv`. `events.tsv` *gained one
+column,* `response_time`, *appended;* `sub-001` *has* **304 rows in both** *and the other eleven
+columns are unchanged, so nothing this project epochs or labels moved. The* `.eeg` *files are the
+reason the version matters, and the dataset's own* `CHANGES` *says why:* **"in v1.0.6 and earlier the
+EEG channels were inadvertently scaled by 10⁶ during XDF→BIDS conversion and weren't true
+microvolts"**, *corrected in v1.1.0, with* **"anyone who used EEG amplitudes from an earlier version
+should re-download"**. *This project holds the corrected release. The referent's published figure
+does not, which is now recorded against the third floor in*
+[`../validation-protocol.md`](../validation-protocol.md) *and in* `Q-019`*'s correction.*
+
 ### And one open question this created
 
 `stage4_extract_features.py` normalises features against a per-participant baseline whose window is

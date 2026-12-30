@@ -65,9 +65,12 @@ whether that rule reaches `C-2`/`C-3`, the strict reading provisional.
 `sha256`.** It does **not** subtract the channel mean and does not detrend; its filter is MNE's
 zero-phase IIR, measured identical to ours. Two divergences stand, recorded and **not** fixed:
 `PRD-002` §3's exclusion of **notch, interpolation and average reference** is a divergence from it,
-not the match it was kept as; and **`Q-019` is open** — it rescales **15 of `DS-003`'s 18
-participants by 1e-6**, its model consumes the scale-carrying features, and nothing re-standardises
-per participant.
+not the match it was kept as; and **`Q-019` closed 2026-12-29 and was corrected 2026-12-30**. It
+measured the referent rescaling **15 of `DS-003`'s 18 participants by 1e-6** — but that was its
+`v1.0.6` code run on our `v1.1.0` data. **The referent targets `ds007262` v1.0.6; this project holds
+v1.1.0, verified by `sha256`**, and the dataset's own `CHANGES` says v1.0.6's EEG was **scaled by
+10⁶ and not true microvolts**. **The third floor is a figure computed on a version its maintainers
+have since corrected.**
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing its ADR point. Three defects only running found:

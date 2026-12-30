@@ -60,8 +60,15 @@ They are not alternatives.
   published group-holdout figure with its protocol. ***Qualified the same day:*** *the third floor's
   protocol now includes* `Q-019` — *the referent rescales* **15 of `DS-003`'s 18 participants by
   1e-6 and leaves 3 unchanged**, *its model consumes the scale-carrying features, and nothing
-  re-standardises per participant. The floor stands; it is cited with that question, which is*
-  **open**.
+  re-standardises per participant. The floor stands; it is cited with that question.* ***Corrected
+  2026-12-30***: *that question* **closed** *on 2026-12-29 and this line still called it open — and
+  the qualification itself is now the weaker of two. The referent's pipeline targets* `ds007262`
+  **v1.0.6**; *this project holds* **v1.1.0**, *verified by* `sha256` *against the dataset's own
+  annex keys. The dataset's* `CHANGES` *records that in* **v1.0.6 and earlier the EEG channels were
+  inadvertently scaled by 10⁶ and were not true microvolts**, *corrected in v1.1.0, with* **"anyone
+  who used EEG amplitudes from an earlier version should re-download"**. *So the third floor is a
+  figure computed on a version of the dataset its maintainers have since corrected. The floor still
+  stands and is still cited with* `Q-019`, *which now carries both facts.*
 - **Available in:** [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) (124),
   [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
   [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).
