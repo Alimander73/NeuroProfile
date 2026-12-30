@@ -38,6 +38,25 @@ it, together with what it measured: **24 of the 59 columns identical on every ro
 Both were settled by the owner on 2026-12-28 and `RF-4` was amended before this code was written:
 what belongs to the table is written **once**, beside it. This command therefore writes two files
 and `RF-6` makes that one act — `write_both` touches neither destination until both are complete.
+
+## Issue `#155`: samples are read in two places, so they are refused in two places
+
+Reported by story `#143` and closed 2026-12-30. A recording that **verifies and cannot be read** is
+a case `open_dataset` cannot see, so catching it there is not enough — and because the rows stream,
+it does not arrive in one place either:
+
+| When | Where it surfaces | What is said |
+| --- | --- | --- |
+| the first participant | `next(walking)` | the file, and what is wrong with it |
+| every later one | inside `write_both`, as the rows are pulled | the same, and *nothing written* |
+
+Both exit `EXIT_UNUSABLE_INPUT`. The second sentence can promise that nothing was written because
+`write_both` unlinks every partial file on any exception before re-raising, which the first does not
+need to promise: no destination has been touched yet.
+
+The `KeyError` `brainvision.py` raises for a channel its header does not declare is **left as it
+is**, deliberately: catching `KeyError` at a command boundary also catches programming mistakes, so
+whether it becomes an error type of its own is the owner's decision and not this fix's.
 """
 
 from __future__ import annotations
@@ -46,6 +65,7 @@ import argparse
 import itertools
 from collections.abc import Iterator, Sequence
 
+from ..data.brainvision import SamplesError
 from ..data.dataset import DatasetError, OpenDataset, open_dataset
 from ..data.tables import Draft, TableError, beside_for, destination_for, write_both
 from ..signal.provenance import RF_11_FIELDS
@@ -80,7 +100,14 @@ true of every row and naming one epoch would be the claim this file exists to av
 """
 
 EXIT_UNUSABLE_INPUT = 2
-"""The manifest or the dataset directory could not be read. `checksums` uses `2` for this too."""
+"""The input cannot be used: the manifest, the dataset directory, or a recording under it.
+
+`checksums` uses `2` for this too. Issue `#155` added the third case, closed 2026-12-30: a
+recording can **match its digest and still be unreadable**, because `ADR-0003`'s verification
+answers *are these the bytes we were given?* and nothing more. That is unusable input and not an
+unreportable run, so it shares this code with a checksum that does not match rather than taking
+`EXIT_NOT_REPORTABLE`.
+"""
 
 
 def walk(dataset: OpenDataset) -> Iterator[Reported]:
@@ -130,7 +157,11 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
         return EXIT_UNUSABLE_INPUT
 
     walking = walk(dataset)
-    first = next((r for r in walking if r.tables), None)
+    try:
+        first = next((r for r in walking if r.tables), None)
+    except SamplesError as unreadable:
+        print(f"{parser.prog}: {unreadable}")
+        return EXIT_UNUSABLE_INPUT
     if first is None:
         print(f"{parser.prog}: {dataset.manifest.id} reported no features")
         return EXIT_NOT_REPORTABLE
@@ -164,6 +195,9 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
             ),
             TOOL,
         )
+    except SamplesError as unreadable:
+        print(f"{parser.prog}: nothing was written. {unreadable}")
+        return EXIT_UNUSABLE_INPUT
     except (TableError, ReportingError) as refused:
         print(f"{parser.prog}: nothing was written. {refused}")
         return EXIT_NOT_REPORTABLE
