@@ -587,6 +587,16 @@ should re-download"**. *This project holds the corrected release. The referent's
 does not, which is now recorded against the third floor in*
 [`../validation-protocol.md`](../validation-protocol.md) *and in* `Q-019`*'s correction.*
 
+***And the factor is measured, 2026-12-30, on all 18.*** *With the owner's authorisation v1.0.6 was
+downloaded to a scratch directory — nothing entered Git, every file verified against its own*
+`SHA256E` *annex key, the EEG deleted afterwards and the 18 digests kept in*
+[`../../logbook/2026-12/2026-12-30T1345-the-factor-is-measured.md`](../../logbook/2026-12/2026-12-30T1345-the-factor-is-measured.md).
+*Dividing one version by the other, channel by channel:* **channels 1-19, the EEG, differ by exactly
+1e6** *(999999.94 to 1000000.06, median 1000000 — the spread is* `float32` *precision), and*
+**channels 20-24,** `D1`-`D5`, *are* **bit-identical** — *the dataset's own "ECG/auxiliary channels
+were unaffected", checked rather than quoted. The same figures for all 18 participants. The* `.vhdr`
+*is not among the 38 differing files, so one header reads both versions.*
+
 ### And one open question this created
 
 `stage4_extract_features.py` normalises features against a per-participant baseline whose window is

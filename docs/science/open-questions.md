@@ -2532,8 +2532,9 @@ microvolt-scale, which is what the 2 Hz high-pass leaves.
 - **Whether `Q-019` should be reopened** rather than carry this correction. The agent's view, offered
   and not taken: **no** — a question is reopened to run a test, and the test that remains is still the
   split manifest, still outside this repository. The correction belongs where the claim was made.
-- **Whether to measure v1.0.6's bytes** and replace the inference above with a measurement. It needs
-  downloading EEG of a dataset version this project has not adopted, which is the owner's.
+- ~~**Whether to measure v1.0.6's bytes.**~~ ***Done 2026-12-30 on the owner's instruction. The
+  inference below is now a measurement, and it came out exactly as predicted*** — see the section
+  after this one.
 - ~~**Whether to correct the public issue.**~~ ***Done 2026-12-30 12:13 UTC, on the owner's
   instruction and after he read the wording.***
   [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1)
@@ -2543,3 +2544,59 @@ microvolt-scale, which is what the 2 Hz high-pass leaves.
   tells them, as information, that v1.1.0 was released **twelve days after this repository's last
   push**. It does **not** certify the 0.269: the uniform-branch reading is an inference, and giving
   them a clean bill of health would be the first issue's error turned around.
+
+## `Q-019`, measured 2026-12-30: the factor is 1e6 on all 18, and the branch is the same for all 18
+
+**The one inference left in this question is now a measurement.** The owner authorised downloading
+`ds007262` **v1.0.6** — a dataset version this project has not adopted — for the single purpose of
+checking whether *"scaled by 10⁶"* is literally true. **All 18 recordings** were fetched to a
+scratch directory, outside the repository and outside Git, and **every one verified against its own
+`SHA256E` annex key before being read**. The programs and their unedited output are in
+[`../logbook/2026-12/2026-12-30T1345-the-factor-is-measured.md`](../logbook/2026-12/2026-12-30T1345-the-factor-is-measured.md).
+
+**The header says how to read the bytes**, and it is the same header in both versions — `.vhdr` is
+not among the 38 files that differ: `DataFormat=BINARY`, `DataOrientation=MULTIPLEXED`,
+`BinaryFormat=IEEE_FLOAT_32`, **`NumberOfChannels=24`**. Channels **1-19** are the EEG in `µV` at
+`Resolution 0.1` — the same 19 `Q-013` names — and **20-24** are `D1`-`D5`, unit `n/a`.
+
+### What the division says, per channel
+
+| Measured, `sub-001`, all 24 channels | Result |
+| --- | --- |
+| Channels 1-19 (`Pz` … `FP1`), ratio v1.0.6 ÷ v1.1.0 | **999999.94 to 1000000.06, median exactly 1000000** |
+| Channels 20-24 (`D1`-`D5`) | **bit-identical**, `np.array_equal` → `True`, ratio exactly 1 |
+
+**The spread is float32 and nothing else**: a `float32` carries about seven significant digits, so a
+true ratio of 1e6 recovered from two of them lands within ±0.06. **And the auxiliary channels being
+untouched is the dataset's own sentence, measured**: *"ECG/auxiliary channels were unaffected."*
+
+### Across all 18
+
+Every participant gives the **same** figures — EEG min `999999.94`, max `1000000.06`, median exactly
+`1000000`, `D1`-`D5` identical — the only variation being `sub-015`'s min at `999999.941`.
+
+### And the heuristic itself, run on the version the referent targets
+
+The six decisive lines of `eeg_units.py` were reimplemented once more and run **on v1.0.6**:
+
+| | Result |
+| --- | --- |
+| `p95` of \|median-centred\| across the 18, in volts | **5,917.49 to 79,086.59** |
+| The threshold | **1e-2** |
+| Participants above it | **18 of 18** |
+| Distinct branches taken | **one**: `uV → ×1e-6` |
+
+**So the referent's pipeline applies one scale factor to every participant of `DS-003`, not two.**
+The 15-of-18 split this question was opened about is what that code does to **v1.1.0**, which it was
+never pointed at. The prediction written into the correction on the same day — *5,917 to 79,087, all
+far above the threshold* — is confirmed to the digit by direct measurement rather than by
+multiplying.
+
+**What this leaves of `Q-019`:** nothing that was feared, and one thing that was not. The scale split
+did not happen. **The third floor is still a figure computed on `ds007262` v1.0.6**, whose EEG
+amplitudes its maintainers have since corrected, and that qualification stands on its own and is now
+the only one. `C-1`'s *Reporting* line carries it.
+
+**The EEG was deleted after the measurement.** Nothing of it entered Git (`ADR-0003`), and the
+`sha256` of all 18 files is in the logbook entry, so the measurement can be repeated from the
+published snapshot by anyone who wants to check it.
