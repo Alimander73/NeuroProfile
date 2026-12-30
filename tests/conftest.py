@@ -6,6 +6,11 @@ its `FeatureTable` objects directly, so nothing exercised the chain the command 
 `#174`'s second refusal had to be pinned over the source rather than run. The gap was named twice in
 one day from two directions, which is when it stops being worth rediscovering.
 
+*Completed the same day:* `first_reads_second_does_not` builds the dataset that second refusal
+needed - one participant that reads and reports, one that verifies and cannot be read - so it is
+now exercised, and the test that read the source has been removed with its obituary in
+`tests/test_dataset.py`.
+
 ## Why this is `conftest.py` and not a module beside the tests
 
 Story `#139` settled that a test module importing another does not resolve under `mypy` and that the
@@ -239,6 +244,22 @@ def recording_files(participant: str) -> dict[str, bytes]:
     }
 
 
+def truncated_recording_files(participant: str) -> dict[str, bytes]:
+    """The same participant, with a binary its own header contradicts: `#155`'s case exactly.
+
+    Everything is left alone but the `.eeg`, which holds 32 arbitrary bytes while the header still
+    declares 19 channels at 4 bytes a sample. The manifest records **those** 32 bytes and their
+    digest, so the file **verifies** — `ADR-0003`'s check answers *are these the bytes we were
+    given?* and cannot see that the header and the binary disagree. `channels.tsv`, the sidecar and
+    the events table stay valid, because `read_recordings` reads the channel table when the dataset
+    is opened: breaking it would move the refusal earlier and test something else.
+    """
+    files = recording_files(participant)
+    binary = next(name for name in files if name.endswith("_eeg.eeg"))
+    files[binary] = bytes(range(32))
+    return files
+
+
 def manifest_document(files: dict[str, bytes], participants: list[str]) -> dict[str, object]:
     """A manifest describing exactly those bytes, every digest computed here and never pasted."""
     return {
@@ -282,11 +303,23 @@ def manifest_document(files: dict[str, bytes], participants: list[str]) -> dict[
     }
 
 
-def write_dataset(root: Path, manifest_path: Path, participants: list[str]) -> dict[str, bytes]:
-    """Write the tree and the manifest that describes it, and hand back the bytes."""
+def write_dataset(
+    root: Path,
+    manifest_path: Path,
+    participants: list[str],
+    unreadable: frozenset[str] = frozenset(),
+) -> dict[str, bytes]:
+    """Write the tree and the manifest that describes it, and hand back the bytes.
+
+    A participant named in `unreadable` gets `truncated_recording_files`: it verifies and cannot be
+    read. The manifest describes whatever was written, so the dataset opens either way.
+    """
     files: dict[str, bytes] = {}
     for participant in participants:
-        files.update(recording_files(participant))
+        if participant in unreadable:
+            files.update(truncated_recording_files(participant))
+        else:
+            files.update(recording_files(participant))
     for relative, payload in files.items():
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -312,4 +345,25 @@ def readable_dataset(
     root = base / "raw"
     manifest = base / "DS-003-arithmetic-8-level.yaml"
     files = write_dataset(root, manifest, ["sub-001"])
+    return manifest, root, files
+
+
+@pytest.fixture(scope="session")
+def first_reads_second_does_not(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path, dict[str, bytes]]:
+    """Two participants: `sub-001` reads and reports, `sub-002` verifies and cannot be read.
+
+    The order matters and is not incidental: `participants` is sorted and stated (`RF-13`), so the
+    readable one is walked first and the unreadable one is reached **while the rows of the first are
+    already streaming into `write_both`**. That is the second of the two places `#174` catches
+    `SamplesError`, and the only way to arrive at it.
+
+    Read-only, like [`readable_dataset`][]: session-scoped so that one 3.4 MB build serves every
+    test that needs it.
+    """
+    base = tmp_path_factory.mktemp("mixed")
+    root = base / "raw"
+    manifest = base / "DS-003-arithmetic-8-level.yaml"
+    files = write_dataset(root, manifest, ["sub-001", "sub-002"], frozenset({"sub-002"}))
     return manifest, root, files
