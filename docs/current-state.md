@@ -61,16 +61,32 @@ call sites** - reading and filtering - never the architecture, and a test keeps 
 the footing is the fixation window; the **named** path is enforced (`#63`). **`Q-016` is open**:
 whether that rule reaches `C-2`/`C-3`, the strict reading provisional.
 
-**`stage2`, `stage4`, `stage5` and `stage6` of the referent are read first-hand, each with its
-`sha256`.** It does **not** subtract the channel mean and does not detrend; its filter is MNE's
-zero-phase IIR, measured identical to ours. Two divergences stand, recorded and **not** fixed:
-`PRD-002` §3's exclusion of **notch, interpolation and average reference** is a divergence from it,
-not the match it was kept as; and **`Q-019` closed 2026-12-29 and was corrected 2026-12-30**. It
-measured the referent rescaling **15 of `DS-003`'s 18 participants by 1e-6** — but that was its
-`v1.0.6` code run on our `v1.1.0` data. **The referent targets `ds007262` v1.0.6; this project holds
-v1.1.0, verified by `sha256`**, and the dataset's own `CHANGES` says v1.0.6's EEG was **scaled by
-10⁶ and not true microvolts**. **The third floor is a figure computed on a version its maintainers
-have since corrected.**
+**The referent is read first-hand** — `stage2`, `stage4`, `stage5`, `stage6` and its `docs/`, each
+with its `sha256`. It does **not** subtract the channel mean and does not detrend; its filter is
+MNE's zero-phase IIR, measured identical to ours; its feature selection is a **denylist**, so the
+absolute band-power columns reach its model, and its preprocessing stack is fitted **per split with
+no participant axis**, which is correct and leak-free.
+
+**One divergence stands, recorded and not fixed:** `PRD-002` §3's exclusion of **notch, interpolation
+and average reference** is a divergence from the referent, not the match it was kept as.
+
+**And one qualification travels with the third floor.** The referent targets `ds007262` **v1.0.6**;
+this project holds **v1.1.0**, and that rests on a checksum rather than a DOI string — `sub-001`'s
+`.eeg` is the v1.1.0 annex key exactly. The dataset's own `CHANGES` says v1.0.6's EEG was
+**inadvertently scaled by 10⁶ and was not true microvolts**, corrected in v1.1.0, with *"anyone who
+used EEG amplitudes from an earlier version should re-download"*. **So the published 0.269 was
+computed on a release its maintainers have since corrected**, which `C-1`'s *Reporting* line now
+says.
+
+**`Q-019` is closed, corrected and measured, and what it feared did not happen.** Opened 2026-12-29
+on the referent rescaling 15 of 18 participants by 1e-6, it was corrected the next day — that was its
+v1.0.6 code run on our v1.1.0 data — and then measured on **all 18 recordings of v1.0.6**, downloaded
+with the owner's authorisation, each verified against its own `SHA256E` annex key, **none of it
+entering Git** and all of it deleted afterwards. **The factor is exactly 1e6 on the 19 EEG channels**
+(999999.94 to 1000000.06, the spread being `float32` precision) and `D1`-`D5` are **bit-identical**;
+run on v1.0.6 the referent's heuristic takes **one branch for all 18**. **There were never two
+scales.** What remains unknown is **which held-out pairs ran**, which lives only in a run artefact
+that repository does not publish, and **no publication has been read here**.
 
 **The factory has run since 2026-12-15.** Factory work takes **no PRD**: its own track in
 `workflow.md`, one issue per piece citing its ADR point. Three defects only running found:
