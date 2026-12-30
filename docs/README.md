@@ -6,19 +6,22 @@ the defect — unless an ADR says otherwise.
 
 ## Reading order for an agent
 
-1. [`product/vision.md`](product/vision.md) — what the product is, and what it is not.
-2. [`product/glossary.md`](product/glossary.md) — the vocabulary of the domain.
-3. [`science/open-questions.md`](science/open-questions.md) — what is not settled. Anything that
+1. [`current-state.md`](current-state.md) — where the work stands today. It moved out of
+   `CLAUDE.md` on 2026-12-30 so that the canon carries rules and this carries state.
+2. [`product/vision.md`](product/vision.md) — what the product is, and what it is not.
+3. [`product/glossary.md`](product/glossary.md) — the vocabulary of the domain.
+4. [`science/open-questions.md`](science/open-questions.md) — what is not settled. Anything that
    depends on an open question is not settled either.
-4. [`process/workflow.md`](process/workflow.md) — how work flows.
-5. [`process/definition-of-done.md`](process/definition-of-done.md) — when something is finished.
-6. The PRD assigned in [`product/prd/`](product/prd/) and its `depends_on`.
-7. [`architecture/`](architecture/overview.md) and the relevant ADRs, before touching code.
+5. [`process/workflow.md`](process/workflow.md) — how work flows.
+6. [`process/definition-of-done.md`](process/definition-of-done.md) — when something is finished.
+7. The PRD assigned in [`product/prd/`](product/prd/) and its `depends_on`.
+8. [`architecture/`](architecture/overview.md) and the relevant ADRs, before touching code.
 
 ## Map
 
 | Path | Contents |
 |---|---|
+| [`current-state.md`](current-state.md) | Where the work stands: what is done, the numbers, the questions closed. **State, not rules** |
 | [`product/vision.md`](product/vision.md) | Purpose, audience, principles, non-goals |
 | [`product/glossary.md`](product/glossary.md) | Domain terms, EEG and cognitive workload |
 | [`product/prd/`](product/prd/) | One PRD per capability (`PRD-NNN-slug.md`) |
