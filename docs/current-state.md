@@ -33,12 +33,46 @@ caveats. The **acquisition command is the only module that may reach the network
 samples**: 9,032 annotations cover 18,543, 8,137 inside the windows. Still absent: **models, web**;
 `PRD-004` is **`done`** (2026-12-28): `neuroprofile features` writes the rows, the records beside
 them and the `sha256` of both — **all three or none**, the same bytes twice, **nothing read before
-its checksum matches**, no way to skip, and the run **reports its own walk**.
+its checksum matches**, no way to skip, and the run **reports its own walk**. **Since 2026-12-30 it
+refuses rather than raising** (`#155`): a recording that **matches its digest and cannot be read**
+is a case verification cannot see, and it is now a sentence naming the file and exit `2` in **both**
+places samples are read — the first participant at `next(walking)`, every later one inside
+`write_both`, where the promise *nothing was written* is kept by unlinking every partial.
 **Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
 2026-12-29**: every result carries **three floors** — chance/majority, one band-power feature
 **frozen before any score**, the published **0.269** with its protocol — in **balanced accuracy**, as
 **per-participant scores with median and IQR**, never a symmetric interval. **The third floor is qualified**: the
 0.269 is cited with **`Q-019`**. Nothing in `src/` computes a metric yet.
+
+**What a refusal means, decided 2026-12-30** (`#176`). Two bases in `neuroprofile/refusal.py`, a
+module that **imports nothing but `__future__`**: `RefusalError` is *this input cannot be processed*,
+which the command reports with the reason and exit `2`, and `InvariantError` is *this code
+contradicts itself*, which ends in a **traceback on purpose** — where the person who can fix it is
+reading the stack. The command catches **one base** where it named four types, a list that was always
+one module behind. The measurement is the part worth keeping: **counting** the families its walk can
+raise said **ten**, **reading** their raise sites one by one said **three** whole refusals
+(`DatasetError`, `SamplesError`, `EventsError`), **two** splits (`FilterError`, 6 sites of 9;
+`WindowError`, 4 of 6) and **five guards** — `RejectionError`, `SpectrumError`, `AttenuationError`,
+`BandError`, `ProvenanceError` — that **no file can arrange**, so their traceback is correct and they
+were left alone. `FeatureError` and `MontageError` are **undecided**, named rather than swept in.
+`refusal.py` is imported by `data/` and `signal/` alike, which
+[`architecture/overview.md`](architecture/overview.md) records as a deliberate exception. **`#175`
+closed the same day on option A**: the `KeyError` for a name that does not exist stays, because there
+are **ten of them in five modules** and `brainvision.py`'s two are instances of a convention rather
+than a lapse in it. What the rule bought with no clause added: an events table declaring **six** task
+bands where seven are declared now ends in a sentence instead of a traceback.
+
+**The suite can read a recording since 2026-12-30**, and until that day it could not.
+`tests/conftest.py` builds a synthetic `DS-003`-shaped participant — **19 channels of 20 µV sine at
+250 Hz, 180 s, 6 files, 3,422,363 bytes**, every digest computed from the bytes it describes — and it
+walks end to end: **9 epochs, 0 rejected, 1,080 rows in 39 columns, 92 records beside them**. It is
+**not EEG**: a figure computed on it is a figure about a sine. What its absence had hidden is the
+reason it matters — **`EXIT_OK` appeared in no test of `neuroprofile features`**. Every automated test
+of that command asserted a *refusal*, and `PRD-004`'s criteria were ticked by running it on the real
+copy **by hand** — which is the thing `PRD-001`'s **`CA-6`** exists to forbid: the whole suite
+passes with no network and with `data/raw/` absent. The success path is walked by a test now, and so
+is `#155`'s second refusal, which until then was pinned over the source because nothing could reach
+it.
 
 `Q-001`-`Q-003` closed 2026-12-08 and -09: the datasets are chosen (`DS-003` first and
 alone; original COG-BCI second, its `DS-004` written; `DS-001` third and conditional), the split
