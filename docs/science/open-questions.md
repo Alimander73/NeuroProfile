@@ -2260,7 +2260,9 @@ by-product of issue `#153`'s reading, which was looking for something else · do
 third floor (the published **0.269** with its protocol) and of `C-1` · **closed with its inference
 standing and not dissolved**: everything this repository can measure was measured, the floor it
 protects now cites it, and the one fact still missing lives only with the referent's authors, who
-have been asked · **never blocking**: nothing in `src/` computes a metric
+have been asked · **never blocking**: nothing in `src/` computes a metric · ***corrected
+2026-12-30***: **the fourth row of its own closure table applies** — the heuristic *"ran on
+different data"*, so the section below says where it is wrong
 
 **The question, in one sentence.** The referent's `stage2_preprocess.py` infers *volts or
 microvolts* **from the data itself** before filtering, and on `DS-003` that inference does not come
@@ -2464,3 +2466,75 @@ cannot be written to fit it:
 **No code changed under any of this**, and no requirement, criterion or metric moved. What moved is
 one status line, one count in `docs/README.md`, and the fact that a reader of the floor is now sent
 to a closed section instead of an open one — **with the same contents**.
+
+## `Q-019` corrected 2026-12-30: it ran on a version of the dataset the referent never used
+
+**This correction is not a new finding politely added. It is the fourth row of this question's own
+closure table**, written on 2026-12-29 before anything was asked, which said that an answer meaning
+the heuristic *"never ran as read, or ran on different data"* obliges this section to **say it is
+wrong**. The answer did not come from the authors. It came from the dataset.
+
+**Measured 2026-12-30**, from the referent's own `docs/reproducibility.md`
+(**7,063 B**, `sha256 4ac8c57f…`, `HTTP 200`, branch `main`) and from OpenNeuro's published
+snapshots.
+
+| Measured | Result |
+| --- | --- |
+| Version the referent's pipeline targets | **`ds007262` v1.0.6** — stated twice in `reproducibility.md`, in the snapshot flag of its own download command |
+| Version on this disk | **v1.1.0** — and **not** on the strength of the DOI string this time: `sub-001`'s `.eeg` is `sha256 e07c82e1…`, which is byte-for-byte the **v1.1.0 annex key**, against `dbeabc72…` for v1.0.6 |
+| Files that differ between the two snapshots | **38**: `CHANGES`, `dataset_description.json`, and every participant's `.eeg` **and** `events.tsv` — 42 commits |
+| What `events.tsv` gained | One column, **`response_time`**, appended. `sub-001` has **304 rows in both**, the other eleven columns and their order unchanged |
+
+**And what the dataset's own `CHANGES` says v1.1.0 did**, quoted:
+
+> Corrected EEG amplitude scaling — in v1.0.6 and earlier the EEG channels were inadvertently scaled
+> by 10⁶ during XDF→BIDS conversion and weren't true microvolts; they're now in correct µV (so
+> channels.tsv's "µV" units are accurate). ECG/auxiliary channels were unaffected; anyone who used
+> EEG amplitudes from an earlier version should re-download.
+
+### Where this section was wrong
+
+**`ensure_eeg_data_in_volts` is not a heuristic that misfires. It is the fix for exactly this
+defect**, written for data that genuinely was scaled by 10⁶ and genuinely was not in microvolts. The
+measurement recorded above — 15 participants rescaled, 3 left alone — was taken by running **v1.0.6
+code against v1.1.0 data**, which is not what the referent ran and not what it was written for.
+
+*Inference, and only that, stated with its assumption:* if *"scaled by 10⁶"* means a uniform factor
+on every EEG sample, then v1.0.6's `p95` for all 18 participants is 10⁶ × the 0.0059–0.0791 V
+measured here, i.e. **5,917 to 79,087**, every one of them far above the `1e-2` threshold. The
+heuristic would then take the **same branch for all 18** and the dataset would carry **one scale,
+not two**. **The split this question was opened about almost certainly did not happen in the
+referent's run.** The assumption is the `CHANGES` sentence; **v1.0.6's bytes have not been
+downloaded or measured here**, and doing so is a dataset decision that belongs to the owner.
+
+**What does not change:** the two tests of 2026-12-29 were read correctly. The model does consume the
+scale-carrying features and nothing does re-standardise per participant — those readings stand. What
+falls is the premise that there were two scales to be consumed.
+
+### What replaces it, and it is the stronger qualification
+
+The third floor's problem was never the heuristic. It is that **the published 0.269 was computed on
+`ds007262` v1.0.6**, a version whose maintainers have since corrected the EEG amplitudes and told
+anyone who used them to re-download. This project holds the corrected version, verified by `sha256`.
+
+*Observation:* the floor and this project's future results are computed on **different releases of
+the same recordings**. *Inference, and only that:* if the referent's heuristic did divide uniformly
+by 10⁶, its features end up on the same scale as ours and the floor remains comparable; its relative
+features, ratios and spectral entropy would be unaffected either way.
+
+**Why none of this disturbs this project's own numbers.** Our copy is the corrected one, and the
+large amplitudes measured here are a DC offset and not signal: `Q-007`'s rule rejects above **100 µV
+RMS** and, after the 2–40 Hz band-pass, **2 epochs of 1,260** were rejected on RMS. The AC content is
+microvolt-scale, which is what the 2 Hz high-pass leaves.
+
+### What this leaves open, and for whom
+
+- **Whether `Q-019` should be reopened** rather than carry this correction. The agent's view, offered
+  and not taken: **no** — a question is reopened to run a test, and the test that remains is still the
+  split manifest, still outside this repository. The correction belongs where the claim was made.
+- **Whether to measure v1.0.6's bytes** and replace the inference above with a measurement. It needs
+  downloading EEG of a dataset version this project has not adopted, which is the owner's.
+- **Whether to correct the public issue.** [`LMBooth/Arithmetic_Workload_Estimation#1`](https://github.com/LMBooth/Arithmetic_Workload_Estimation/issues/1)
+  states a premise now known to be partly wrong: it describes their heuristic's behaviour on data
+  they never used. **Leaving that uncorrected in public is a small wrong done to them**, and
+  correcting it is the owner's to approve because it is his account and his words.
