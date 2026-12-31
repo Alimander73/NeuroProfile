@@ -14,8 +14,12 @@ Nothing here reads a dataset and nothing reaches the network.
 
 from __future__ import annotations
 
+import ast
 import csv
+import inspect
+import textwrap
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -34,9 +38,10 @@ from neuroprofile.domain.reporting import (
     ReportingError,
     Walk,
     caveat_keys,
+    reported_tables,
     rows_of,
 )
-from neuroprofile.signal.features import footing_powers_of
+from neuroprofile.signal.features import FeatureError, footing_powers_of
 from neuroprofile.signal.filters import DS003_FILTER
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, Footing, footing_of
 from neuroprofile.signal.provenance import (
@@ -45,6 +50,7 @@ from neuroprofile.signal.provenance import (
     FeatureTable,
     ProvenanceError,
     feature_table_of,
+    floor_table_of,
 )
 from neuroprofile.signal.rejection import (
     FootingVerdict,
@@ -421,6 +427,31 @@ def epoch_at(
     )
 
 
+def screened_of(*epochs: Epoch, participant: str = "sub-001", reference_v: float = REST_V) -> Any:
+    """`screen` over a fabricated recording, with the reference's amplitude in the caller's hands.
+
+    `reference_v` is what `#185` needed and no fixture had: a reference window loud enough to fail
+    `RF-14`, so that `RF-10`'s floor is reachable from a test at all. `LOUD_V` is 300 uV, whose RMS
+    is over the 100 uV limit `Q-017` carried unchanged to this window.
+    """
+    reference = Reference(
+        marker=ADMISSIBLE_MARKER,
+        span=span_of(FOOTING_SAMPLES),
+        data=tone(reference_v, FOOTING_SAMPLES),
+        provenance=provenance(participant=participant),
+        dropped=no_dropouts(FOOTING_SAMPLES),
+    )
+    return screen(
+        Epochs(
+            epochs=epochs,
+            reference=reference,
+            provenance=provenance(participant=participant),
+            recording_dropouts=Dropouts(source=EVENTS, items=()),
+        ),
+        footing_of(reference),
+    )
+
+
 def reported_of(
     *epochs: Epoch, participant: str = "sub-001"
 ) -> tuple[tuple[FeatureTable, ...], RejectionReport]:
@@ -636,3 +667,126 @@ def test_the_report_says_what_the_writer_wrote_and_not_what_it_expected() -> Non
     said = "\n".join(walk.lines(rows=7, caveats=3))
     assert "7 rows written" in said
     assert "3 records beside them" in said
+
+
+# --- RF-10's floor, reachable at last: #185, decided by the owner on 2026-12-31 -------------------
+
+
+def floor_screened() -> Any:
+    """One surviving epoch of a participant whose reference window fails `RF-14`."""
+    screened = screened_of(epoch_at(7, 2.0 * REST_V, 30_000), reference_v=LOUD_V)
+    assert screened.footing.failed, "the fixture's reference passes RF-14, so it proves nothing"
+    assert not screened.footing.excluded, "Q-017 discarded exclusion; the fixture must not do it"
+    assert screened.survivors, "no epoch survived, so there is nothing to put on the floor"
+    return screened
+
+
+def test_the_floor_produces_rows_and_no_figure() -> None:
+    """`#185`, option C. The participant is **in** the table and one derived column is absent.
+
+    Until 2026-12-31 this path raised `FeatureError` out of `footing_powers_of` and nothing caught
+    it, so one participant's failed footing ended the whole run - worse than the exclusion `Q-017`
+    discarded, because the other seventeen got nothing either. `Q-017` decided the floor on
+    2026-12-23 and three places in `src/` said it was handled; it was handled in none.
+    """
+    screened = floor_screened()
+    table = floor_table_of(screened.survivors[0], screened.footing)
+
+    assert table.n_rows == 120, "the floor is not a smaller table: every figure is still reported"
+    row = table.rows[0].declared()
+
+    for absent in ("feature", "feature_unit", "feature_in_decibels", "footing_power_v2"):
+        assert absent not in row, (
+            f"{absent!r} is on a floor row. RF-17's operator is a ratio and the floor has no "
+            f"divisor, so it is absent - not 0, not inf, not 'n/a' (RF-10 as amended 2026-12-31)"
+        )
+    assert row["epoch_power_v2"], (
+        "the epoch's own band power survives the floor; only the ratio and the pair go"
+    )
+    assert "RF-10's floor" in row["normalisation_basis"]
+    assert "fails RF-14" in row["normalisation_basis"]
+
+
+def test_a_floor_row_states_every_other_provenance_field() -> None:
+    """The floor costs a divisor and not a provenance (`RF-11`, amended 2026-12-31).
+
+    Without this the cheap way to satisfy the test above would be a row that states nothing at all,
+    which is the exclusion `Q-017` discarded wearing a table's clothes.
+    """
+    screened = floor_screened()
+    table = floor_table_of(screened.survivors[0], screened.footing)
+    stated = table.rows[0].declared()
+    for field in RF_11_FIELDS:
+        if field == "footing_power_v2":
+            continue
+        assert str(stated.get(field, "")).strip(), f"a floor row cannot state {field!r}"
+
+
+def test_the_floor_path_refuses_a_footing_that_passed() -> None:
+    """Positive control of a different kind: the two paths cannot be taken for each other.
+
+    `footing_powers_of` already refuses a failed verdict. This is the same lock on the other door,
+    so that a passing participant cannot be quietly dropped to the floor by a caller's mistake.
+    """
+    screened = screened_of(epoch_at(7, 2.0 * REST_V, 30_000))
+    assert not screened.footing.failed
+    with pytest.raises(FeatureError) as raised:
+        floor_table_of(screened.survivors[0], screened.footing)
+    assert "RF-14" in str(raised.value)
+
+
+def test_the_walk_does_not_reach_the_footing_without_asking_whether_it_failed() -> None:
+    """Read from the source, because the behaviour above can be true of a function nobody calls.
+
+    This is the defect `#185` found, asserted where it lived: `reported_tables` called
+    `footing_powers_of` with no branch and no `try`, so the refusal `CA-11` is right to raise
+    escaped into the command. The same `ast` reading `#117` used for `WELCH`'s parameters.
+    """
+    source = inspect.getsource(reported_tables)
+    tree = ast.parse(textwrap.dedent(source))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in {"footing_powers_of", "floor_table_of", "feature_table_of"}
+    ]
+    assert {call.func.id for call in calls if isinstance(call.func, ast.Name)} >= {
+        "floor_table_of"
+    }, (
+        "reported_tables never builds a floor table, so a participant whose footing fails RF-14 "
+        "still ends the run (Q-017, 2026-12-23; #185, 2026-12-31)"
+    )
+    branches = [node for node in ast.walk(tree) if isinstance(node, ast.If)]
+    assert branches, "reported_tables has no branch at all, so the floor cannot be one of its paths"
+
+
+def test_a_file_mixing_the_floor_with_a_footing_refuses_rather_than_writes() -> None:
+    """What `#185`'s option C costs where the two kinds of row meet, asserted and not assumed.
+
+    The owner decided on 2026-12-31 that floor rows go in the **same file** as normalised ones.
+    `SAME_ON_EVERY_ROW` is a declared constant of the keys written once beside the table, and nine
+    of them are the operator's - `base`, `label`, `operator`, `zero_means` and the rest. A floor row
+    states none of them, because there is no operator on the floor, so `Beside` refuses the file
+    with every missing key named instead of writing a value that is not true of every row.
+
+    **That refusal is correct and it is not the whole answer.** A refusal with a reason beats a
+    wrong number (`RF-12`), and it is what this layer promises today; whether `SAME_ON_EVERY_ROW`
+    should instead be computed from the rows in hand is a question about `RF-4` and `RF-6` and is
+    the owner's, raised rather than decided here. Unreachable with the real copy either way: `0 of
+    18` of `DS-003`'s footings fail `RF-14`.
+    """
+    normalised, _ = reported_of(epoch_at(7, 2.0 * REST_V, 30_000))
+    screened = floor_screened()
+    on_the_floor = (floor_table_of(screened.survivors[0], screened.footing),)
+
+    beside = Beside()
+    with pytest.raises(ReportingError) as raised:
+        list(beside.rows_of((*normalised, *on_the_floor)))
+
+    problems = "; ".join(raised.value.problems)
+    assert "does not state" in problems
+    assert "RF-10's floor" in problems, (
+        "the refusal does not say which table could not state the key, so a reader cannot tell "
+        "the floor from a defect"
+    )

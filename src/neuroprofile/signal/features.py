@@ -115,6 +115,8 @@ __all__ = [
     "Feature",
     "FeatureError",
     "Features",
+    "FloorFigure",
+    "FloorFigures",
     "FootingPowers",
     "LogRatioOperator",
     "Reconstruction",
@@ -123,6 +125,7 @@ __all__ = [
     "UndefinedRatioError",
     "Unit",
     "features_of",
+    "floor_figures_of",
     "footing_powers_of",
 ]
 
@@ -676,6 +679,172 @@ def features_of(powers: BandPowers, footing: FootingPowers) -> Features:
         footing=footing,
         segments=segments,
         operator=OPERATOR,
+        source=source,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class FloorFigure:
+    """One band power on `RF-10`'s floor: the epoch's own figure, with **no** ratio over it.
+
+    Not a `Feature` and deliberately not convertible into one. `RF-17`'s operator is a ratio and
+    the floor has no divisor, so there is nothing here to divide: a type that could carry a
+    `log10_ratio` of `0.0` on the floor is exactly the type that would let a reader average it
+    beside a real one. The absence is in the type, which is what makes it hard to lose.
+
+    What it does carry is `RF-11`'s whole list less the one field that needs a footing, and
+    `basis` - the sentence `Footing.basis` writes about why there is no divisor. Decided by the
+    owner on 2026-12-31, closing `#185`, option C.
+    """
+
+    epoch_power: BandPower
+    basis: str
+    source: str
+
+    @property
+    def band(self) -> FrequencyBand:
+        return self.epoch_power.band
+
+    @property
+    def scope(self) -> Scope:
+        return self.epoch_power.scope
+
+    @property
+    def where(self) -> str:
+        return self.epoch_power.where
+
+    @property
+    def attenuation(self) -> BandAttenuation:
+        """`RF-3`'s pair, which the floor does not change: one side is still filtered."""
+        return self.epoch_power.attenuation
+
+    def declared(self) -> Mapping[str, str]:
+        """The epoch's own declaration, and the sentence that stands where the ratio is not.
+
+        No `feature`, no `feature_unit`, no `feature_in_decibels`, no `footing_power_v2` and no
+        reconstruction: `RF-10` as amended 2026-12-31 says those are **absent**, and absent is not
+        a `0`, an `inf` or an `"n/a"` string. `normalisation_basis` carries the reason in their
+        place, which is the field whose job has always been to say which footing a figure is over.
+        """
+        stated = dict(self.epoch_power.declared())
+        stated.update(
+            {
+                # The same key and the same spelling a normalised row uses, so a reader comparing
+                # two rows is comparing the same field and not two names for one number. `BandPower`
+                # spells it `power_v2`; the pair's half keeps the pair's name.
+                "epoch_power_v2": f"{self.epoch_power.power_v2:.9g}",
+                "pair_unit": "V**2",
+                "normalisation_basis": self.basis,
+                "source": self.source,
+            }
+        )
+        return stated
+
+    def __str__(self) -> str:
+        return (
+            f"{self.epoch_power.power_v2:.6g} V**2 of {self.where} in {self.band.name}, "
+            f"no figure: {self.basis}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class FloorFigures:
+    """One epoch's 120 band powers on the floor, and the verdict that put them there."""
+
+    per_channel: tuple[FloorFigure, ...]
+    per_region: tuple[FloorFigure, ...]
+    powers: BandPowers
+    verdict: FootingVerdict
+    source: str
+
+    @property
+    def n_features(self) -> int:
+        return len(self.per_channel) + len(self.per_region)
+
+    @property
+    def basis(self) -> str:
+        """`RF-10`'s per-participant sentence, which on the floor is the whole of the answer."""
+        return self.verdict.named()
+
+    def of_channel(self, channel: str, band: str) -> FloorFigure:
+        wanted = self.powers.of_channel(channel, band)
+        for figure in self.per_channel:
+            if figure.epoch_power is wanted:
+                return figure
+        raise InvariantError(  # pragma: no cover - unreachable while every power yields a figure
+            f"{self.source}: a band power exists for which no floor figure was built"
+        )
+
+    def of_region(self, region: str, band: str) -> FloorFigure:
+        wanted = self.powers.of_region(region, band)
+        for figure in self.per_region:
+            if figure.epoch_power is wanted:
+                return figure
+        raise InvariantError(  # pragma: no cover - unreachable while every power yields a figure
+            f"{self.source}: a band power exists for which no floor figure was built"
+        )
+
+    def declared(self) -> Mapping[str, str]:
+        stated = dict(self.powers.declared())
+        stated.update(
+            {
+                "per_channel_features": str(len(self.per_channel)),
+                "per_region_features": str(len(self.per_region)),
+                "normalisation_basis": self.basis,
+                "footing": (
+                    "none: this participant is on RF-10's floor and there is no divisor to carry"
+                ),
+                "pair": (
+                    "one of the two band powers only (epoch_power_v2), so the referent's "
+                    "cur - base is NOT reconstructible for these rows - the floor costs the pair "
+                    "as well as the ratio (RF-10, amended 2026-12-31 closing #185)"
+                ),
+                "source": self.source,
+            }
+        )
+        return stated
+
+    def __str__(self) -> str:
+        return (
+            f"{self.n_features} figures of {self.source} on RF-10's floor: "
+            f"{len(self.per_channel)} per channel and {len(self.per_region)} per region, "
+            f"no ratio, over {self.basis}"
+        )
+
+
+def floor_figures_of(powers: BandPowers, verdict: FootingVerdict) -> FloorFigures:
+    """`RF-10`'s floor over one epoch's 120 band-power figures: every figure, and no ratio.
+
+    The sibling of `features_of`, and the lock on the other door. `footing_powers_of` refuses a
+    **failed** verdict, so a figure can never be divided by a footing that fails `RF-14`; this
+    refuses a verdict that **passed**, so a participant with a perfectly good footing cannot be
+    quietly dropped to the floor by a caller that took the wrong branch. Neither path can be taken
+    for the other, which is `CA-11`'s rule read in both directions.
+    """
+    source = f"{powers.source} on RF-10's floor"
+    if not verdict.failed:
+        raise FeatureError(
+            source,
+            [
+                f"this participant's reference window passes RF-14, so there is a divisor and "
+                f"the floor does not apply: {verdict.named()}",
+                "RF-10's floor is where a participant lands when its footing fails, and not a "
+                "shape a caller may choose for one whose footing stands (Q-017, 2026-12-23)",
+            ],
+        )
+
+    basis = verdict.named()
+    return FloorFigures(
+        per_channel=tuple(
+            FloorFigure(epoch_power=figure, basis=basis, source=source)
+            for figure in powers.per_channel
+        ),
+        per_region=tuple(
+            FloorFigure(epoch_power=figure, basis=basis, source=source)
+            for figure in powers.per_region
+        ),
+        powers=powers,
+        verdict=verdict,
         source=source,
     )
 
