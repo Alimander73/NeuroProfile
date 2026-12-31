@@ -32,6 +32,7 @@ from neuroprofile.domain.reporting import (
     DATASET_SCOPE,
     EPOCH_SCOPE,
     MACHINE_PATHS,
+    OF_THE_EPOCH_S_TABLE,
     SAME_ON_EVERY_ROW,
     Beside,
     Reported,
@@ -304,7 +305,11 @@ def test_a_key_a_row_does_not_state_is_refused() -> None:
 def test_the_caveats_are_recorded_once_for_the_epoch_and_not_once_per_row() -> None:
     """Eight sentences, not eight times 120. That is the whole of `RF-6`'s saving."""
     _, records = beside_of(table_of())
-    epoch = [record for record in records if record["scope"] == EPOCH_SCOPE]
+    epoch = [
+        record
+        for record in records
+        if record["scope"] == EPOCH_SCOPE and record["key"] not in OF_THE_EPOCH_S_TABLE
+    ]
     assert len(epoch) == 8
 
 
@@ -329,7 +334,9 @@ def test_the_order_of_the_records_is_stated_and_not_incidental() -> None:
     """`RF-13`. What is true of the whole table first, then each epoch in the order reported."""
     _, records = beside_of(table_of())
     scopes = [record["scope"] for record in records]
-    assert scopes == [DATASET_SCOPE] * len(SAME_ON_EVERY_ROW) + [EPOCH_SCOPE] * 8
+    assert scopes == (
+        [DATASET_SCOPE] * len(SAME_ON_EVERY_ROW) + [EPOCH_SCOPE] * (len(OF_THE_EPOCH_S_TABLE) + 8)
+    ), "the table's own keys and then its caveats, after everything true of the whole dataset"
 
 
 # --- CA-4: the file carries all eight sentences, named and counted -------------------------
@@ -761,32 +768,83 @@ def test_the_walk_does_not_reach_the_footing_without_asking_whether_it_failed() 
     assert branches, "reported_tables has no branch at all, so the floor cannot be one of its paths"
 
 
-def test_a_file_mixing_the_floor_with_a_footing_refuses_rather_than_writes() -> None:
-    """What `#185`'s option C costs where the two kinds of row meet, asserted and not assumed.
+def test_a_file_mixing_the_floor_with_a_footing_is_written_and_not_refused() -> None:
+    """The opposite of what this module asserted yesterday, and the whole of `#189`.
 
-    The owner decided on 2026-12-31 that floor rows go in the **same file** as normalised ones.
-    `SAME_ON_EVERY_ROW` is a declared constant of the keys written once beside the table, and nine
-    of them are the operator's - `base`, `label`, `operator`, `zero_means` and the rest. A floor row
-    states none of them, because there is no operator on the floor, so `Beside` refuses the file
-    with every missing key named instead of writing a value that is not true of every row.
+    `#188` asserted that a mixed file **refuses**, because `SAME_ON_EVERY_ROW` held ten keys a floor
+    row cannot state and `Beside` will not write once a value untrue of some rows. That refusal was
+    correct under `RF-4` as it then stood, and `#189` put the question it raised: with one failing
+    footing out of eighteen, nothing at all is written - `Q-017` discarded excluding one participant
+    and that excludes every one of them.
 
-    **That refusal is correct and it is not the whole answer.** A refusal with a reason beats a
-    wrong number (`RF-12`), and it is what this layer promises today; whether `SAME_ON_EVERY_ROW`
-    should instead be computed from the rows in hand is a question about `RF-4` and `RF-6` and is
-    the owner's, raised rather than decided here. Unreachable with the real copy either way: `0 of
-    18` of `DS-003`'s footings fail `RF-14`.
+    The owner decided on 2026-12-31 that the operator's ten are **one record per epoch** and not one
+    per dataset. So the mixed file is written, and this test is the one that changed its mind.
     """
     normalised, _ = reported_of(epoch_at(7, 2.0 * REST_V, 30_000))
     screened = floor_screened()
     on_the_floor = (floor_table_of(screened.survivors[0], screened.footing),)
 
     beside = Beside()
-    with pytest.raises(ReportingError) as raised:
-        list(beside.rows_of((*normalised, *on_the_floor)))
+    rows = list(beside.rows_of((*normalised, *on_the_floor)))
 
-    problems = "; ".join(raised.value.problems)
-    assert "does not state" in problems
-    assert "RF-10's floor" in problems, (
-        "the refusal does not say which table could not state the key, so a reader cannot tell "
-        "the floor from a defect"
+    assert len(rows) == 120 * (len(normalised) + 1)
+    records = beside.records()
+    assert records, "a mixed file writes no record, so nothing says what its rows may not claim"
+
+
+def test_the_operator_s_keys_are_recorded_for_the_epoch_and_not_for_the_dataset() -> None:
+    """`RF-4` as amended 2026-12-31. Ten keys, once per epoch, and none of them dataset-scope."""
+    _, records = beside_of(table_of())
+    scoped = {record["key"]: record["scope"] for record in records}
+    for key in OF_THE_EPOCH_S_TABLE:
+        assert scoped[key] == EPOCH_SCOPE, (
+            f"{key} is still written once for the dataset, and a dataset with a floor participant "
+            f"has rows that cannot state it (#189, 2026-12-31)"
+        )
+    assert len(OF_THE_EPOCH_S_TABLE) == 11
+
+
+def test_a_floor_table_records_no_operator_key() -> None:
+    """There is no operator on the floor, so the record is **absent** and not a sentence saying so.
+
+    The same rule as the row's own columns under `#185`'s option C: what does not exist is not
+    written as `0`, as `inf`, as `"n/a"` or as a value explaining its own absence. What carries the
+    reason is `normalisation_basis`, which every floor row states, and the caveats, which say it in
+    `RF-13`'s terms.
+    """
+    screened = floor_screened()
+    _, records = beside_of(floor_table_of(screened.survivors[0], screened.footing))
+    written = {record["key"] for record in records}
+    assert written & OF_THE_EPOCH_S_TABLE == set(), (
+        "a floor table records an operator key, so the file beside it claims an operator this "
+        "participant has none of"
     )
+
+
+def test_what_is_written_once_for_the_dataset_is_what_a_floor_row_can_also_state() -> None:
+    """The positive control, and the reason the split can be checked rather than believed.
+
+    Measured against the floor row's own declaration, not against a second list: if a key ever
+    returns to the dataset-scope set that a floor row cannot state, this fails with its name. That
+    is what `#189` cost - the old set held ten such keys and nothing said so until a mixed file
+    refused, which no test exercised and no run could reach.
+    """
+    normalised, _ = reported_of(epoch_at(7, 2.0 * REST_V, 30_000))
+    screened = floor_screened()
+    against = normalised[0].rows[0].declared()
+    floor_row = floor_table_of(screened.survivors[0], screened.footing).rows[0].declared()
+
+    # Presence is not enough, and that is this test's own history: `unit` was stated by both kinds
+    # and meant `log10(power / footing)` on one and `V**2` on the other, so a check for the key
+    # alone passed while a mixed file refused.
+    disagree = sorted(
+        key
+        for key in SAME_ON_EVERY_ROW
+        if key not in floor_row or floor_row[key] != against.get(key)
+    )
+    assert disagree == [], (
+        f"{', '.join(disagree)} is written once for the dataset and a floor row does not state it, "
+        f"or states it differently, so a dataset with a floor participant would be refused again "
+        f"(RF-4, amended 2026-12-31)"
+    )
+    assert len(SAME_ON_EVERY_ROW) == 9

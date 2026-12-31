@@ -180,37 +180,71 @@ def _stripped(row: ReportedFeature, without: frozenset[str]) -> dict[str, str]:
     return {name: value for name, value in row.declared().items() if name not in without}
 
 
-SAME_ON_EVERY_ROW: frozenset[str] = frozenset(
+OF_THE_EPOCH_S_TABLE: frozenset[str] = frozenset(
     {
-        "attenuation_measured_under",
-        "attenuation_source",
         "base",
         "cancellation",
-        "channels_recorded",
-        "dataset",
         "decibels",
         "epoch_segments",
-        "estimator",
         "expression",
         "feature_unit",
-        "filter_source",
-        "integration",
         "label",
         "operator",
-        "pair_unit",
-        "sampling_frequency",
         "symmetry",
         "unit",
         "zero_means",
     }
 )
-"""The declared keys whose value this pipeline writes **once**, beside the table (`RF-4`, amended).
+"""The declared keys that belong to **one epoch's table**, written once per epoch (`RF-4`, amended).
 
-Twenty keys, **measured and not assumed** - every one of them took a single value over all 149,640
-rows of the real copy, counted by the command this story's logbook entry of 2026-12-28 quotes.
-Four of them carry most of the cost on their own:
-`attenuation_source` at 536 characters, `filter_source` at 535, `cancellation` at 489 and `label`
-at 227.
+Ten keys, and they are the **operator's**: `RF-17`'s expression, its unit, what its zero means, what
+cancels in it, and the segment counts the asymmetry is measured over. On `RF-10`'s floor there is no
+operator, so a floor row states none of them - measured against the floor row's own declaration by
+`test_what_is_written_once_for_the_dataset_is_what_a_floor_row_can_also_state`, and not against a
+second list that could drift from this one.
+
+**They were dataset-scope until 2026-12-31** (`#189`), and that only looked right while every table
+was of one kind. Written once for a dataset holding a floor participant, each of them asserts of
+149,640 rows something true of some - the defect `aggregation`'s absence from the set below was
+already guarding against, arriving by the other door.
+
+**Why not measured from the rows instead**, which is what `#189` first asked for: the rows
+**stream** - a row is stripped before it is written and the next participant is not yet open - so
+which keys agree over all of them is not knowable until the last has been read. That reading needs
+the whole table in memory or a second pass over the dataset, and the owner chose neither.
+
+A floor table records **none** of these, rather than a value saying it has no operator: the same
+rule as its columns under `#185`'s option C, where what does not exist is absent and not spelled.
+"""
+
+SAME_ON_EVERY_ROW: frozenset[str] = frozenset(
+    {
+        "attenuation_measured_under",
+        "attenuation_source",
+        "channels_recorded",
+        "dataset",
+        "estimator",
+        "filter_source",
+        "integration",
+        "pair_unit",
+        "sampling_frequency",
+    }
+)
+"""The declared keys whose value this pipeline writes **once for the dataset** (`RF-4`, amended).
+
+Ten keys, **measured and not assumed** - every one of them took a single value over all 149,640 rows
+of the real copy, counted by the command the logbook entry of 2026-12-28 quotes.
+`attenuation_source` at 536 characters and `filter_source` at 535 carry most of the cost between
+them.
+
+**Ten more were here until 2026-12-31** and are now `OF_THE_EPOCH_S_TABLE`, by the owner's decision
+closing `#189`: they are the operator's, a floor row states none of them, and a key written once for
+a dataset with a floor participant would say of every row something true of some. `cancellation` at
+489 characters and `label` at 227 went with them, so their saving is now per epoch and this set's is
+still per dataset.
+
+What is left here is the half a floor row states too, which is what makes the split **checkable**:
+the test reads the floor row's own declaration and names any key that comes back here and cannot.
 
 **Four constants are deliberately absent.** `filter`, `filter_phase`, `rejection_criteria` and
 `dataset_version` take one value too, and they are four of `RF_11_FIELDS`: `RF-4` asks for a column
@@ -383,15 +417,20 @@ class Beside:
     order the epochs were reported, each in `Caveats`' own order.
     """
 
-    def __init__(self, shared: frozenset[str] = SAME_ON_EVERY_ROW) -> None:
+    def __init__(
+        self,
+        shared: frozenset[str] = SAME_ON_EVERY_ROW,
+        of_the_table: frozenset[str] = OF_THE_EPOCH_S_TABLE,
+    ) -> None:
         self.shared = shared
+        self.of_the_table = of_the_table
         self._once: dict[str, str] = {}
         self._per_epoch: list[dict[str, str]] = []
 
     def rows_of(self, tables: Sequence[FeatureTable]) -> Iterator[dict[str, str]]:
         """Each table's rows, less what this gathers, yielded as they are read."""
         for table in tables:
-            left_out = caveat_keys(table) | self.shared | MACHINE_PATHS
+            left_out = caveat_keys(table) | self.shared | self.of_the_table | MACHINE_PATHS
             self._gather(table)
             for row in table.rows:
                 self._observe(row.declared(), table.source)
@@ -411,7 +450,27 @@ class Beside:
         ] + list(self._per_epoch)
 
     def _gather(self, table: FeatureTable) -> None:
-        """One epoch's caveats, named by the participant and trial its rows already carry."""
+        """One epoch's own keys and then its caveats, named by the participant and trial its rows
+        already carry.
+
+        `RF-4` as amended 2026-12-31. The table's own keys are read off the **first row's**
+        declaration rather than from a list of values, so a key in `of_the_table` that this kind of
+        table does not state is simply not recorded - which is what a floor table does with all ten
+        of them. The order is the declaration's, after everything true of the whole dataset, because
+        `RF-13` asks that the order be stated and not incidental.
+        """
+        stated = table.rows[0].declared() if table.rows else {}
+        self._per_epoch += [
+            {
+                "scope": EPOCH_SCOPE,
+                "participant": table.origin.participant,
+                "trial": str(table.origin.trial),
+                "key": key,
+                "value": value,
+            }
+            for key, value in stated.items()
+            if key in self.of_the_table
+        ]
         self._per_epoch += [
             {
                 "scope": EPOCH_SCOPE,
