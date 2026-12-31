@@ -64,6 +64,7 @@ from ..signal.features import footing_powers_of
 from ..signal.filtering import filter_samples
 from ..signal.normalisation import footing_of
 from ..signal.provenance import (
+    ONLY_WITH_A_FOOTING,
     FeatureTable,
     ReportedFeature,
     feature_table_of,
@@ -157,6 +158,31 @@ def caveat_keys(table: FeatureTable) -> frozenset[str]:
     Asked of the caveats themselves rather than listed here, so a ninth caveat needs no edit.
     """
     return frozenset(table.caveats.declared())
+
+
+def columns_for(head: Sequence[Mapping[str, str]]) -> tuple[str, ...]:
+    """Every column the table may hold, from the rows of its **first** epoch (`RF-4`, `#190`).
+
+    `RF-4` says the columns are the declaration's keys in its order, and the first epoch's 120 rows
+    hold both of the shapes that differ by which of `channel` and `region` is empty. `#185` added a
+    third: a row on `RF-10`'s floor carries eight columns fewer. Since the writer refuses a column
+    it was not told about, reading the union off the first participant alone made the command's
+    outcome depend on **which participant sorts first** - `sub-001` on the floor was a `TableError`
+    for all eighteen and `sub-018` on the floor was a file, the same dataset either way.
+
+    So the union is taken with `ONLY_WITH_A_FOOTING`, which is the whole of the difference between
+    the two shapes and is measured against both. A column no row fills is written empty, the way
+    `region` is on a channel row.
+
+    **Stated, not hidden**: where the first epoch is on the floor, the eight land at the end rather
+    than in the declaration's own place. Every run of one dataset agrees with every other - the
+    participant order is `Recordings.participants`' sort - so a file is reproducible. What differs
+    is the column order between a dataset whose first participant is on the floor and one whose
+    first is not. `RF-4` fixes a table's columns against its own declaration, and asks nothing of
+    two datasets.
+    """
+    seen = tuple(dict.fromkeys(name for row in head for name in row))
+    return seen + tuple(sorted(name for name in ONLY_WITH_A_FOOTING if name not in seen))
 
 
 def rows_of(

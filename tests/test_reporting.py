@@ -39,6 +39,7 @@ from neuroprofile.domain.reporting import (
     ReportingError,
     Walk,
     caveat_keys,
+    columns_for,
     reported_tables,
     rows_of,
 )
@@ -46,6 +47,8 @@ from neuroprofile.signal.features import FeatureError, footing_powers_of
 from neuroprofile.signal.filters import DS003_FILTER
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, Footing, footing_of
 from neuroprofile.signal.provenance import (
+    ONLY_WITH_A_FOOTING,
+    REQUIRED_OF_EVERY_ROW,
     RF_11_FIELDS,
     RF_13_SUBJECTS,
     FeatureTable,
@@ -230,9 +233,17 @@ def written_pair(table: FeatureTable, tmp_path: Path) -> tuple[Path, Path]:
     tmp_path.mkdir(parents=True, exist_ok=True)
     destination = tmp_path / "DS-003-features.csv"
     rows = list(gathered.rows_of([table]))
-    columns = tuple(dict.fromkeys(name for row in rows for name in row))
+    # The command's own two calls, not a copy of them: `columns_for` takes the union with the
+    # columns only a footing yields, and the writer is told what is required of every row whatever
+    # its kind. A helper that passed all thirteen would be testing a command nobody runs.
+    columns = columns_for(rows)
     write_both(
-        Draft(rows=rows, columns=columns, destination=destination, required=RF_11_FIELDS),
+        Draft(
+            rows=rows,
+            columns=columns,
+            destination=destination,
+            required=REQUIRED_OF_EVERY_ROW,
+        ),
         lambda: Draft(
             rows=gathered.records(),
             columns=BESIDE_COLUMNS,
@@ -848,3 +859,105 @@ def test_what_is_written_once_for_the_dataset_is_what_a_floor_row_can_also_state
         f"(RF-4, amended 2026-12-31)"
     )
     assert len(SAME_ON_EVERY_ROW) == 9
+
+
+# --- #190: the floor is writable, and the header does not depend on who sorts first -------------
+
+
+def test_a_floor_table_is_written_and_not_refused_by_the_writer(tmp_path: Path) -> None:
+    """The eighth property stated without the mechanism that keeps it true, one day old.
+
+    `#185` amended `RF-11` on 2026-12-31: the footing's value is required **where there is a
+    footing**. `ReportedFeature.missing()` honours it. `data/tables.py` is the thing that actually
+    refuses, it is handed `required` as a list of names, and it cannot know what a floor is - it is
+    the layer that does not know what a feature is. So the floor was reachable in `reported_tables`
+    and the file still could not be written:
+
+        TableError: required but not a column: footing_power_v2
+
+    What fixes it is not telling the writer about floors. It is handing it what is required of
+    **every row whatever its kind**, and leaving the footing-dependent half to `checked()`, one
+    layer up, which both table builders return through and which does know.
+    """
+    screened = floor_screened()
+    table = floor_table_of(screened.survivors[0], screened.footing)
+    destination, beside = written_pair(table, tmp_path)
+
+    rows = records_in(destination)
+    assert len(rows) == 120
+    assert beside.exists()
+
+
+def test_required_of_every_row_is_the_thirteen_less_the_one_that_needs_a_footing() -> None:
+    """Derived from the two constants, so it cannot drift from either (`RF-11`, amended)."""
+    assert set(RF_11_FIELDS) - set(REQUIRED_OF_EVERY_ROW) == {"footing_power_v2"}
+    assert [field for field in RF_11_FIELDS if field in set(REQUIRED_OF_EVERY_ROW)] == list(
+        REQUIRED_OF_EVERY_ROW
+    ), "the order is RF-11's own, because RF-4 writes the columns in the order they are declared"
+
+
+def test_every_floor_row_states_everything_required_of_every_row() -> None:
+    """The positive control. If `REQUIRED_OF_EVERY_ROW` ever grows a footing-dependent field back,
+    this names it instead of a run ending on a `TableError` nobody could have predicted."""
+    screened = floor_screened()
+    table = floor_table_of(screened.survivors[0], screened.footing)
+    for row in table.rows:
+        declared = row.declared()
+        absent = [
+            field for field in REQUIRED_OF_EVERY_ROW if not str(declared.get(field, "")).strip()
+        ]
+        assert absent == [], (
+            f"a floor row cannot state {', '.join(absent)}, which is required of every row, so no "
+            f"dataset with a floor participant could be written (#190, 2026-12-31)"
+        )
+
+
+def test_only_with_a_footing_is_measured_against_both_shapes() -> None:
+    """The eight names, read off the two real declarations rather than trusted.
+
+    A declared list of all 65 keys was considered and rejected - it would be a second source of
+    truth for an order the code already fixes, and `#189` had just taken one such list out. Eight
+    names the test measures is the smaller surface; this is the measurement.
+    """
+    normalised, _ = reported_of(epoch_at(7, 2.0 * REST_V, 30_000))
+    screened = floor_screened()
+    floor = floor_table_of(screened.survivors[0], screened.footing)
+
+    def columns_of(table: FeatureTable) -> list[str]:
+        left_out = caveat_keys(table) | SAME_ON_EVERY_ROW | OF_THE_EPOCH_S_TABLE | MACHINE_PATHS
+        return [key for key in table.rows[0].declared() if key not in left_out]
+
+    with_footing, on_the_floor = columns_of(normalised[0]), columns_of(floor)
+    assert set(with_footing) - set(on_the_floor) == set(ONLY_WITH_A_FOOTING)
+    assert set(on_the_floor) - set(with_footing) == set(), (
+        "a floor row carries a column a normalised row has not, so the union is not the normalised "
+        "shape and the header cannot be built from it"
+    )
+
+
+def test_the_header_admits_the_footing_s_columns_whichever_participant_comes_first() -> None:
+    """Which participant sorts first stops deciding whether the command writes at all.
+
+    `Recordings.participants` sorts, so the first participant is alphabetical and nothing about the
+    science. Before this, `sub-001` on the floor meant a `TableError` for all eighteen and
+    `sub-018` on the floor meant a file - the same dataset, the same figures, two outcomes decided
+    by a name.
+    """
+    normalised, _ = reported_of(epoch_at(7, 2.0 * REST_V, 30_000))
+    screened = floor_screened()
+    floor = floor_table_of(screened.survivors[0], screened.footing)
+
+    for first, second, ordering in (
+        (floor, normalised[0], "the floor first"),
+        (normalised[0], floor, "the footing first"),
+    ):
+        gathered = Beside()
+        head = list(gathered.rows_of([first]))
+        columns = columns_for(head)
+        unexpected = sorted(
+            {key for row in gathered.rows_of([second]) for key in row} - set(columns)
+        )
+        assert unexpected == [], (
+            f"with {ordering}, the header has no column for {', '.join(unexpected)}, so the writer "
+            f"refuses every row of the other kind (#190, 2026-12-31)"
+        )
