@@ -79,10 +79,20 @@ from dataclasses import dataclass
 
 from neuroprofile.signal.attenuation import BandAttenuation
 from neuroprofile.signal.bands import BANDS, Scope, band_powers
-from neuroprofile.signal.features import Feature, Features, FootingPowers, Unit, features_of
+from neuroprofile.signal.features import (
+    Feature,
+    Features,
+    FloorFigure,
+    FloorFigures,
+    FootingPowers,
+    Unit,
+    features_of,
+    floor_figures_of,
+)
 from neuroprofile.signal.filters import DS003_FILTER, FilterParameters
 from neuroprofile.signal.rejection import (
     REJECTION,
+    FootingVerdict,
     Judged,
     Judgement,
     RejectionReport,
@@ -105,6 +115,7 @@ __all__ = [
     "Subject",
     "checked",
     "feature_table_of",
+    "floor_table_of",
     "origin_of",
 ]
 
@@ -371,7 +382,7 @@ class ReportedFeature:
     `FootingPowers`, and for the same reason.
     """
 
-    feature: Feature
+    feature: Feature | FloorFigure
     origin: Origin
     caveats: Caveats
 
@@ -399,10 +410,26 @@ class ReportedFeature:
         stated.update(self.caveats.declared())
         return stated
 
+    @property
+    def on_the_floor(self) -> bool:
+        """Whether this row is one of `RF-10`'s floor, which decides what `RF-11` may ask of it."""
+        return isinstance(self.feature, FloorFigure)
+
     def missing(self) -> tuple[str, ...]:
-        """Which of `RF_11_FIELDS` this row cannot state. Empty, or it is not reportable."""
+        """Which of `RF_11_FIELDS` this row cannot state. Empty, or it is not reportable.
+
+        `footing_power_v2` is required **where there is a footing** (`RF-11`, amended 2026-12-31
+        with `RF-10`): on the floor there is none, and `normalisation_basis` - which this list also
+        requires, of every row - carries the reason in its place. Every other field is asked of a
+        floor row exactly as of any other, because the floor costs a divisor and not a provenance.
+        """
         stated = self.declared()
-        return tuple(field for field in RF_11_FIELDS if not str(stated.get(field, "")).strip())
+        wanted = tuple(
+            field
+            for field in RF_11_FIELDS
+            if not (self.on_the_floor and field == "footing_power_v2")
+        )
+        return tuple(field for field in wanted if not str(stated.get(field, "")).strip())
 
     def __str__(self) -> str:
         return f"{self.feature}\n  from {self.origin}"
@@ -417,7 +444,7 @@ class FeatureTable:
     """
 
     rows: tuple[ReportedFeature, ...]
-    features: Features
+    features: Features | FloorFigures
     origin: Origin
     caveats: Caveats
     source: str
@@ -435,9 +462,20 @@ class FeatureTable:
         return tuple(row for row in self.rows if row.feature.scope is Scope.REGION)
 
     @property
-    def unit(self) -> Unit:
-        """The unit every figure in this table is in, named rather than assumed (`CA-14`)."""
-        return self.features.operator.unit
+    def on_the_floor(self) -> bool:
+        """Whether this is a floor table: every row of one, or none (`RF-10`, `#185`)."""
+        return isinstance(self.features, FloorFigures)
+
+    @property
+    def unit(self) -> Unit | None:
+        """The unit every figure in this table is in, named rather than assumed (`CA-14`).
+
+        `None` on `RF-10`'s floor, where there is no figure to have a unit - the rows carry the
+        epoch's band power in `V**2` and say so in their own declaration. `None` rather than a
+        string, so that a caller printing a unit has to decide what to print and cannot inherit a
+        ratio's unit for a number that is not a ratio.
+        """
+        return None if isinstance(self.features, FloorFigures) else self.features.operator.unit
 
     def of_channel(self, channel: str, band: str) -> ReportedFeature:
         """One channel's reported figure in one band. A sixth band is `RF-12`'s own refusal."""
@@ -471,7 +509,7 @@ class FeatureTable:
                 ),
             )
 
-    def _row_of(self, feature: Feature) -> ReportedFeature:
+    def _row_of(self, feature: Feature | FloorFigure) -> ReportedFeature:
         for row in self.rows:
             if row.feature is feature:
                 return row
@@ -487,7 +525,12 @@ class FeatureTable:
             {
                 "rows": str(self.n_rows),
                 "provenance_fields": ", ".join(RF_11_FIELDS),
-                "table_unit": str(self.unit),
+                "table_unit": str(self.unit)
+                if self.unit is not None
+                else (
+                    "none: RF-10's floor, where there is no ratio to have a unit - every number "
+                    "on these rows is the epoch's own band power in V**2"
+                ),
                 "table_source": self.source,
             }
         )
@@ -496,7 +539,8 @@ class FeatureTable:
 
     def __str__(self) -> str:
         return (
-            f"{self.n_rows} reported features of {self.origin}, in {self.unit}, over "
+            f"{self.n_rows} reported features of {self.origin}, in "
+            f"{self.unit if self.unit is not None else 'no unit (RF-10 floor)'}, over "
             f"{self.features.basis}\n{self.caveats}"
         )
 
@@ -564,6 +608,38 @@ def feature_table_of(survivor: Survivor, footing: FootingPowers) -> FeatureTable
     )
     return checked(
         FeatureTable(rows=rows, features=features, origin=origin, caveats=caveats, source=source)
+    )
+
+
+def floor_table_of(survivor: Survivor, verdict: FootingVerdict) -> FeatureTable:
+    """One surviving epoch's reported figures on `RF-10`'s floor: every figure, and no ratio.
+
+    The sibling of `feature_table_of`, for the participant whose reference window fails `RF-14`.
+    `Q-017` decided on 2026-12-23 that such a participant **falls to the floor and is not
+    excluded**, `PRD-003` carried that twice, and until 2026-12-31 the pipeline did neither: the
+    refusal `footing_powers_of` is right to raise escaped into the command and ended the run for
+    all eighteen. `#185` found it; the owner decided option C - the rows are here, and the derived
+    columns are absent.
+
+    Same refusals before it computes as `feature_table_of`: a rejected epoch, a verdict about some
+    other epoch, a table that cannot state `RF-13`, a row that cannot state `RF-11` less the one
+    field that needs a footing. What it adds is `floor_figures_of`'s own refusal of a verdict that
+    **passed**, so the two paths cannot be taken for each other.
+    """
+    origin = origin_of(survivor)
+    source = (
+        f"the reported figures of trial {origin.trial} of {origin.participant}, "
+        f"difficulty band {origin.difficulty_band}, on RF-10's floor"
+    )
+
+    figures = floor_figures_of(band_powers(estimate_spectrum(survivor.epoch)), verdict)
+    caveats = _caveats(figures, origin)
+    rows = tuple(
+        ReportedFeature(feature=figure, origin=origin, caveats=caveats)
+        for figure in (*figures.per_channel, *figures.per_region)
+    )
+    return checked(
+        FeatureTable(rows=rows, features=figures, origin=origin, caveats=caveats, source=source)
     )
 
 
@@ -681,8 +757,13 @@ def checked(table: FeatureTable) -> FeatureTable:
     return table
 
 
-def _caveats(features: Features, origin: Origin) -> Caveats:
+def _caveats(features: Features | FloorFigures, origin: Origin) -> Caveats:
     """`RF-13`'s sentences, with every number in them derived from the table they travel with.
+
+    Either kind of figure set. Four of the eight sentences are the same either way, because they
+    come from the epoch, the bands and the screening report - the floor changes the divisor, not
+    what the label is or which bands were computed. The other four are about the ratio and the pair,
+    and on `RF-10`'s floor there is neither, so they say that instead of saying nothing.
 
     `#121`'s hand-over note asked for this in so many words, and it had the measurement behind it:
     a `59` written into a module instead of read off the spectra would have been the wrong caveat on
@@ -696,8 +777,50 @@ def _caveats(features: Features, origin: Origin) -> Caveats:
     named = tuple(
         attenuations[band] for band in NOT_EVIDENCE_ABOUT_THE_BRAIN if band in attenuations
     )
-    operator = features.operator
     report = origin.screening
+    floor = isinstance(features, FloorFigures)
+
+    if isinstance(features, FloorFigures):
+        normalisation = (
+            f"these figures are **not** normalised per participant - {features.basis} - so they "
+            f"are the epoch's own band power in V**2 and nothing has divided out this "
+            f"participant's scale. A figure on RF-10's floor is NOT comparable with one against a "
+            f"footing, and the rows are here rather than excluded because Q-017 discarded "
+            f"exclusion on 2026-12-23: what is absent is one derived column, not the participant"
+        )
+        estimator = (
+            "one spectrum and not two, so RF-17's 5-against-59 segment asymmetry does not arise "
+            "for these rows: there is no footing spectrum to be asymmetric with"
+        )
+        unit_said = (
+            "every number on these rows is the epoch's own band power in V**2. There is no figure "
+            "in RF-17's units here and none in decibels, because the operator is a ratio and this "
+            "participant has no divisor (RF-10, amended 2026-12-31 closing #185)"
+        )
+        pair_said = (
+            "one of the two band powers only (epoch_power_v2), so the referent's cur - base is "
+            "NOT reconstructible for these rows and no comparison with the published 0.269 can be "
+            "made from them. The floor costs the pair as well as the ratio"
+        )
+    else:
+        operator = features.operator
+        normalisation = (
+            f"these figures are normalised per participant - {features.basis} - and that "
+            f"changes nothing about what the label is: " + operator.declared()["label"]
+        )
+        estimator = features.segments.stated()
+        unit_said = (
+            f"every figure in this table is in {operator.unit}. "
+            + operator.declared()["decibels"]
+            + ", and this table does not use it"
+        )
+        pair_said = (
+            "every row carries both band powers in V**2 (epoch_power_v2 and "
+            "footing_power_v2), so the referent's cur - base is reconstructible exactly - "
+            "and the figure in this table is not that difference. A table comparing a "
+            "result with the published 0.269 is comparing the reconstruction and says so; "
+            "each row states that in its own terms"
+        )
 
     return Caveats(
         items=(
@@ -739,11 +862,11 @@ def _caveats(features: Features, origin: Origin) -> Caveats:
             ),
             Caveat(
                 subject=Subject.NORMALISATION,
-                sentence=(
-                    f"these figures are normalised per participant - {features.basis} - and that "
-                    f"changes nothing about what the label is: " + operator.declared()["label"]
+                sentence=normalisation,
+                decided_by=(
+                    "Q-012, closed 2026-12-11; RF-9, RF-10 and RF-13"
+                    + (", with RF-10's amendment of 2026-12-31 closing #185" if floor else "")
                 ),
-                decided_by="Q-012, closed 2026-12-11; RF-9, RF-10 and RF-13",
             ),
             Caveat(
                 subject=Subject.REJECTION,
@@ -769,27 +892,17 @@ def _caveats(features: Features, origin: Origin) -> Caveats:
             ),
             Caveat(
                 subject=Subject.ESTIMATOR,
-                sentence=features.segments.stated(),
+                sentence=estimator,
                 decided_by="RF-15 and RF-17; CA-14's fifth failure",
             ),
             Caveat(
                 subject=Subject.UNIT,
-                sentence=(
-                    f"every figure in this table is in {operator.unit}. "
-                    + operator.declared()["decibels"]
-                    + ", and this table does not use it"
-                ),
+                sentence=unit_said,
                 decided_by="RF-17; CA-14's fourth failure",
             ),
             Caveat(
                 subject=Subject.PAIR,
-                sentence=(
-                    "every row carries both band powers in V**2 (epoch_power_v2 and "
-                    "footing_power_v2), so the referent's cur - base is reconstructible exactly - "
-                    "and the figure in this table is not that difference. A table comparing a "
-                    "result with the published 0.269 is comparing the reconstruction and says so; "
-                    "each row states that in its own terms"
-                ),
+                sentence=pair_said,
                 decided_by="RF-11 as amended 2026-12-24 with RF-17; CA-14's second failure",
             ),
             Caveat(

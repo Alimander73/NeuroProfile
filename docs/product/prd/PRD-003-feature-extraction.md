@@ -215,11 +215,33 @@ Each is traceable to the decision that created it. Numbers are never renumbered.
   the primary: it is also **where a participant lands when its footing fails `RF-14`**, named per
   participant beside the figure. So this requirement now has two callers, and the second one is not
   a choice anybody makes.
+
+  > ***Amended 2026-12-31 by the owner, closing `#185`, option C.*** The second caller needed one
+  > thing the first never did: **what the figure on a floor row is**, inside a table whose other
+  > rows are normalised. Caller one never had to answer it, because there every row is on the floor
+  > and the table is homogeneous. The answer is that there is **no figure**: `RF-17`'s operator is a
+  > ratio and the floor has no divisor, so the ratio and everything derived from it are **absent** —
+  > not `0`, not `inf`, not an `"n/a"` string, which is the shape `RF-17` already chose one
+  > requirement away for a footing of zero. What a floor row **does** carry is the epoch's own band
+  > power with its whole declaration, and `normalisation_basis` saying why the rest is missing.
+  >
+  > **An absent column is not a dropped participant**, and the distinction is the whole of the
+  > decision. The rows are in the table, counted, named and provenanced; one derived column is
+  > missing. `Q-017` discarded exclusion on 2026-12-23 and this is not it by another name.
+  >
+  > The rows go in **the same file** as the normalised ones, which is this requirement's own answer
+  > for caller one and what `RF-6` of `PRD-004` refused to double on 2026-12-28.
 - **RF-11 — Every feature carries its provenance**: participant, trial index, difficulty band,
   `istutorial`, window bounds in samples, the filter parameters **with their phase**, the
   attenuation of its frequency band, the normalisation footing (or its absence), the rejection
   criteria in force, and the dataset version from the manifest. A feature that cannot say where it
   came from is not reportable under `CLAUDE.md`'s *nothing is invented*.
+
+  > ***Amended 2026-12-31 with `RF-10`, closing `#185`.*** The footing's value is required **where
+  > there is a footing**. On `RF-10`'s floor there is none, so that one field is absent and
+  > `normalisation_basis` carries the reason in its place — the field whose job has always been to
+  > say which of `Q-012`'s two footings a figure is over. Every other field of this list is required
+  > on a floor row exactly as on any other: the floor costs a divisor, not a provenance.
 
   > ***Amended 2026-12-24 with `RF-17`.*** The normalisation footing is carried as **its value in
   > that band**, for that channel or region, and not only as which window it came from. The

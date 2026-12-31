@@ -63,7 +63,12 @@ from ..data.trials import TutorialItems, trial_table
 from ..signal.features import footing_powers_of
 from ..signal.filtering import filter_samples
 from ..signal.normalisation import footing_of
-from ..signal.provenance import FeatureTable, ReportedFeature, feature_table_of
+from ..signal.provenance import (
+    FeatureTable,
+    ReportedFeature,
+    feature_table_of,
+    floor_table_of,
+)
 from ..signal.rejection import BandCount, RejectionReport, screen
 from ..signal.windows import epoch_recording
 
@@ -127,8 +132,18 @@ def reported_tables(
         dropouts=dropouts(events),
     )
     screened = screen(epochs, footing_of(epochs.reference))
-    rest = footing_powers_of(screened.footing)
-    tables = tuple(feature_table_of(survivor, rest) for survivor in screened.survivors)
+    # RF-10's floor, reachable since 2026-12-31 (#185, option C). A participant whose reference
+    # window fails RF-14 falls here and is NOT excluded - Q-017 discarded exclusion on 2026-12-23 -
+    # so its epochs are still reported, with the ratio and the pair absent rather than guessed.
+    # Before this branch existed, footing_powers_of's refusal escaped into the command and ended
+    # the run for every participant, which is worse than the exclusion Q-017 rejected.
+    if screened.footing.failed:
+        tables = tuple(
+            floor_table_of(survivor, screened.footing) for survivor in screened.survivors
+        )
+    else:
+        rest = footing_powers_of(screened.footing)
+        tables = tuple(feature_table_of(survivor, rest) for survivor in screened.survivors)
     return Reported(
         participant=recording.participant,
         tables=tables,

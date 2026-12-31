@@ -41,7 +41,14 @@ from numpy.typing import NDArray
 from neuroprofile.data.events import Dropouts
 from neuroprofile.signal.attenuation import AttenuationError
 from neuroprofile.signal.bands import BANDS, BandError, band_powers
-from neuroprofile.signal.features import OPERATOR, FeatureError, Unit, footing_powers_of
+from neuroprofile.signal.features import (
+    OPERATOR,
+    Feature,
+    FeatureError,
+    Features,
+    Unit,
+    footing_powers_of,
+)
 from neuroprofile.signal.filters import DS003_FILTER, FilterParameters, Phase
 from neuroprofile.signal.normalisation import ADMISSIBLE_MARKER, Footing, footing_of
 from neuroprofile.signal.provenance import (
@@ -78,6 +85,28 @@ from neuroprofile.signal.windows import (
     Reference,
     SampleSpan,
 )
+
+
+def figure_of(row: ReportedFeature) -> Feature:
+    """The row's `Feature`, asserting it is not one of `RF-10`'s floor.
+
+    The type widened on 2026-12-31 with `#185`: a reported row's figure is a `Feature` **or** a
+    `FloorFigure`, and a floor figure carries no ratio and no pair. Every test in this module is
+    about the normalised path, so the narrowing is asserted here once rather than assumed at each
+    site - and if a fixture ever lands on the floor by accident, this says so instead of an
+    attribute error saying nothing.
+    """
+    assert isinstance(row.feature, Feature), (
+        "this row is on RF-10's floor and carries no ratio and no pair (#185, 2026-12-31)"
+    )
+    return row.feature
+
+
+def features_of_table(table: FeatureTable) -> Features:
+    """The table's `Features`, asserting it is not a floor table. Same reason as `figure_of`."""
+    assert isinstance(table.features, Features), "this table is on RF-10's floor (#185)"
+    return table.features
+
 
 SOURCE = Path(inspect.getsourcefile(feature_table_of) or "").resolve()
 
@@ -328,16 +357,16 @@ def test_a_reported_feature_states_the_footing_as_a_value_and_not_only_as_a_wind
     assert "footing_power_v2" in RF_11_FIELDS
     assert "the 60 s fixation window" in stated["normalisation_basis"]
     assert float(stated["footing_power_v2"]) == pytest.approx(
-        row.feature.footing_power.power_v2, rel=1e-12
+        figure_of(row).footing_power.power_v2, rel=1e-12
     )
     assert float(stated["epoch_power_v2"]) == pytest.approx(
         row.feature.epoch_power.power_v2, rel=1e-12
     )
     # The pair is what makes the referent's cur - base exact, and it is exact on every row.
     for other in table.rows:
-        rebuilt = other.feature.reconstruction()
+        rebuilt = figure_of(other).reconstruction()
         assert rebuilt.difference_v2 == (
-            other.feature.epoch_power.power_v2 - other.feature.footing_power.power_v2
+            figure_of(other).epoch_power.power_v2 - figure_of(other).footing_power.power_v2
         )
 
 
@@ -346,8 +375,8 @@ def test_the_footing_value_is_the_footings_own_band_and_not_another() -> None:
     table = table_of()
     for band in BANDS.names:
         row = table.of_channel("Fz", band)
-        assert row.feature.footing_power.band.name == band
-        assert row.feature.epoch_power.band.name == band
+        assert figure_of(row).footing_power.band.name == band
+        assert figure_of(row).epoch_power.band.name == band
 
 
 def test_the_attenuation_arrives_in_story_120s_own_spelling_and_is_not_respelled() -> None:
@@ -697,7 +726,7 @@ def test_the_estimator_caveat_is_read_off_the_two_spectra_and_not_written_down()
 
     assert "the epoch averages 5 Welch segment(s) and the footing 59" in caveat.sentence
     assert "biased and not merely noisy" in caveat.sentence
-    assert caveat.sentence == table_of().features.segments.stated()
+    assert caveat.sentence == features_of_table(table_of()).segments.stated()
 
 
 def test_no_segment_count_and_no_window_length_is_written_into_this_module() -> None:
@@ -771,7 +800,7 @@ def test_two_independent_runs_of_the_whole_chain_give_identical_declarations() -
     assert len(first.rows) == len(second.rows)
     for left, right in zip(first.rows, second.rows, strict=True):
         assert left.declared() == right.declared()
-        assert left.feature.log10_ratio == right.feature.log10_ratio
+        assert figure_of(left).log10_ratio == figure_of(right).log10_ratio
     assert first.declared() == second.declared()
 
 
