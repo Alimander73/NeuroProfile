@@ -104,6 +104,8 @@ from neuroprofile.signal.windows import SampleSpan
 
 __all__ = [
     "NOT_EVIDENCE_ABOUT_THE_BRAIN",
+    "ONLY_WITH_A_FOOTING",
+    "REQUIRED_OF_EVERY_ROW",
     "RF_11_FIELDS",
     "RF_13_SUBJECTS",
     "Caveat",
@@ -204,6 +206,53 @@ class Subject(enum.StrEnum):
     PAIR = "pair"
     NOT_A_RESULT = "not-a-result"
 
+
+ONLY_WITH_A_FOOTING: frozenset[str] = frozenset(
+    {
+        "feature",
+        "feature_in_decibels",
+        "footing_power_v2",
+        "footing_segments",
+        "reconstructed_difference_v2",
+        "reconstructed_ratio",
+        "reconstruction",
+        "segment_asymmetry",
+    }
+)
+"""The columns a reported row carries **only where there is a footing** (`RF-10`, `#185`, `#190`).
+
+Eight: the figure, its decibel form, the footing's own band power, the footing's segment count, the
+asymmetry between the two counts, and the three the reconstruction spells. A row on `RF-10`'s floor
+carries none of them and carries **nothing else a normalised row does not** - measured against both
+declarations by `test_only_with_a_footing_is_measured_against_both_shapes`, so the two cannot drift
+apart without a named failure.
+
+It exists because a file holds both kinds and a writer refuses a column it was not told about. The
+header is the **union**, which is the normalised shape, so which participant sorts first stops
+deciding whether the command writes at all.
+
+**A declared list of all 65 columns was considered and rejected** (`#190`, 2026-12-31): it would be
+a second source of truth for an order the code already fixes, one day after `#189` took such a list
+out. Eight names the test measures is the smaller surface.
+"""
+
+REQUIRED_OF_EVERY_ROW: tuple[str, ...] = tuple(
+    field for field in RF_11_FIELDS if field not in ONLY_WITH_A_FOOTING
+)
+"""`RF-11`'s fields required of **every row whatever its kind**, in `RF-11`'s own order.
+
+Twelve of the thirteen, **derived** from the two constants above and not spelled a second time. The
+thirteenth is `footing_power_v2`, which `RF-11` as amended 2026-12-31 requires *where there is a
+footing*, and that half is enforced one layer up by `checked`, which both `feature_table_of` and
+`floor_table_of` return through and which does know what a floor is.
+
+This is the list the **file writer** is handed. `data/tables.py` is the layer that does not know
+what a feature is, so it cannot be told about floors: what it can be told is what is true of every
+row.
+Handing it all thirteen made a floor table unwritable in either participant order - `TableError:
+required but not a column: footing_power_v2` - with `RF-11`'s amendment one day old and honoured
+everywhere except the place that refuses.
+"""
 
 RF_13_SUBJECTS: tuple[Subject, ...] = tuple(Subject)
 """Every subject a table carries; one missing is refused, which is `RF-13` over the output."""

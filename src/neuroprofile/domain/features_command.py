@@ -86,13 +86,14 @@ from collections.abc import Iterator, Sequence
 from ..data.dataset import OpenDataset, open_dataset
 from ..data.tables import Draft, TableError, beside_for, destination_for, write_both
 from ..refusal import RefusalError
-from ..signal.provenance import RF_11_FIELDS
+from ..signal.provenance import REQUIRED_OF_EVERY_ROW
 from .reporting import (
     BESIDE_COLUMNS,
     Beside,
     Reported,
     ReportingError,
     Walk,
+    columns_for,
     reported_tables,
 )
 
@@ -197,14 +198,19 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
         bytes_verified=dataset.verified,
     )
     head = list(beside.rows_of(walked.saw(first).tables))
-    columns = tuple(dict.fromkeys(name for row in head for name in row))
+    columns = columns_for(head)
     rows = itertools.chain(head, rows_of_walk(walking, beside, walked))
     destination = destination_for(dataset.manifest.id, arguments.output)
     caveats = beside_for(destination)
 
     try:
         written = write_both(
-            Draft(rows=rows, columns=columns, destination=destination, required=RF_11_FIELDS),
+            Draft(
+                rows=rows,
+                columns=columns,
+                destination=destination,
+                required=REQUIRED_OF_EVERY_ROW,
+            ),
             lambda: Draft(
                 rows=beside.records(),
                 columns=BESIDE_COLUMNS,
