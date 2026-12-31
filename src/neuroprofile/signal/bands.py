@@ -125,15 +125,20 @@ class BandError(ValueError):
 
 
 class MontageError(ValueError):
-    """A region or channel name this object does not hold.
+    """`MontageCoverageError`'s base, and **nothing raises it** (`#182`, option C, 2026-12-31).
 
-    **Deliberately neither base** (`#182`, option C, 2026-12-30). Its two remaining sites are
-    `region()` and `of_channel()` refusing a name, and whether a name that does not exist can ever
-    be a statement about a *file* is the judgement `#182` left open: `#175` closed on the
-    convention for a surface that looked the same, but these accessors have callers in `src/` and
-    `#175`'s had none, so the measurement points the other way. Until that is decided this class
-    behaves exactly as it did before the rule existed: nothing catches it, and it ends in a
-    traceback.
+    It had two sites - `region()` and `of_channel()` refusing a name this object does not hold - and
+    the owner decided on 2026-12-31 that both are **invariants**: measured, nothing outside this
+    module hands either accessor a name, `domain/` and `cli.py` call neither, and the one case that
+    looked like a recording's doing is refused by `features._comparable` first. They raise
+    `InvariantError` at the site now.
+
+    **The class was not reparented, and that was not an oversight.** `MontageCoverageError` inherits
+    this one so that no `except MontageError` written before 2026-12-30 changed behaviour (`#183`).
+    `InvariantError` is an `AssertionError` and `RefusalError` is a `ValueError`, so making this an
+    invariant would have made the coverage refusal **both** *this input cannot be processed* and
+    *this code contradicts itself* - in the one class whose job is telling those apart. So the sites
+    moved and the class stayed, as the name every older caller still catches.
     """
 
     def __init__(self, source: str, problems: Sequence[str]) -> None:
@@ -330,13 +335,12 @@ class RegionMap:
         for region in self.regions:
             if region.name == name:
                 return region
-        raise MontageError(
-            f"region {name!r}",
-            (
-                f"the referent defines five regions ({', '.join(self.names)}) and this is not one "
-                "of them; the map is ROI_CHANNELS verbatim and a sixth region is a claim about "
-                "where the signal is, which RF-16 does not make",
-            ),
+        raise InvariantError(
+            f"region {name!r}: the referent defines five regions ({', '.join(self.names)}) and "
+            "this is not one of them. The map is ROI_CHANNELS verbatim and a sixth region is a "
+            "claim about where the signal is, which RF-16 does not make - and no recording can "
+            "ask for one, because nothing outside this module hands this accessor a name "
+            "(#182, option C, 2026-12-31)"
         )
 
     def normalised(self, channel: str) -> str:
@@ -538,12 +542,13 @@ class BandPowers:
         for figure in self.per_channel:
             if figure.where == channel and figure.band == wanted:
                 return figure
-        raise MontageError(
-            f"channel {channel!r} of {self.source}",
-            (
-                f"this spectrum holds {', '.join(self.coverage.channel_names)} and no "
-                f"{channel!r}; a figure is not invented for a channel that was not recorded",
-            ),
+        raise InvariantError(
+            f"channel {channel!r} of {self.source}: this spectrum holds "
+            f"{', '.join(self.coverage.channel_names)} and no {channel!r}, and a figure is not "
+            "invented for a channel that was not recorded. The names this accessor is handed come "
+            "from the spectrum's own coverage; the one case that looked like a recording's doing - "
+            "the epoch's channel looked up in the footing's powers - is refused by "
+            "features._comparable before the lookup (#182, option C, 2026-12-31)"
         )
 
     def of_region(self, region: str, band: str) -> BandPower:

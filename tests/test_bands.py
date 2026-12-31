@@ -51,6 +51,7 @@ from neuroprofile.data.brainvision import Samples
 from neuroprofile.data.events import BaselineWindow, Dropouts
 from neuroprofile.data.recordings import Channel
 from neuroprofile.data.trials import Block, Trial, TrialTable, TutorialItems
+from neuroprofile.refusal import InvariantError
 from neuroprofile.signal.attenuation import AttenuationError, BandAttenuation
 from neuroprofile.signal.bands import (
     BANDS,
@@ -650,15 +651,23 @@ def test_a_montage_the_map_was_not_written_for_is_refused() -> None:
 
 
 def test_a_channel_that_was_not_recorded_gets_no_figure() -> None:
-    with pytest.raises(MontageError) as raised:
+    """An `InvariantError` since `#182`'s option C, 2026-12-31: no recording can ask for this.
+
+    It was a `MontageError`, neither base, while whether a name that does not exist could be a
+    statement about a *file* was open. Measured: the names this accessor is handed come from the
+    spectrum's own coverage, and the one case that looked like a recording's doing is refused by
+    `features._comparable` first. What the figure says is unchanged; what changed is who it is for.
+    """
+    with pytest.raises(InvariantError) as raised:
         montage().of_channel("Oz", "alpha")
-    assert "no 'Oz'" in "; ".join(raised.value.problems)
+    assert "no 'Oz'" in str(raised.value)
 
 
 def test_a_sixth_region_is_refused() -> None:
-    with pytest.raises(MontageError) as raised:
+    """Also an invariant since `#182`'s option C: `REGIONS` is `ROI_CHANNELS` verbatim (`RF-16`)."""
+    with pytest.raises(InvariantError) as raised:
         REGIONS.region("midline")
-    assert "five regions" in "; ".join(raised.value.problems)
+    assert "five regions" in str(raised.value)
 
 
 # --- CA-13's fourth failure: every figure names what it is of ----------------------------------
