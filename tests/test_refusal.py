@@ -17,19 +17,33 @@ invariant-only families are not a backlog. They are guards that are working.
 
 from __future__ import annotations
 
+import inspect
+import textwrap
+
+import numpy as np
 import pytest
 
 from neuroprofile.data.brainvision import SamplesError
 from neuroprofile.data.dataset import DatasetError
 from neuroprofile.data.events import EventsError
+from neuroprofile.domain.reporting import reported_tables
 from neuroprofile.refusal import InvariantError, RefusalError
+from neuroprofile.signal import bands
 from neuroprofile.signal.attenuation import AttenuationError
-from neuroprofile.signal.bands import BandError, MontageCoverageError, MontageError
-from neuroprofile.signal.features import FeatureError, UndefinedRatioError
+from neuroprofile.signal.bands import (
+    REGIONS,
+    BandError,
+    MontageCoverageError,
+    MontageError,
+    band_powers,
+)
+from neuroprofile.signal.features import FeatureError, UndefinedRatioError, _comparable
 from neuroprofile.signal.filtering import FilterDeclarationError, FilterError
+from neuroprofile.signal.filters import DS003_FILTER
+from neuroprofile.signal.normalisation import Footing, _footing
 from neuroprofile.signal.provenance import ProvenanceError
 from neuroprofile.signal.rejection import RejectionError
-from neuroprofile.signal.spectra import SpectrumError
+from neuroprofile.signal.spectra import WELCH, Spectrum, SpectrumError
 from neuroprofile.signal.windows import WindowError
 
 REFUSALS: tuple[type[Exception], ...] = (
@@ -99,14 +113,68 @@ def test_the_two_bases_cannot_be_caught_by_one_clause() -> None:
 
 # --- #182: undecided means unchanged -----------------------------------------------------
 
-UNDECIDED: tuple[type[Exception], ...] = (MontageError, FeatureError)
-"""`#182` decided the two sites a dataset can reach and **left four alone**, in these two families.
+UNDECIDED: tuple[type[Exception], ...] = (FeatureError,)
+"""What `#182` still leaves neither base, after the owner split the two families on 2026-12-31.
 
-A name `region()` or `of_channel()` does not hold; a footing that failed `RF-14` with a caller that
-asked anyway; a declaration the normalisation checker rejects; two sides filtered differently. Each
-is a fact about the recording read one way and about this code read the other, and `#176` closed on
-the rule that a split is never decided in passing.
+**`MontageError` left this list** with option C: its two raise sites — a sixth region, a channel the
+spectrum does not hold — are unreachable *by the shape of the accessors themselves*, so they became
+`InvariantError` at the site. The class stays a plain `ValueError` with **no raise site at all**,
+because reparenting it would have made `MontageCoverageError` both a refusal and an invariant.
+
+**`FeatureError` stays**, and the reason is the distinction the owner decided on: its sites are
+unreachable because **something else checks first** — `_comparable`, `_footing`, a literal, a branch
+one layer up — and a check can be deleted by somebody who does not know it is load-bearing. The
+guards are pinned by name below; until a site is unreachable by its own shape rather than by a
+guard, *undecided* keeps meaning *unchanged*.
 """
+
+
+GUARDED: tuple[tuple[str, object, str], ...] = (
+    (
+        "features.py - a footing that failed RF-14 reaching footing_powers_of",
+        reported_tables,
+        "screened.footing.failed",
+    ),
+    (
+        "features.py - the marker half of the declaration the checker judges",
+        _footing,
+        "reference.marker != ADMISSIBLE_MARKER",
+    ),
+    (
+        "features.py - the labelled-trials half of that declaration",
+        Footing.as_declared,
+        "labelled_trials=0",
+    ),
+    (
+        "features.py - two sides carrying two montages",
+        _comparable,
+        "channel_names != footing.spectrum.channel_names",
+    ),
+)
+"""Each `FeatureError` site, and the guard elsewhere that is the only reason it cannot be reached.
+
+Decided by the owner on 2026-12-31 (`#182`, option C). Every guard here is already tested on its own
+- the montage at `test_features.py`, the marker at `test_normalisation.py`, the declaration at
+`test_features.py` - and **the link was what was missing**: nothing recorded that those guards are
+what keeps a `FeatureError` site unreachable, so deleting one would turn a traceback into a wrong
+number with no test naming it.
+
+Read structurally, the way `#117` read `WELCH` and `#188` read `reported_tables`, because the
+property is about a function's text and not about a value it returns.
+"""
+
+
+@pytest.mark.parametrize("site,guarded_by,needle", GUARDED, ids=lambda item: str(item)[:40])
+def test_a_feature_error_site_is_pinned_to_the_guard_that_makes_it_unreachable(
+    site: str, guarded_by: object, needle: str
+) -> None:
+    """Delete the guard and this names the site that becomes reachable, instead of nothing."""
+    source = textwrap.dedent(inspect.getsource(guarded_by))  # type: ignore[arg-type]
+    assert needle in source, (
+        f"{needle!r} is gone from {getattr(guarded_by, '__qualname__', guarded_by)}, so {site} is "
+        f"reachable again - and #182 left FeatureError neither base on the strength of that guard "
+        f"(option C, 2026-12-31)"
+    )
 
 
 @pytest.mark.parametrize("family", UNDECIDED, ids=lambda f: f.__name__)
@@ -132,3 +200,65 @@ def test_the_two_decided_families_are_still_their_old_family_too() -> None:
     """
     assert issubclass(MontageCoverageError, MontageError)
     assert issubclass(UndefinedRatioError, FeatureError)
+
+
+# --- #182, option C: the montage accessors are invariants ---------------------------------------
+
+
+def test_a_region_that_does_not_exist_is_an_invariant_and_not_a_refusal() -> None:
+    """`REGIONS` is `ROI_CHANNELS` verbatim and frozen by `RF-16`, so a sixth region is not a file.
+
+    Nothing in `src/` hands `region()` a name from anywhere but `BandPowers.of_region`, and
+    `domain/` and `cli.py` call neither accessor. A name that is not one of the five can only be
+    this code asking for something it has no business asking for.
+    """
+    with pytest.raises(InvariantError) as raised:
+        REGIONS.region("occipital-ish")
+    assert "occipital-ish" in str(raised.value)
+    assert not isinstance(raised.value, RefusalError)
+
+
+def test_a_channel_the_spectrum_does_not_hold_is_an_invariant_and_not_a_refusal() -> None:
+    """The names these accessors are handed come from the spectrum's **own coverage**.
+
+    The one case that looked like a recording's doing - the epoch's channel looked up in the
+    footing's powers - is refused by `_comparable` before the lookup, which `GUARDED` pins.
+    """
+    # Every channel `REGIONS` names, read off the map rather than listed again here: a second copy
+    # of the montage in a test about classification is a second thing to keep in step.
+    covered = tuple(sorted({channel for region in REGIONS.regions for channel in region.channels}))
+    powers = band_powers(
+        Spectrum(
+            frequencies_hz=np.asarray([0.0, 5.0, 50.0], dtype=np.float64),
+            density=np.asarray([[1.0, 2.0, 1.0] for _ in covered], dtype=np.float64),
+            channel_names=covered,
+            sampling_frequency_hz=250.0,
+            n_samples=1_500,
+            nperseg=500,
+            noverlap=250,
+            nfft=500,
+            n_segments=5,
+            parameters=WELCH,
+            filter_parameters=DS003_FILTER,
+            source="a spectrum built by hand, for #182's second accessor",
+        )
+    )
+    with pytest.raises(InvariantError) as raised:
+        powers.of_channel("Oz", "alpha")
+    assert "Oz" in str(raised.value)
+    assert not isinstance(raised.value, RefusalError)
+
+
+def test_montage_error_has_no_raise_site_left() -> None:
+    """The class stays as `MontageCoverageError`'s base and raises nothing itself.
+
+    Reparenting it was the obvious reading of option C and would have made the coverage refusal both
+    *this input cannot be processed* and *this code contradicts itself*, in the one class whose job
+    is telling those apart. So the two **sites** changed and the class did not, and this asserts the
+    class is now only a base - a `raise MontageError` creeping back would be a site nobody decided.
+    """
+    source = inspect.getsource(bands)
+    assert "raise MontageError(" not in source, (
+        "bands.py raises MontageError again, and #182 decided on 2026-12-31 that its sites are "
+        "invariants; a new site is a classification taken by whoever edited last"
+    )
