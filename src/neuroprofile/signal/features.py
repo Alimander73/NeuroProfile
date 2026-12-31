@@ -738,6 +738,13 @@ class FloorFigure:
                 "source": self.source,
             }
         )
+        # `unit` is the unit of **the figure this row reports**, and on the floor there is none, so
+        # it goes the way the figure went: absent. Found by `#189` on 2026-12-31, when a mixed file
+        # refused because a normalised row states it as `log10(power / footing)` and this one had
+        # inherited `BandPower`'s `V**2` - one key, two meanings, which is the collision `#185`'s
+        # option B was rejected for. What the band power is in is `pair_unit`, which says so of both
+        # halves and is true on either kind of row.
+        stated.pop("unit", None)
         return stated
 
     def __str__(self) -> str:

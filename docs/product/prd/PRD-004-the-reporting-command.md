@@ -108,6 +108,29 @@ Stated so nobody builds it by inference:
   `trials_source`, by the owner's decision of the same day: it spells an absolute path carrying the
   username of whoever ran the command, none of `RF_11_FIELDS` is lost with it, and rewriting the
   value would be the reinterpretation this requirement forbids.
+
+  ***Amended 2026-12-31 by the owner, closing `#189`.*** The second kind above - *the keys identical
+  on every row* - was a declared set, and `#185`'s floor is the first case where a row legitimately
+  cannot state one of them. **Ten of the twenty are the operator's** - `base`, `cancellation`,
+  `decibels`, `epoch_segments`, `expression`, `feature_unit`, `label`, `operator`, `symmetry`,
+  `zero_means` - and on `RF-10`'s floor there is no operator, so a floor row states none of them and
+  states the other ten exactly as any row does (measured, not assumed).
+
+  Those ten are **the first kind and not the second**: they belong to the epoch's table, and they are
+  written **once per epoch** rather than once per dataset, always, whether or not a dataset has a
+  floor participant. They only looked like constants of the dataset while every table was of one
+  kind.
+
+  **Measured, and the alternative is recorded**: one record per epoch costs 12,470 records against
+  the 10 a dataset-scope set costs, and against the 1,496,400 values that keeping them on the rows
+  would cost. Measuring the set from every row instead - the literal reading - was rejected because
+  the rows **stream**: a row is stripped before it is written, and which keys agree is not knowable
+  until the last row has been read, so that reading needs either the whole table in memory or a
+  second eleven-minute pass over the dataset.
+
+  **What does not change**: a key written once is still written once only if every row states it and
+  states the same value, and the command still refuses rather than writing a single value the rows
+  disagree about. This narrows which keys are candidates; it does not let a disagreement through.
 - **RF-5 — A row that cannot declare a provenance field is not written.** The command fails, names
   the row and writes nothing. This is `PRD-003`'s `RF-11` carried to a file: *a row that cannot say
   one of those fields is not delivered*.
