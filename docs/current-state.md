@@ -60,9 +60,16 @@ a band power of zero where `RF-17`'s ratio is undefined are refusals now —
 `MontageCoverageError` and `UndefinedRatioError`, each inheriting its old family as well, so no
 caller changed — and both were **driven end to end** before they were written, by an electrode
 labelled `Oz` instead of `O2` and by one flat from end to end, which is what a disconnected
-electrode writes to disk. **Four sites stay undecided** and `#182` stays open for them, with
-`tests/test_refusal.py` asserting that both families are **neither base**, so *undecided* keeps
-meaning *unchanged*.
+electrode writes to disk. **`#182` closed on 2026-12-31 on option C, the two families split**: read one by one,
+each of its four remaining sites had a story about a recording and **each story was closed somewhere
+else** — by `_comparable`, by `_footing`, by a literal, and by the branch `#188` put in
+`reported_tables` that same day. `MontageError`'s two sites are unreachable *by the shape of the
+accessors* and raise `InvariantError` now, leaving that class with **no raise site at all** as the
+base `MontageCoverageError` carries; the class itself was not reparented, because
+`InvariantError` is an `AssertionError` and `RefusalError` a `ValueError` and the coverage refusal
+cannot be both. `FeatureError` **stays neither base**, because its sites are unreachable only
+*because something else checks first*, and `tests/test_refusal.py` now pins each one to the guard it
+depends on by name. Behaviour is unchanged either way: both ended in a traceback before and after.
 `refusal.py` is imported by `data/` and `signal/` alike, which
 [`architecture/overview.md`](architecture/overview.md) records as a deliberate exception. **`#175`
 closed the same day on option A**: the `KeyError` for a name that does not exist stays, because there
