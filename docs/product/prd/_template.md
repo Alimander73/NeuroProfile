@@ -22,6 +22,13 @@ What this PRD explicitly does not cover, so that nobody builds it by inference.
 
 ## 4. Functional requirements
 
+**Every PRD numbers from `RF-1`, so a reference can resolve to two requirements.** The rule, which
+every PRD carries: **a bare `RF-n` is this document's own, and another PRD's is written
+`PRD-003`'s `RF-n`.** Write the PRD's name even where the context looks obvious — `PRD-005` cited
+four of `PRD-003`'s bare and each one resolved to a different requirement of `PRD-005` itself, for a
+day, until the document was read end to end (`#197`, closed on the owner's answer that this rule is
+enough and no structural renumbering is wanted). The same applies to `RNF-n` and `CA-n`.
+
 - **RF-1** — ...
 
 ## 5. Non-functional requirements
