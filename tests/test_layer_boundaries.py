@@ -448,6 +448,23 @@ def test_no_module_reaches_the_network(module: Path) -> None:
     )
 
 
+def test_the_network_is_reachable_from_exactly_the_one_place_rnf_6_fixed() -> None:
+    """`RF-17` of `PRD-005`, the guard the test above does not give.
+
+    `test_no_module_reaches_the_network` skips whatever `NETWORK_ALLOWED` names, so it would pass
+    just as happily with a second name in there - exactly the hole
+    `test_mne_is_called_from_exactly_the_two_places_adr_0006_fixed` was written to close for MNE.
+    `RF-17` says the set keeps naming the acquisition command **alone**, and a requirement whose
+    only test can be satisfied by editing a constant is not being checked.
+    """
+    assert sorted(NETWORK_ALLOWED) == ["neuroprofile/data/acquire.py"], (
+        f"NETWORK_ALLOWED has changed: {sorted(NETWORK_ALLOWED)}. RNF-6 names the acquisition "
+        "command as the only module that may reach the network, and PRD-005's RF-17 requires the "
+        "set to keep naming it alone. Adding a name here is a scope change and belongs in a PRD "
+        "before it belongs in this constant."
+    )
+
+
 # --- criterion CA-6: the suite runs without any real data ---------------------------------
 
 
