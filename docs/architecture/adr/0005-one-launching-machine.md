@@ -93,6 +93,17 @@ refuses to start anywhere else.**
 - **`platform.node()` can change** — a renamed machine, a new VM, a reinstall — and then the factory
   refuses to run until the declaration is updated. The refusal says why, which is the intended
   direction of failure: it stops rather than guesses.
+
+  > ***Open point recorded 2027-01-01, deciding nothing.*** The three causes above are **all about
+  > the machine**, and on 2027-01-01 the name changed while the machine did not: macOS leaves
+  > `HostName` unset by default and then takes the host name from DHCP, so `platform.node()` is
+  > whatever the current router says, and the owner travels. `MacBook-Pro-de-Vincenzo-2.local`,
+  > declared 2026-12-13 with the measurement that produced it, was the name **one network** was
+  > handing out that day. The refusal therefore read as though the laptop were the wrong one.
+  > `#221` pinned `HostName` and declared the measured value, which makes the case unreachable **on
+  > this machine** without correcting this list. Whether the list gains the case, whether the gate
+  > should compare something no network supplies, or whether this needs nothing, is open in `#222`
+  > and is the owner's. **Point 1 of the Decision is unchanged and this ADR stands as accepted.**
 - **The declared host is written in a file an agent cannot read into its own favour**, because
   `factory/` is a protected path, but nothing stops a person from editing it on the wrong machine.
   There is no mechanism behind this rule beyond the gate; that is recorded rather than hidden.
