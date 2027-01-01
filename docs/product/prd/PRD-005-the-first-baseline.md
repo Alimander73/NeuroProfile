@@ -359,7 +359,33 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   pipeline commit.
 
   **What this does not decide**: the feature set, which is §8 `C`. `RF-19` holds whether the model
-  sees 95 figures or 25.
+  sees 95 figures or 25. *(Answered the same day: `RF-20`.)*
+
+- **RF-20 — The model sees `RF-16`'s 95 per-channel figures and no region figure.** Added
+  2027-01-01 by the owner's answer to §8 `C`, option **C1**. Nineteen channels × `RF-2`'s five
+  frequency bands, each as `RF-17`'s `log10(power / footing)`. **The 25 region figures are read from
+  the table and dropped**, named in the row `RF-12` writes so that *which of the 120 columns reached
+  the model* is a recorded fact and not a thing to re-derive from the code.
+
+  **Why the channels and not the regions.** `RF-16` chose per channel as the primary object and left
+  the topographic claim *"to whatever consumes it"*; this PRD is what consumes it, and a baseline
+  that averages 19 channels into 5 makes that claim in the layer that reports, where nothing
+  downstream can undo it. The regions stay **derivable** — they are in the table, and `RF-16`'s
+  derivation is exact — so a later PRD that wants them has not been shut out of anything.
+
+  **What is not claimed.** That 95 is better than 25 or than 120. **Nothing here was measured**, no
+  score exists, and the three feature sets have never been compared on this data — comparing them
+  would be selection by score, which `C-1` forbids and §3 excludes. This is a choice of object, taken
+  before any evidence could exist, and the reason it is not evidence-based is that evidence-based is
+  precisely what it may not be.
+
+  **`RF-19`'s `C=1.0` is frozen blind**, so the count 95 fixes the effective strength of the L2
+  penalty and nothing may be tuned to compensate. That cost is this requirement's, and a later PRD
+  that changes the feature set changes the regularisation with it.
+
+  **The floor lives inside this set.** `RF-1`'s floor is `theta` at `Fz`, one of these 95, so the
+  floor and the result are figures of the same kind over the same object — which `D` could not have
+  guaranteed, having been answered first and blind.
 
 ## 5. Non-functional requirements
 
@@ -417,11 +443,12 @@ least one automated test that has been **seen to fail**.
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
 
-  > **`D` and `B` answered 2027-01-01, options D1 and B1; `A`, `C` and `E` are outstanding and this
-  > criterion is not met.** It is recorded here and not only at the questions because the value of
-  > those two is in *when* they were answered, and a criterion that reads as wholly unmet would lose
-  > it: the floor's feature and the estimator that fits it were both named on the day they were
-  > asked, with no score anywhere in this repository to have named them against.
+  > **`D`, `B` and `C` answered 2027-01-01, options D1, B1 and C1; `A` and `E` are outstanding and
+  > this criterion is not met.** It is recorded here and not only at the questions because the value
+  > of those three is in *when* they were answered, and a criterion that reads as wholly unmet would
+  > lose it: the floor's feature, the estimator that fits it and the feature set it sits in were all
+  > named on the day they were asked, with no score anywhere in this repository to have named them
+  > against.
 - **CA-11 — *Owner only.* The owner reads the first result and says whether he accepts it as this
   project's first reported number.** The eighteen scores, the median, the interquartile range and
   the three floors, run against the real copy. Not whether the number is good — whether it is a
@@ -459,16 +486,18 @@ edit"*, and nothing here is such a note.
 
 ## 8. Open questions
 
-> ***Amended 2027-01-01: two of the five are answered, the first of them the one that could not
-> wait.*** **`D` is closed on option D1** and **`B` on option B1**, each carrying its answer at its
-> own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`, `B` is `RF-19` and `CA-2`.
-> **`A`, `C` and `E` remain open and this PRD stays `draft`**; `CA-10` is not met. The heading keeps
-> its count and its wording because five is what this section asked, and which of them is still a
-> question is said here and at each one.
+> ***Amended 2027-01-01: three of the five are answered, the first of them the one that could not
+> wait.*** **`D` is closed on option D1**, **`B` on option B1** and **`C` on option C1**, each
+> carrying its answer at its own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`,
+> `B` is `RF-19` and `CA-2`, `C` is `RF-20`. **`A` and `E` remain open and this PRD stays `draft`**;
+> `CA-10` is not met. The heading keeps its count and its wording because five is what this section
+> asked, and which of them is still a question is said here and at each one.
 >
 > **Answering `B` finished the freezing `D` began**: floor 2 is a feature *and* an estimator, and
-> until today only the feature was named. Both were fixed before any model module exists and before
-> anything in this repository has computed a score.
+> until then only the feature was named. **`C` then put the floor inside the model's own feature
+> set** — `theta` at `Fz` is one of the 95 — which `D`, answered first and blind, could not have
+> guaranteed. All three were fixed before any model module exists and before anything in this
+> repository has computed a score.
 
 **Five, all blocking, and that is what keeps this PRD in `draft`.** Each is a decision whose wrong
 answer still produces a plausible number, which is this repository's definition of a question worth
@@ -567,6 +596,29 @@ visibly* than diverging from it openly. The preprocessing is already ours in par
 version is not theirs. **The referent stays a comparison, not a template.**
 
 ### C — Which features does the model see?
+
+> ***Answered 2027-01-01: option C1.*** **The model sees the 95 per-channel figures and no region
+> figure** — `RF-20`. The owner took it on the agent's recommendation, from three labelled options,
+> after the correction below had moved what the options cost. **The recommendation was made on
+> `RF-16`'s deferral of the topographic claim and on interpretability under `RF-19`, and explicitly
+> not on collinearity**, which does not exist here; answering it on the corrected reading rather
+> than on the wrong one is the only reason the correction was worth making before the question
+> instead of after.
+>
+> **`C3` was live at the moment it was answered**, which it had not been as this section was first
+> written. What is said against it is that `RF-19`'s decision is *one weight per feature* — the
+> property that won `B1` — and 25 nonlinear summaries of the other 95 make those weights unreadable
+> as topography, since a `frontal` weight and an `Fz` weight both load on `Fz`. That is
+> interpretability, not arithmetic, and it is weaker than the argument it replaced. **`C2` lost on
+> consistency with `B3`**: adopting the referent's feature object while rejecting its estimator and
+> its preprocessing, on another version of the dataset, is the partial resemblance `Q-014` option
+> B's reason rejects.
+>
+> **`C1` and `D1` are consistent, and that was not arranged.** Floor 2 is `theta` at `Fz`, a
+> per-channel figure, so it lives inside the feature set the model sees. Had `C` landed on `C2` the
+> floor would have had to be `D3` — the region-scoped variant — or the floor and the model would
+> have been computed on two different objects. **`D` was answered first and blind, so this was luck
+> rather than design, and it is recorded as luck.**
 
 > ***Corrected 2027-01-01, before the question was answered and not after.*** **Two sentences below
 > are wrong, and one of them was an argument this question rested on.** They are kept as they were
@@ -728,6 +780,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `C` answered by the owner, option **C1**, written out as `RF-20`: the 95 per-channel figures, the 25 regions read and dropped | Answered **on the corrected reading** and not on the wrong one, which is the only reason the correction was worth making before the question. `C3` was live at that moment and lost on interpretability rather than arithmetic — `RF-19`'s decision is one weight per feature, the property that won `B1`, and 25 nonlinear summaries of the other 95 make those weights unreadable as topography. `C2` lost on consistency with `B3`. It also put `RF-1`'s floor **inside the model's own feature set**, `theta` at `Fz` being one of the 95, which `D` could not have guaranteed having been answered first and blind — recorded as luck, not design. **Nothing was measured**: the three feature sets have never been compared here, and comparing them would be the selection by score `C-1` forbids |
 | 2027-01-01 | §8 `C` corrected **before** it was answered: a region figure is not a mean of the channel figures and not a linear combination of their columns | Read in `bands.py` line 646 rather than inferred: the mean is taken over the channel **band powers**, and `RF-17` divides and takes the logarithm after, so a region's figure is `log10(Σ Pᶜ / Σ Fᶜ)` against a channel's `log10(Pᶜ / Fᶜ)`. **There is no exact collinearity**, so `C3` was discarded on arithmetic that was wrong. What survives is that the region is no new measurement but **is** a term a linear model cannot build from the channel columns, so `C3` is feature engineering and not duplication. The recommendation stays `C1` on `RF-16`'s deferral and on interpretability under `RF-19`. The wrong sentences are kept with the correction beside them |
 | 2027-01-01 | §8 `B` answered by the owner, option **B1**, and written out as `RF-19` with eight values and `CA-2` extended to assert them off the fitted object | Asked and answered the same day as `D`, which completes the freezing `D` began: floor 2 is a feature **and** an estimator, and only the feature had been named. `B3` lost on `Q-014` option B's reason, used here for the third time — matching the referent in some places and not others weakens the comparison *less visibly* than diverging openly — and it also turned out to carry **a precondition this PRD had not stated**: the referent's estimator has never been read here, only its preprocessing pipeline, so `B3` was a decision plus a reading rather than a decision. `B2` was live; it was not taken because a model with no hyperparameters moves them into a solver's defaults rather than removing them. `C=1.0` is recorded as a default written out as our own choice, **picked with no evidence behind it because `C-1` forbids picking it with evidence** |
 | 2027-01-01 | §8 `D` answered by the owner, option **D1**: `theta` at `Fz`, as `RF-17`'s log-ratio. Named in `RF-1` | Asked and answered the same day, **before any model module exists and before any score has been computed by anything**, which is the condition `Q-004` attaches to floor 2 and the only one in this repository that cannot be satisfied retrospectively. Taken on the referent having singled out `Fz` theta **by name**, so the choice is inherited from outside rather than made blind here. `D2` was live and better on one measured point — `alpha` is the only band clean at both edges, against `theta`'s **1.21 %** at 4 Hz — and lost because nothing outside this repository pointed at it; `D3` was discarded because the `frontal` region averages `Fz` with `Fp1` and `Fp2` and `PRD-002` §3 excludes everything that would clean them. Four decisions remain open and the PRD stays `draft` |
