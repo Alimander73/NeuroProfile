@@ -38,7 +38,7 @@ refuses rather than raising** (`#155`): a recording that **matches its digest an
 is a case verification cannot see, and it is now a sentence naming the file and exit `2` in **both**
 places samples are read — the first participant at `next(walking)`, every later one inside
 `write_both`, where the promise *nothing was written* is kept by unlinking every partial.
-**Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
+**`PRD-005` is written and its five decisions are all answered** (2027-01-01, `draft`, pull request `#195`, **not merged**): the label is the seven Q-value bands, floor 2 is `theta` at `Fz`, the estimator is multinomial logistic regression with its eight values written out, the model sees the 95 per-channel figures, and the **shape** of any later hyperparameter selection is specified there while nothing in it selects. `CA-10`'s condition is satisfied; the tick and the move to `ready` are the owner's. **Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
 2026-12-29**: every result carries **three floors** — chance/majority, one band-power feature
 **frozen before any score**, the published group-holdout figure with its protocol — in **balanced
 accuracy**, as **per-participant scores with median and IQR**, never a symmetric interval. **The

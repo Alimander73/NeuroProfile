@@ -300,6 +300,26 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   `Q-011`, closed 2026-12-11. A pipeline that emits eight classes is refused with the reason, not
   reported with a caveat.
 
+  ***Confirmed 2027-01-01 by the owner's answer to §8 `A`, option A1, which makes this requirement a
+  decision rather than an inheritance.*** Two classes were available to it and neither was taken: the
+  eight of `all_bins`, which `Q-011` measured out, and a reduction onto one of the referent's two
+  published boundaries. **The reason is measured and not argued.** *(Arithmetic over the referent's
+  own five 6 s figures and the chance level of each label space, not a measurement of anything here.)*
+  0.230, 0.238, 0.247, 0.399 and 0.505 across 8, 7, 7, 4 and 3 classes are **1.84×, 1.67×, 1.73×,
+  1.60× and 1.52×** their own chance levels: **collapsing the label space roughly doubles the headline
+  figure and leaves the distance above chance no better.** A reduction buys appearance and not
+  discrimination, and `Q-004`'s floor 1 is the floor that would have exposed it, chance moving from
+  14.29 % to 33 % with the cut.
+
+  **What A1 costs, written here because `B` and `C` made it exact.** Seven classes over `RF-20`'s 95
+  features is 7 × 95 + 7 = **672 parameters** fitted on **~1,178** training rows per fold — *(the
+  1,247 survivors less one participant's share; per-participant counts are not uniform and are not
+  read here)* — which is **0.57 parameters per row**, against 288 and 0.24 at three classes. `RF-19`'s
+  `C=1.0` is frozen blind and `RF-20` states that nothing may be tuned to compensate. On the test side
+  each participant contributes about ten epochs per class, so each of the seven recalls rests on
+  roughly a decade of epochs. **If the result lands near chance, that is this requirement's doing**,
+  and it is accepted as the price of a first figure that is honest rather than good.
+
 ### The floors, which are not optional and are not a footnote
 
 - **RF-7 — Every reported score carries all three of `Q-004`'s floors, each with the split it was
@@ -563,12 +583,14 @@ least one automated test that has been **seen to fail**.
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
 
-  > **`D`, `B`, `C` and `E` answered 2027-01-01 — options D1, B1, C1 and E3; `A` alone is
-  > outstanding and this criterion is not met.** It is recorded here and not only at the questions because the value
-  > of those three is in *when* they were answered, and a criterion that reads as wholly unmet would
-  > lose it: the floor's feature, the estimator that fits it and the feature set it sits in were all
-  > named on the day they were asked, with no score anywhere in this repository to have named them
-  > against.
+  > **All five answered 2027-01-01 — options D1, B1, C1, E3 and A1. The condition is satisfied and
+  > this criterion is still not ticked**, because ticking it is his: `definition-of-done.md` records
+  > an owner's tick as **a comment from him on the pull request**, and a chat is not the repository.
+  >
+  > It is recorded here and not only at the questions because the value of the five is in *when* they
+  > were answered: the label, the floor's feature, the estimator that fits it, the feature set it sits
+  > in and the shape of any later selection were all named **on the day they were asked**, with no
+  > score anywhere in this repository to have named them against.
 - **CA-12 — `RF-21`'s four clauses are each a test that fails before it passes, on a stub that
   selects.** Not prose: the selection rule is the only requirement here whose subject does not exist
   yet, so the criterion is that each clause is expressed against a deliberately wrong selector —
@@ -614,12 +636,17 @@ edit"*, and nothing here is such a note.
 
 ## 8. Open questions
 
-> ***Amended 2027-01-01: four of the five are answered, the first of them the one that could not
-> wait.*** **`D` is closed on option D1**, **`B` on option B1**, **`C` on option C1** and **`E` on a
-> third option the owner was offered and this document had not written, E3**, each carrying its
-> answer at its own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`, `B` is `RF-19`
-> and `CA-2`, `C` is `RF-20`, `E` is `RF-21` and `CA-12`. **`A` alone remains open and this PRD stays
-> `draft`**; `CA-10` is not met. The heading keeps its count and its wording because five is what this section
+> ***Amended 2027-01-01: all five are answered, the first of them the one that could not wait.***
+> **`D` is closed on option D1**, **`B` on option B1**, **`C` on option C1**, **`E` on a third option
+> the owner was offered and this document had not written, E3**, and **`A` on option A1**, each
+> carrying its answer at its own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`,
+> `B` is `RF-19` and `CA-2`, `C` is `RF-20`, `E` is `RF-21` and `CA-12`, `A` is `RF-6`. **Every one
+> was answered before any module fits a model and before anything here has computed a score.**
+>
+> **`CA-10`'s condition is satisfied and `CA-10` is not ticked here**: it is owner-only, and
+> [`definition-of-done.md`](../../process/definition-of-done.md) records an owner's tick as **a
+> comment from him on the pull request** — a chat is not the repository. **Moving this PRD out of
+> `draft` is `workflow.md` step 3 and his**, so it stays `draft` until he does it. The heading keeps its count and its wording because five is what this section
 > asked, and which of them is still a question is said here and at each one.
 >
 > **Answering `B` finished the freezing `D` began**: floor 2 is a feature *and* an estimator, and
@@ -770,6 +797,22 @@ and four assumptions.* **`D` has a deadline the others do not**, and it is state
 >
 > The paragraphs below are kept exactly as the question was asked, with the one sentence that has
 > lost its basis struck.
+>
+> > ***Answered 2027-01-01 by the owner: A1, the seven Q-value bands*** — the last of the five, and
+> > the only one answered twice over, since the question it was first recommended on no longer
+> > existed. **It is not the recommendation this section carried**: that one said *the reason is floor
+> > 3 and nothing else*, and floor 3 turned out to be no reason at all. **The answer rests on what was
+> > read instead**: on the referent's own figures a reduction roughly doubles the headline and leaves
+> > the distance above chance no better, so it buys appearance and not discrimination. `RF-6` carries
+> > that arithmetic and the cost of A1 beside it.
+> >
+> > **Both alternatives were live when he answered.** The eight of `all_bins` was measured out by
+> > `Q-011`, and a reduction had, by then, **a published boundary** — `low (Q1–Q3) / high (Q4–Q6)` —
+> > so A2 was answerable and not blocked. It was not taken.
+> >
+> > **And A1's own cost is in `RF-6` rather than in this paragraph**: 672 parameters on ~1,178 rows
+> > per fold with a blind `C`, and about ten test epochs per class per participant. If the first
+> > result lands near chance, `A1` is why.
 
 Eighteen participants and **ten trials per difficulty band per participant** is the binding
 constraint on this dataset, and `DS-003`'s own datasheet says what follows from it: *"Any
@@ -1068,6 +1111,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `A` answered by the owner, option **A1**, the last of the five; `RF-6` becomes a decision and carries the arithmetic and the cost | **Not the recommendation this section carried** — that one said *the reason is floor 3 and nothing else*, and the reading left floor 3 as no reason at all, in both directions. The answer rests on what replaced it: *(arithmetic over the referent's five 6 s figures and each label space's own chance level)* **1.84×, 1.67×, 1.73×, 1.60×, 1.52×** across 8, 7, 7, 4 and 3 classes, so **a reduction roughly doubles the headline and leaves the distance above chance no better** — appearance, not discrimination, with `Q-004`'s floor 1 as the floor that exposes it. **Both alternatives were live**: eight was measured out by `Q-011`, and by then A2 had a published boundary, `low (Q1–Q3) / high (Q4–Q6)`, so it was answerable and not blocked. **A1's cost is written into `RF-6`, not omitted**: 7 × 95 + 7 = **672 parameters** on **~1,178** training rows per fold, 0.57 per row against 0.24 at three classes, with `RF-19`'s `C=1.0` frozen blind and `RF-20` forbidding any compensation; about **ten** test epochs per class per participant. If the first result lands near chance, this requirement is why, and that is accepted as the price of a figure that is honest rather than good. **`CA-10`'s condition is satisfied and `CA-10` is not ticked**: an owner's tick is a comment from him on the pull request |
 | 2027-01-01 | §8 `A`'s *«no published basis for the cut»* **corrected from the same fetched file**, and the reduction's effect quantified | Preparing `A` a second time sent me back to the file `A`'s discharge block already records — no new fetch, same digest — for the one thing the first reading did not take: **Table 3's mapping column**. It supplies **two** cuts, `low (Q1–Q2) / medium (Q3–Q4) / high (Q5–Q6)` and `low (Q1–Q3) / high (Q4–Q6)`, so `A2`'s boundary need not be invented. **Neither is adoptable whole**: both keep `baseline` as a class, which `Q-011` measured out of this label space, and both **drop Q7**, a band this project holds — Q7's placement stays ours and unpublished. The same passage gives the referent's five 6 s figures, **0.230, 0.238, 0.247, 0.399, 0.505** across 8, 7, 7, 4 and 3 classes, under a protocol **this reading did not establish**, so they are cited as no floor. *(Arithmetic)* divided by each scenario's own chance level they are **1.84×, 1.67×, 1.73×, 1.60×, 1.52×**: the reduction roughly doubles the headline figure and leaves the distance above chance **slightly worse**. That is what `A2` buys, measured on the referent rather than argued, and **`Q-004`'s floor 1 is the floor that exposes it** |
 | 2027-01-01 | §8 `E` answered by the owner, option **E3** — an option this document had not written — as `RF-21` with `CA-12`: the **shape** of hyperparameter selection is written here and nothing here selects | Preparing `E` rather than restating it found that the question was not the one §8 `E` asked. `Q-005`'s closure sent it here in its own words — *whether the selection is a nested cross-validation or something else belongs to the PRD that first fits a model* — so **E1 would have deferred a question assigned to this PRD while §3 called it out of scope**, and the recommendation *park it one PRD further* was written without that sentence in view. `RF-21` has four clauses, none of them new: selection inside a fold and never across folds (`C-1`'s leakage rule); the inner split grouped over the seventeen training participants (`C-1`'s claim); **whatever the result gets, `RF-1`'s floor gets** — the clause that is not obvious, and which exists only because `B` was answered before `E`, since `RF-19` ties the floor's machinery to the result's; and the selected value reported **per fold** (`RF-12`'s own rule applied to a value that does not exist yet). `CA-12` requires each clause to be **seen to fail** against a stub that selects, because a rule with nothing judging it is the shape `RF-1` exists to refuse. **E2 was live** and gained an argument from the same day's reading — floor 3 is the best of eleven models with per-fold inner selection, so one frozen model against it is asymmetric — and was not taken because a grid over `C` is not eleven model families, while its real obligation survives as clause 3. §3's exclusion **narrows rather than lifts**: no selection runs here. `RF-19`'s `C=1.0` is not revoked |
 | 2027-01-01 | **`Q-004`'s third floor amended by the owner to the per-cell `0.201`**; `RF-7`, `RF-8`, `CA-5` and §3 carry it, and so do six documents outside this PRD | From the three candidates the reading put to him — 0.269, EEG-only 0.277, or this. A floor that averages in pupillometry and ECG is not a floor for a pipeline that reads neither, and one that averages a 3-class scenario into a 7-class one is not a floor for either. `RF-8` now spells the protocol in full and `CA-5` fails on **0.269** appearing as floor 3 at all. Carried in the same pull request to `Q-004`, `C-1`, `definition-of-done.md`, `current-state.md`, `CLAUDE.md`, `DS-003`'s datasheet and `docs/README.md`, because a figure in force in seven places is wrong in seven places at once. **Two costs written into the requirement**: 0.201 is a maximum over eleven models where `RF-19` fits one, and no scenario matches seven bands without a baseline class — the nearest honest number, not an equivalent one. **One consequence reported and not fixed**: `features.py` and `provenance.py` carry caveats naming 0.269 on every reported row, with tests pinning the string; they are not wrong about what they say, but the number is no longer floor 3's, and changing them is a story (§3, and the brief implements nothing) — **opened as `#196`** the same day on the owner's say-so, so until it lands the number a reader meets on a row is not the number `RF-8` requires |
