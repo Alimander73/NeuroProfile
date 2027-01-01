@@ -313,6 +313,54 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   ordering the pipeline chooses is stated rather than incidental, and two runs over the same table
   give byte-identical outputs.
 
+### The estimator
+
+- **RF-19 — The estimator is multinomial logistic regression, with every value written out rather
+  than inherited.** Added 2027-01-01 by the owner's answer to §8 B, option **B1**. The pipeline is
+  **two steps and no more**: a standardiser fitted inside the fold, then the classifier. The same
+  two steps, with the same values, fit `RF-1`'s floor on its **one** feature — so the difference
+  between the floor and the result is the feature set and never the machinery.
+
+  **The values, named here and not left to `scikit-learn`:** `StandardScaler(with_mean=True,
+  with_std=True)`; `LogisticRegression` with `penalty="l2"`, **`C=1.0`**, `solver="lbfgs"`,
+  `tol=1e-4`, `fit_intercept=True`, `class_weight=None` and **`max_iter=1000`**.
+
+  **Four of those are decisions and not transcriptions of a default**, and each is stated with its
+  reason because a value that enters every number this project reports should not have to be
+  inferred:
+
+  - **`C=1.0` is `scikit-learn`'s default written out as our own choice**, and that is said plainly
+    rather than dressed up: it is a value picked **with no evidence behind it**, because `C-1`
+    forbids picking it with evidence — any value chosen by looking at a score is leakage. Writing it
+    down is what makes it a decision that can be overturned in a later PRD instead of an accident
+    that travels.
+  - **`max_iter=1000`, against the default 100.** A `lbfgs` fit that stops at its iteration cap
+    emits a `ConvergenceWarning` and returns coefficients anyway: **a figure produced by an
+    optimiser that gave up, reported as a figure**. This repository refuses rather than warns
+    (`RF-16`), so the cap is raised and a fit that still fails to converge is a refusal.
+  - **`class_weight=None`.** `DS-003`'s design is balanced — 180 trials per difficulty band — and
+    `Q-007` rejects nearly uniformly, leaving `[177, 178, 178, 178, 178, 178, 180]`. Re-weighting
+    classes that are already balanced, under a metric that already corrects for imbalance, is two
+    corrections for one problem.
+  - **The standardiser is ours and not the referent's.** Its stack clips at quantiles and centres
+    with a `RobustScaler`; B3 was not taken, so neither is its preprocessing, and substituting one
+    step of it would be the invisible partial resemblance §8 B rejects.
+
+  **Multinomial is asserted and not requested.** `scikit-learn` has deprecated the `multi_class`
+  argument and is removing it; passing it would be naming a parameter the library is taking away,
+  which is how an inherited value comes back through the door `RF-15` of `PRD-003` closed. The
+  requirement is therefore on the **behaviour** — one softmax over the seven classes, not seven
+  one-against-rest fits — and `CA-2` asserts it over the fitted object rather than over the call.
+
+  **The resolved version is recorded, not the intention.** `RF-15`'s argument applies unchanged: the
+  referent inherits seven `scipy` defaults against an unpinned floor, and this repository decided
+  that a value holding because a library has not changed is not a value it can report. The
+  `scikit-learn` version these values resolved against goes in the row `RF-12` writes, beside the
+  pipeline commit.
+
+  **What this does not decide**: the feature set, which is §8 `C`. `RF-19` holds whether the model
+  sees 95 figures or 25.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — Windows and macOS.** `pathlib` throughout, no shell, no path built by concatenation, no
@@ -342,7 +390,11 @@ least one automated test that has been **seen to fail**.
   is asserted here over folds this pipeline actually builds, not over a fixture.
 - **CA-2 — A hyperparameter that can be passed in by a caller fails a test.** Every value the
   estimator is constructed with is read from one constant, and a test demonstrates that no public
-  path accepts another.
+  path accepts another. **Extended 2027-01-01 with `RF-19`**: each of its eight values is asserted
+  **off the fitted object**, the multinomial behaviour included — one softmax over seven classes,
+  not seven one-against-rest fits — so that a default moving underneath this repository fails a test
+  instead of moving a published number. A fit that does not converge is a refusal and is asserted as
+  one.
 - **CA-3 — The ordering of `RF-1` is asserted against the repository's history, and the check is seen
   to fail.** A constructed repository with the model module committed before the frozen-feature
   constant is refused; one with them in the correct order is accepted. A checker that refuses
@@ -365,10 +417,11 @@ least one automated test that has been **seen to fail**.
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
 
-  > **`D` answered 2027-01-01, option D1; `A`, `B`, `C` and `E` are outstanding and this criterion
-  > is not met.** It is recorded here and not only at the question because `D`'s value is in *when*
-  > it was answered, and a criterion that reads as wholly unmet would lose that: the floor was named
-  > on the day it was asked, with no score anywhere in this repository to have named it against.
+  > **`D` and `B` answered 2027-01-01, options D1 and B1; `A`, `C` and `E` are outstanding and this
+  > criterion is not met.** It is recorded here and not only at the questions because the value of
+  > those two is in *when* they were answered, and a criterion that reads as wholly unmet would lose
+  > it: the floor's feature and the estimator that fits it were both named on the day they were
+  > asked, with no score anywhere in this repository to have named them against.
 - **CA-11 — *Owner only.* The owner reads the first result and says whether he accepts it as this
   project's first reported number.** The eighteen scores, the median, the interquartile range and
   the three floors, run against the real copy. Not whether the number is good — whether it is a
@@ -406,11 +459,16 @@ edit"*, and nothing here is such a note.
 
 ## 8. Open questions
 
-> ***Amended 2027-01-01: one of the five is answered, and it is the one that could not wait.***
-> **`D` is closed on option D1** and carries its answer at the question, in the shape `PRD-003` §8
-> used. **Four remain open and this PRD stays `draft`**; `CA-10` is not met. The heading keeps its
-> count and its wording because five is what this section asked, and which of them is still a
+> ***Amended 2027-01-01: two of the five are answered, the first of them the one that could not
+> wait.*** **`D` is closed on option D1** and **`B` on option B1**, each carrying its answer at its
+> own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`, `B` is `RF-19` and `CA-2`.
+> **`A`, `C` and `E` remain open and this PRD stays `draft`**; `CA-10` is not met. The heading keeps
+> its count and its wording because five is what this section asked, and which of them is still a
 > question is said here and at each one.
+>
+> **Answering `B` finished the freezing `D` began**: floor 2 is a feature *and* an estimator, and
+> until today only the feature was named. Both were fixed before any model module exists and before
+> anything in this repository has computed a score.
 
 **Five, all blocking, and that is what keeps this PRD in `draft`.** Each is a decision whose wrong
 answer still produces a plausible number, which is this repository's definition of a question worth
@@ -449,6 +507,43 @@ to that is to report them, which `Q-005` already requires.
 decision and inflate the result with a trivially separable class — that closure's own words.
 
 ### B — Which model?
+
+> ***Answered 2027-01-01: option B1.*** **Multinomial logistic regression, L2, with every value
+> written out rather than inherited** — `RF-19`, and `CA-2` is its test. The owner took it on the
+> agent's recommendation, from three labelled options, the same day as `D`.
+>
+> **Why B1 and not B3, which is the one with the comparability argument.** `Q-014` option B's
+> reason, which this repository has now used three times: **matching the referent in some places and
+> not others weakens the comparison *less visibly* than diverging from it openly.** The dataset
+> version is already not theirs (`Q-019`), the preprocessing already diverges in the three
+> exclusions `PRD-002` §3 records, and the feature object is already `RF-17`'s log-ratio per channel
+> against their plain subtraction per ROI. Adopting their estimator on top of that would buy a
+> partial resemblance at the price of reporting as ours a stack nobody here chose. **The referent
+> stays a comparison, not a template.**
+>
+> **And B3 had a precondition this document did not state when it asked the question.** The
+> referent's **estimator has never been read here.** What was read first-hand on 2026-12-29 is
+> `_build_pipeline` — `SimpleImputer(median)`, `QuantileClipper`, `RobustScaler(with_centering=True)`,
+> `VarianceThreshold(0.0)`, a `passthrough` selector, and then `("model", estimator)` — and the
+> contents of `estimator` are in the 2,970 lines of `stage6_train_classic_ml.py` that nothing in this
+> repository has quoted. So B3 was never a decision that could be taken on the day it was asked: it
+> was a decision plus a reading, in the shape `PRD-003` §8 A stated as a limit and discharged
+> **before** the answer rather than after. **Recorded because offering an option whose precondition
+> is unmet, without saying so, is how a choice gets made on a file nobody has.**
+>
+> **B2 was live and is not discarded as unreasonable.** Linear discriminant analysis has no
+> hyperparameter to declare in its default form, which satisfies `RF-5` by having nothing to state —
+> and that is the argument against it as well: the solver and the absence of shrinkage are still
+> values living in a library's default, and with 95 features over roughly 1,177 training rows and
+> seven classes the work is being done by the within-class covariance estimate, which is exactly
+> what shrinkage would change. **A model with no hyperparameters does not remove the problem; it
+> moves it somewhere a test cannot see it** — `RF-15` of `PRD-003` decided what this repository
+> thinks of a value that holds because a library's default has not changed.
+>
+> **What this answer does not do**: it does not choose the feature set, which is `C` and still open.
+> `RF-19`'s values hold whichever way `C` lands.
+>
+> The paragraphs below are kept exactly as the question was asked.
 
 [`vision.md`](../vision.md) principle 1 asks for **reproducible baselines**. The referent's stack is
 published and was read first-hand, so adopting it is available; and a gradient-boosted tree would
@@ -591,5 +686,6 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `B` answered by the owner, option **B1**, and written out as `RF-19` with eight values and `CA-2` extended to assert them off the fitted object | Asked and answered the same day as `D`, which completes the freezing `D` began: floor 2 is a feature **and** an estimator, and only the feature had been named. `B3` lost on `Q-014` option B's reason, used here for the third time — matching the referent in some places and not others weakens the comparison *less visibly* than diverging openly — and it also turned out to carry **a precondition this PRD had not stated**: the referent's estimator has never been read here, only its preprocessing pipeline, so `B3` was a decision plus a reading rather than a decision. `B2` was live; it was not taken because a model with no hyperparameters moves them into a solver's defaults rather than removing them. `C=1.0` is recorded as a default written out as our own choice, **picked with no evidence behind it because `C-1` forbids picking it with evidence** |
 | 2027-01-01 | §8 `D` answered by the owner, option **D1**: `theta` at `Fz`, as `RF-17`'s log-ratio. Named in `RF-1` | Asked and answered the same day, **before any model module exists and before any score has been computed by anything**, which is the condition `Q-004` attaches to floor 2 and the only one in this repository that cannot be satisfied retrospectively. Taken on the referent having singled out `Fz` theta **by name**, so the choice is inherited from outside rather than made blind here. `D2` was live and better on one measured point — `alpha` is the only band clean at both edges, against `theta`'s **1.21 %** at 4 Hz — and lost because nothing outside this repository pointed at it; `D3` was discarded because the `frontal` region averages `Fz` with `Fp1` and `Fp2` and `PRD-002` §3 excludes everything that would clean them. Four decisions remain open and the PRD stays `draft` |
 | 2027-01-01 | §1 states the label has **seven** classes, in the Problem section | The task this PRD was written from specified **eight**, reading `DS-003`'s name and the project specification rather than `Q-011`, which the owner closed on 2026-12-11: the rest block is **not a class**, it is `Q-012`'s footing, and no events file carries `baseline` in `difficulty_range`. An eight-class result would be inflated by one trivially separable class and **not comparable with 0.269, which is a seven-class figure**. The error was caught before any requirement was written and is recorded here because it is the exact trap `events.py`'s docstring names |
