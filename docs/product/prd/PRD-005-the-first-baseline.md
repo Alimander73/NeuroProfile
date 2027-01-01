@@ -191,6 +191,15 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
      `PRD-003` gave the attenuation and `RF-15` gave the spectrum parameters: *not an argument any
      caller passes*. A floor feature that can be passed in is a floor feature that can be chosen at
      run time, after a score.
+
+     **The value that constant carries was fixed on 2027-01-01, by the owner, answering §8 D with
+     option D1: `theta` at `Fz`, as `RF-17`'s `log10(power / footing)`** against that participant's
+     own fixation window — one of the 95 per-channel figures `RF-16` already emits, so no extraction
+     path is added. It was answered on the day it was asked, **before any model module exists and
+     before any score has been computed by anything**, which is the condition `Q-004` attaches to
+     this floor and the only one that cannot be satisfied retrospectively. The constant itself is
+     code and therefore a story — `workflow.md`: *the decision commit precedes the implementation
+     commit* — and this is the decision commit.
   2. **A test reads the repository's own history and refuses the wrong order.** The commit that adds
      that constant must be an **ancestor** of the commit that adds the module which fits a model, and
      the test fails if it is not. This is checkable because
@@ -355,6 +364,11 @@ least one automated test that has been **seen to fail**.
   that the label's class count, the estimator, the feature set, the frozen floor and this PRD's
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
+
+  > **`D` answered 2027-01-01, option D1; `A`, `B`, `C` and `E` are outstanding and this criterion
+  > is not met.** It is recorded here and not only at the question because `D`'s value is in *when*
+  > it was answered, and a criterion that reads as wholly unmet would lose that: the floor was named
+  > on the day it was asked, with no score anywhere in this repository to have named it against.
 - **CA-11 — *Owner only.* The owner reads the first result and says whether he accepts it as this
   project's first reported number.** The eighteen scores, the median, the interquartile range and
   the three floors, run against the real copy. Not whether the number is good — whether it is a
@@ -391,6 +405,12 @@ it and relaxes none. Relaxing `C-1` *"is a decision for the owner with a dated n
 edit"*, and nothing here is such a note.
 
 ## 8. Open questions
+
+> ***Amended 2027-01-01: one of the five is answered, and it is the one that could not wait.***
+> **`D` is closed on option D1** and carries its answer at the question, in the shape `PRD-003` §8
+> used. **Four remain open and this PRD stays `draft`**; `CA-10` is not met. The heading keeps its
+> count and its wording because five is what this section asked, and which of them is still a
+> question is said here and at each one.
 
 **Five, all blocking, and that is what keeps this PRD in `draft`.** Each is a decision whose wrong
 answer still produces a plausible number, which is this repository's definition of a question worth
@@ -474,6 +494,36 @@ the 0.269 comparison means.
 
 ### D — Which band-power feature is frozen as floor 2, and this one cannot wait
 
+> ***Answered 2027-01-01: option D1.*** **`theta` at `Fz`, as `RF-17`'s `log10(power / footing)`
+> against that participant's own fixation window.** The owner took it on the agent's recommendation,
+> from three labelled options, **on the day the question was asked and before any model module
+> exists** — which is the whole of what this question was for. It is named in `RF-1` as the value
+> that constant carries, and `CA-3` is the test that the ordering was kept. **`Q-004` is not edited
+> and not reopened**: its closure says *which band-power feature floor 2 uses is named in the PRD
+> that computes it*, and this is that naming.
+>
+> **The decisive reason is not the attenuation.** It is that the **referent singled out `Fz` theta
+> by name** before any score existed in this repository, so the choice is inherited from outside
+> rather than made blind here — which is the strongest form available of *frozen before any score is
+> read*. **D2 was live and its argument was better than D1's on one measured point**: `alpha` is the
+> only band clean at both of its edges, while `theta`'s lower edge is `delta`'s upper and carries
+> **1.21 %** attenuation at 4 Hz. It was not chosen because nothing outside this repository pointed
+> at `alpha` at `Pz` — the referent names an alpha **asymmetry**, F4−F3, which `Q-004` does not
+> allow because it asks for **one** feature. **D3** was discarded on `PRD-002` §3: the `frontal`
+> region averages `Fz` with `Fp1` and `Fp2`, and with ICA, interpolation and re-referencing all
+> excluded there is nothing in this pipeline that cleans the two channels a blink reaches first.
+>
+> **The 1.21 % travels with the floor**, as `validation-protocol.md` requires of any band-power
+> figure: whatever the score turns out to be, it is reported with the measured attenuation of
+> `theta`'s own edges under the filter that produced it.
+>
+> **What is still open, and it is what `RF-5` already says**: the floor's *value* also depends on
+> **B**, since it is fitted with the same estimator on one feature instead of many. Both are
+> constants and both are fixed before the first fit. The answer below names the feature; it does not
+> answer B.
+>
+> The paragraphs below are kept exactly as the question was asked.
+
 `Q-004` requires *a single band-power feature, named and frozen before any score is read*. The
 decision needs four things named together: the **frequency band**, the **scope** (one channel, one
 region, or an aggregate), **which** channel or region, and whether the floor uses `RF-17`'s
@@ -541,4 +591,5 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `D` answered by the owner, option **D1**: `theta` at `Fz`, as `RF-17`'s log-ratio. Named in `RF-1` | Asked and answered the same day, **before any model module exists and before any score has been computed by anything**, which is the condition `Q-004` attaches to floor 2 and the only one in this repository that cannot be satisfied retrospectively. Taken on the referent having singled out `Fz` theta **by name**, so the choice is inherited from outside rather than made blind here. `D2` was live and better on one measured point — `alpha` is the only band clean at both edges, against `theta`'s **1.21 %** at 4 Hz — and lost because nothing outside this repository pointed at it; `D3` was discarded because the `frontal` region averages `Fz` with `Fp1` and `Fp2` and `PRD-002` §3 excludes everything that would clean them. Four decisions remain open and the PRD stays `draft` |
 | 2027-01-01 | §1 states the label has **seven** classes, in the Problem section | The task this PRD was written from specified **eight**, reading `DS-003`'s name and the project specification rather than `Q-011`, which the owner closed on 2026-12-11: the rest block is **not a class**, it is `Q-012`'s footing, and no events file carries `baseline` in `difficulty_range`. An eight-class result would be inflated by one trivially separable class and **not comparable with 0.269, which is a seven-class figure**. The error was caught before any requirement was written and is recorded here because it is the exact trap `events.py`'s docstring names |
