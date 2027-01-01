@@ -20,7 +20,27 @@ global:
   # is a name collision that already happened on this network, so ADR-0005's "platform.node() can
   # change" is observed here, not hypothetical. When it changes, the factory refuses to run and
   # says why, which is the intended direction of failure.
-  launch_host: MacBook-Pro-de-Vincenzo-2.local
+  #
+  # 2027-01-01, changed by the owner to neuroprofile-launcher, and the reason matters more than the
+  # value: the old one was never this machine's name, it was THE NETWORK'S. macOS leaves HostName
+  # unset by default and then takes the host name from DHCP, so platform.node() changed every time
+  # the owner crossed a border and a different router answered. Measured the evening it refused:
+  #   scutil --get HostName            -> HostName: not set
+  #   scutil --get LocalHostName       -> MacBook-Pro-de-Vincenzo-2
+  #   ipconfig getpacket en0           -> domain_name (string): station
+  #   python -c "import platform; print(platform.node())" -> MBPdeVincenzo2.station
+  # Not even the first half was the machine's: LocalHostName carries hyphens and that name does
+  # not, so the router supplied the whole string. The machine had not changed at all - which is a
+  # case ADR-0005's consequences do NOT list, since all three it names (a renamed machine, a new
+  # VM, a reinstall) are about the machine.
+  #
+  # Fixed at the source rather than chased: `sudo scutil --set HostName neuroprofile-launcher`
+  # pins it, so no network can supply it again. The value below is what platform.node() printed
+  # AFTER that command, measured and not predicted:
+  #   python3 -c "import platform; print(platform.node())" -> neuroprofile-launcher
+  # The name says what the machine is FOR and not which laptop it is, so it survives the launcher
+  # becoming another machine. It is not a `.local` name on purpose: that domain is Bonjour's.
+  launch_host: neuroprofile-launcher
   max_concurrent_runs: 1   # bootstrap: no parallelism before two runs have been watched to the end
   max_runs_per_day: 4      # bootstrap: low enough that a bad night is cheap to read in the ledger
   on_rate_limit: pause_until_next_window   # never retry in a loop
