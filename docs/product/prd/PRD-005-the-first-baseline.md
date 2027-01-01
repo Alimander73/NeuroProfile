@@ -568,6 +568,39 @@ version is not theirs. **The referent stays a comparison, not a template.**
 
 ### C — Which features does the model see?
 
+> ***Corrected 2027-01-01, before the question was answered and not after.*** **Two sentences below
+> are wrong, and one of them was an argument this question rested on.** They are kept as they were
+> written, because the correction is the useful part and because this file's own §1 says a property
+> asserted without being checked is this repository's recurring defect.
+>
+> **What is wrong.** A region figure is **not a mean of the channel figures**, and a region column is
+> **not a linear combination of its channels' columns**. Read in the code rather than inferred:
+> `bands.py` line 646 takes `np.mean` of the **channel band powers**, and `RF-17` then divides by the
+> footing and takes the logarithm. So a channel's figure is `log10(Pᶜ / Fᶜ)` and its region's is
+> `log10( Σ Pᶜ / Σ Fᶜ )` — **a logarithm of a ratio of sums, which is not a linear function of the
+> logarithms of the ratios.**
+>
+> **What follows, and it moves the options.** There is **no exact collinearity**, so C3 does not make
+> the coefficients unidentifiable and is not discarded by arithmetic. What stays true is narrower and
+> still worth something: the region figure is a **deterministic function of the same 19 channels'
+> powers and footings**, so it is *no new measurement* — `RF-16`'s *one object and its summary, not
+> two measurements that can disagree*. But **a linear model cannot build it from the channel
+> columns**, so under C3 the 25 regions do add a term the model could not otherwise express. C3 is
+> feature engineering, defensible, and a modelling claim — not a duplication.
+>
+> A region figure is also a **ratio of sums**, which the highest-power channels in the region
+> dominate, while the channel figures weight each channel equally. **They answer slightly different
+> questions**, which is the fact the wrong sentences hid.
+>
+> **The recommendation below is unchanged and its reason is not.** C1 is recommended on `RF-16`'s
+> deferral of the topographic claim and on interpretability under `RF-19` — 25 nonlinear summaries of
+> the other 95 make a weight per feature unreadable as topography, since a `frontal` weight and an
+> `Fz` weight both load on `Fz` — and **no longer on collinearity, which does not exist here.**
+>
+> **One consequence all three share**, and it is new since §8 `B` was answered: `RF-19`'s **`C=1.0`
+> is frozen blind**, so the feature count changes the effective strength of the L2 penalty and
+> **nothing may be tuned to compensate**. It falls heaviest on C3.
+
 `PRD-003`'s `RF-16` emits **120 figures per epoch**: **95 per channel** (19 × 5 frequency bands) and
 **25 per region** (5 × 5). The region figures are **means of the channel figures** — the derivation
 is exact, by that requirement's own words — so a feature set containing both contains the same
@@ -581,11 +614,20 @@ channels' columns.
 **Recommended: C1.** `RF-16` chose per channel as the primary object deliberately and left the
 topographic claim *"to whatever consumes it"* — and this PRD is what consumes it. A baseline that
 averages 19 channels into 5 is making that claim in the layer that reports, where nothing downstream
-can undo it. **C3 is discarded on the arithmetic above**, not on taste. **C2 is live and its argument
+can undo it. ~~**C3 is discarded on the arithmetic above**, not on taste.~~ *(Struck 2027-01-01: the
+arithmetic was wrong, see the correction above. C3 is live, and what is said against it is
+interpretability under `RF-19` and 120 features under a blind `C`.)* **C2 is live and its argument
 is real**: 25 features against roughly 1,177 training rows is far better conditioned than 95, and the
 referent models **per ROI** and emits no per-channel band power at all, so C2 is the feature set
 closest to the figure floor 3 comes from. Which way that cuts is the owner's, because it changes what
 the 0.269 comparison means.
+
+> ***Added 2027-01-01 with the correction, because answering `B` made it available.*** C2's
+> comparability argument now has the same shape as `B3`'s, and `B3` lost: adopting the referent's
+> **feature object** while rejecting its estimator, its preprocessing and running on another version
+> of the dataset is the **partial resemblance** `Q-014` option B's reason rejects — a comparison
+> weakened less visibly than an open divergence. That consistency is an argument for C1 over C2 and
+> it did not exist when this question was written.
 
 ### D — Which band-power feature is frozen as floor 2, and this one cannot wait
 
@@ -686,6 +728,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `C` corrected **before** it was answered: a region figure is not a mean of the channel figures and not a linear combination of their columns | Read in `bands.py` line 646 rather than inferred: the mean is taken over the channel **band powers**, and `RF-17` divides and takes the logarithm after, so a region's figure is `log10(Σ Pᶜ / Σ Fᶜ)` against a channel's `log10(Pᶜ / Fᶜ)`. **There is no exact collinearity**, so `C3` was discarded on arithmetic that was wrong. What survives is that the region is no new measurement but **is** a term a linear model cannot build from the channel columns, so `C3` is feature engineering and not duplication. The recommendation stays `C1` on `RF-16`'s deferral and on interpretability under `RF-19`. The wrong sentences are kept with the correction beside them |
 | 2027-01-01 | §8 `B` answered by the owner, option **B1**, and written out as `RF-19` with eight values and `CA-2` extended to assert them off the fitted object | Asked and answered the same day as `D`, which completes the freezing `D` began: floor 2 is a feature **and** an estimator, and only the feature had been named. `B3` lost on `Q-014` option B's reason, used here for the third time — matching the referent in some places and not others weakens the comparison *less visibly* than diverging openly — and it also turned out to carry **a precondition this PRD had not stated**: the referent's estimator has never been read here, only its preprocessing pipeline, so `B3` was a decision plus a reading rather than a decision. `B2` was live; it was not taken because a model with no hyperparameters moves them into a solver's defaults rather than removing them. `C=1.0` is recorded as a default written out as our own choice, **picked with no evidence behind it because `C-1` forbids picking it with evidence** |
 | 2027-01-01 | §8 `D` answered by the owner, option **D1**: `theta` at `Fz`, as `RF-17`'s log-ratio. Named in `RF-1` | Asked and answered the same day, **before any model module exists and before any score has been computed by anything**, which is the condition `Q-004` attaches to floor 2 and the only one in this repository that cannot be satisfied retrospectively. Taken on the referent having singled out `Fz` theta **by name**, so the choice is inherited from outside rather than made blind here. `D2` was live and better on one measured point — `alpha` is the only band clean at both edges, against `theta`'s **1.21 %** at 4 Hz — and lost because nothing outside this repository pointed at it; `D3` was discarded because the `frontal` region averages `Fz` with `Fp1` and `Fp2` and `PRD-002` §3 excludes everything that would clean them. Four decisions remain open and the PRD stays `draft` |
 | 2027-01-01 | §1 states the label has **seven** classes, in the Problem section | The task this PRD was written from specified **eight**, reading `DS-003`'s name and the project specification rather than `Q-011`, which the owner closed on 2026-12-11: the rest block is **not a class**, it is `Q-012`'s footing, and no events file carries `baseline` in `difficulty_range`. An eight-class result would be inflated by one trivially separable class and **not comparable with 0.269, which is a seven-class figure**. The error was caught before any requirement was written and is recorded here because it is the exact trap `events.py`'s docstring names |
