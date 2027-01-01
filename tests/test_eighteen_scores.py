@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pytest
@@ -23,6 +24,7 @@ from neuroprofile.models.scoring import (
     NORMALISED,
     ON_THE_FLOOR,
     QUARTILE_METHOD,
+    ParticipantScore,
     ScoreError,
     Scores,
     balanced_accuracy,
@@ -147,7 +149,115 @@ def test_the_median_and_the_quartiles_are_what_is_reported(scored: Scores) -> No
     first, third = scored.quartiles
     assert first <= scored.median <= third
     assert scored.interquartile_range == pytest.approx(third - first)
-    assert scored.declared()["quartile_method"] == QUARTILE_METHOD
+
+
+def separating_scores() -> Scores:
+    """Eighteen figures on which the conventions **disagree**, which the fixture's do not.
+
+    Measured 2027-01-01 rather than assumed: the fixture's two participants both score
+    `0.142857...`, which is `1/7` and is chance, so every one of `numpy`'s nine interpolations
+    returns the same pair on them. A test of *which* convention is used had to be built on figures
+    that can tell the conventions apart, and `test_the_fixture_could_not_have_shown_this` below
+    states that fact rather than leaving it as a thing someone has to rediscover.
+    """
+    figures = [round(0.14 + step * 0.023, 4) for step in range(18)]
+    return Scores(
+        participants=tuple(
+            ParticipantScore(
+                participant=f"sub-{step:03d}",
+                balanced_accuracy=figure,
+                classes_present=7,
+                epochs=70,
+                normalisation=NORMALISED,
+            )
+            for step, figure in enumerate(figures)
+        )
+    )
+
+
+CONVENTIONS: tuple[Literal["linear", "lower", "higher", "midpoint", "nearest"], ...] = (
+    "linear",
+    "lower",
+    "higher",
+    "midpoint",
+    "nearest",
+)
+"""Five of `numpy`'s nine, enough to show they disagree without pretending to enumerate them."""
+
+
+def every_convention(scores: Scores) -> dict[str, tuple[float, float]]:
+    """What each convention would report for these figures, keyed by its name.
+
+    Built as a mapping rather than compared one at a time because the record states a **string**,
+    and a string cannot be handed to `numpy` as an interpolation without first being shown to name
+    one. Looking it up here is that check, and it is the test's assertion rather than a `cast`:
+    casting would assert the very thing in question.
+    """
+    figures = np.asarray(scores.figures, dtype=np.float64)
+    return {
+        method: (
+            float(np.percentile(figures, 25.0, method=method)),
+            float(np.percentile(figures, 75.0, method=method)),
+        )
+        for method in CONVENTIONS
+    }
+
+
+def test_the_quartiles_come_from_the_convention_the_record_names() -> None:
+    """The record may not say one thing and the arithmetic do another.
+
+    This is the part with teeth. `quartiles` and `declared()["quartile_method"]` are two
+    expressions of one choice, and two expressions of one rule drift unless something holds them
+    together. Comparing the reported string with the constant it was read from holds nothing: it
+    is true whatever the constant says, which is how `QUARTILE_METHOD` could be changed with the
+    whole suite green.
+    """
+    scores = separating_scores()
+    answers = every_convention(scores)
+    stated = scores.declared()["quartile_method"]
+    assert stated in answers, (
+        f"the record names {stated!r}, which is not a convention numpy offers, so nothing can "
+        "reproduce the figures it reports"
+    )
+    assert scores.quartiles == pytest.approx(answers[stated])
+
+
+def test_that_check_is_not_vacuous_on_these_figures() -> None:
+    """Without this, the test above passes on any data where the conventions agree.
+
+    Four tests written on 2027-01-01 were right about their subject and empty about their
+    evidence, because the data made the right answer and the wrong one look identical (`#220`).
+    This asserts the evidence separately from the claim.
+    """
+    spread = set(every_convention(separating_scores()).values())
+    assert len(spread) > 1, (
+        f"the conventions agree on these eighteen figures ({spread}), so the test above would "
+        "pass under any of them and proves nothing"
+    )
+
+
+def test_the_fixture_could_not_have_shown_this(scored: Scores) -> None:
+    """Why the check above builds its own figures instead of using the fixture's.
+
+    Both synthetic participants score `1/7` exactly - chance, on generated signal - and every
+    convention returns the same pair on two equal figures. Stated as an assertion so that a
+    fixture which one day stops being degenerate does not leave this reasoning silently stale.
+    """
+    spread = set(every_convention(scored).values())
+    assert len(spread) == 1, (
+        f"the fixture's figures now separate the conventions ({spread}); separating_scores() was "
+        "written because they did not, and that reason should be re-read rather than assumed"
+    )
+
+
+def test_the_convention_is_numpys_default_written_out() -> None:
+    """`RF-5`: a value that holds because a library's default has not changed is not reportable.
+
+    Pinning the literal is the same move `CA-2` makes for the estimator's values, and it buys the
+    same thing: changing the convention becomes a deliberate act that breaks a test and needs a
+    note, rather than an edit that silently moves every interquartile range this project reports.
+    """
+    assert QUARTILE_METHOD == "linear"
 
 
 def test_the_quartile_convention_is_stated_because_nine_of_them_disagree() -> None:
