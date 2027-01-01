@@ -45,6 +45,17 @@ dependencies = [
     # frontmatter; it becomes a runtime one because runtime code now reads YAML. safe_load only:
     # a manifest is data, and full_load would make it executable.
     "pyyaml>=6.0",
+    # Story #202 of PRD-005: models/estimator.py fits RF-19's two steps - StandardScaler and a
+    # multinomial LogisticRegression - inside each of RF-2's eighteen folds. Declared now and not
+    # earlier because ADR-0002 point 6 declares a dependency when it is first needed, and nothing
+    # in this repository fitted a model until today. The owner named the library himself answering
+    # PRD-005 section 8 B with option B1 on 2027-01-01 and ticked CA-10 on #195, so what is decided
+    # here is the declaration and not the choice. BSD-3-Clause, verified against this repository's
+    # Apache-2.0 from the installed scikit_learn-1.10.0.dist-info/licenses/COPYING, the way #58
+    # verified mne's. RF-19 fixes all eight values it is used with and RF-20 fixes the feature set,
+    # so the surface this adds is small and written down; tests/test_layer_boundaries.py keeps it
+    # to the one module, as it does for mne and scipy.
+    "scikit-learn>=1.7",
 ]
 
 [dependency-groups]
