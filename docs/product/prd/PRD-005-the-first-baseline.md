@@ -1,0 +1,544 @@
+---
+id: PRD-005
+status: draft
+priority: high
+depends_on: [PRD-001, PRD-002, PRD-003, PRD-004]
+epic: null
+---
+
+# PRD-005 — The first baseline: the first number this repository has to defend, and the floor that is fixed before it
+
+## 1. Problem
+
+**`src/` computes no metric.** [`current-state.md`](../../current-state.md) says it in four words —
+*Nothing is a result* — and every layer below this one was built so that the sentence could stay
+true while the work went on: `PRD-001` verifies bytes, `PRD-002` cuts windows, `PRD-003` computes
+149,640 band-power figures over 1,247 surviving epochs, and `PRD-004` writes them to a file with
+their provenance and a document of what they may not claim. Not one of those four concludes
+anything.
+
+The machinery that would let one conclude something **already exists and has never been called**.
+[`src/neuroprofile/validation.py`](../../../src/neuroprofile/validation.py) holds
+`leave_one_group_out` and `grouped_k_fold`, `violations` and `assert_clean`, `normalisation_violations`
+and `assert_admissible`, with `CLAIMS` for `unseen-participant`, `unseen-session` and `unseen-device`,
+and [`tests/test_validation.py`](../../../tests/test_validation.py) asserts every rule in both
+directions. It was written on 2026-12-13 by stories `#60` and `#63` against a hypothesis. **No
+pipeline has ever built a fold with it.** It is a checker waiting for something to check.
+
+So three things are true at once, and the third is the reason this document is written the way it
+is:
+
+- **The mark scheme is complete.** `Q-004` and `Q-005` closed on 2026-12-29: three floors, balanced
+  accuracy, per-participant scores with median and interquartile range. `Q-019` closed the next day
+  and qualified the third floor. [`definition-of-done.md`](../../process/definition-of-done.md) has
+  a whole section — *When it touches a model or a metric* — with six boxes that have never been
+  ticked by anything, because nothing in this repository has ever touched a model or a metric.
+- **The input is a file.** `PRD-004` made the table invocable and digestible. Whatever models it
+  reads a table, not a pipeline.
+- **This repository currently has a property it will lose on the day this PRD ships, and cannot get
+  back.** There is **no number here to defend**. Nothing has ever been tuned to make a figure look
+  better, because no figure exists to look better. Every rule about leakage in force today has been
+  kept by people and agents who had nothing to gain by breaking it.
+
+The first score destroys that protection. From the moment one exists, every subsequent choice —
+which feature, which model, which band, which participant to look at twice — is made by somebody who
+knows what the last number was. What is left after that is discipline, and this repository has
+measured what discipline alone is worth here: in the nine days to 2026-12-31 it found **the same
+defect nine times**, always the same shape — **a property stated without the mechanism that would
+keep it true**. A ceiling with no flag that applied it. A closed network with `gh` outside the
+guard's pattern. Four owner checkboxes with nowhere to be ticked. `RF-10`'s floor declared in three
+places and implemented in none. A state sentence that contradicted its own ledger for eight days. An
+amendment one day old that the file writer had never heard of.
+
+`Q-004` states the property. Its own closing paragraph says what the binding half is:
+
+> It does not say **which** band-power feature floor 2 uses: that is named in the PRD that computes
+> it, and the binding half of the rule is that it is named **before** any score is read, because
+> choosing it afterwards is the hyperparameter-by-score leak `C-1` forbids in its own words.
+
+**This is the PRD that computes it, and today that sentence has no mechanism.** `RF-6` below is this
+document's reason for existing.
+
+**For whom.** The owner first: the only person who may accept a result, and the only one who can say
+whether the first one is accepted as this project's first reported number. Then whoever writes the
+second PRD that reports a metric, who inherits whatever this one sets as the shape. Then anybody
+reproducing the work from outside, which is what the experiment record in
+[`architecture/overview.md`](../../architecture/overview.md) exists for and which has no directory
+yet.
+
+### A collision of words this document keeps apart, inherited from `PRD-003`
+
+A **difficulty band** is `DS-003`'s `difficulty_range`: seven Q-value bands, and what `Epoch.band`
+holds. A **frequency band** is `delta`, `theta`, `alpha`, `beta` or `highbeta`. A **baseline** is
+three unrelated things in this repository and this document means each of them only where it says
+so: `Q-004`'s *floor a result must beat*; `DS-003`'s *rest block*, which is the footing
+`RF-17` divides by; and this PRD's title, which means **the first model**, the thing later work is
+measured against. Neither *band* nor *baseline* is ever written here bare.
+
+### Seven classes, and why that sentence is in the Problem section
+
+**`DS-003` is a seven-class problem.** Its name says eight and the project's own founding
+specification says eight, and both are wrong in the same way: the eighth *level* is the rest block,
+and `Q-011` — **closed by the owner on 2026-12-11** — decided that the rest block is **not a class**.
+It is the normalisation reference, which is `Q-012`, and it is not a value of `difficulty_range` in
+any of the 18 events files; that was measured, not assumed.
+
+This is restated here, in the Problem section rather than buried in a requirement, because it is the
+**one** inherited fact most likely to be re-broken by whoever picks this PRD up. The trap has already
+been named twice in this repository — once in the docstring of
+[`events.py`](../../../src/neuroprofile/data/events.py), which says a pipeline reading "8 levels"
+*"will quietly train on baseline-versus-task while reporting an eight-class difficulty result"*, and
+once by `Q-011` itself, which gives the consequence that matters here: **an eight-class result would
+be inflated by one easy class and not comparable with 0.269, which is a seven-class figure.**
+
+So a reader who arrives at this PRD believing the label has eight values will build a model that
+clears the third floor by adding an easy class to the problem. Every number in this document —
+chance at 14.29 %, the majority class at 14.43 %, the 0.269 — is arithmetic over **seven**.
+
+## 2. Outcome
+
+A person with this repository, the manifest, the data on disk and `PRD-004`'s table can type **one
+command** and read **the first result this project has ever produced**: eighteen per-participant
+balanced accuracies under leave-one-participant-out, their median and their interquartile range,
+with all three of `Q-004`'s floors beside them, each carrying the split it was obtained under.
+
+And **the second floor was fixed, in public, before the first score existed** — not as a claim in
+prose, but as an ordering a test reads off the repository's own history and refuses.
+
+The owner can tell whether this happened by running the command, reading the four figures and the
+eighteen scores, and deciding whether he accepts it. That decision is `CA-11`, and nobody else can
+take it.
+
+**What it is not.** Not a validated model: [`vision.md`](../vision.md) principle 1 says high accuracy
+on a single dataset does not validate anything, and this is one dataset. Not a measurement of
+workload: the label is nominal item difficulty. Not a model anybody chose — the estimator and every
+one of its hyperparameters are fixed before the first fit, and whatever is chosen **by looking at
+scores** belongs to a later PRD because `C-1` calls it leakage.
+
+## 3. Out of scope
+
+Stated so that nobody builds it by inference.
+
+- **Model selection of any kind.** No grid, no sweep, no "we also tried". `C-1`'s own words count
+  *any hyperparameter chosen by looking at scores* as leakage, and doing it honestly needs nested
+  folds — an inner split inside each of the eighteen, with its own cost and its own reporting rule.
+  That is a PRD, and `Q-005`'s closure already said the shape of hyperparameter selection belongs to
+  it rather than to the question. **§8 E is where this exclusion is put to the owner**, because
+  drawing the line here rather than somewhere else is his.
+- **A second metric.** `Q-005` chose balanced accuracy and recorded its option **C** — an ordered-
+  label error in difficulty-band units — as *"not chosen now and not rejected on its merits"*. It
+  stays waiting. Adding it here would mean two headline figures on the first result, which is the
+  temptation [`workflow.md`](../../process/workflow.md)'s *experiments are not stories* exists for.
+- **`C-2` and `C-3`.** `DS-003` has **no session level at all** in its 18 participants, measured
+  2026-12-13, so nothing can run under `C-2` here; `C-3` needs a second device and a second dataset.
+  **This PRD produces a `C-1` number and claims `C-1`.** That `Q-016` is open costs it nothing, and
+  §7 says why in full.
+- **A second dataset.** `DS-003` alone, as every PRD before this one. `DS-004` gates COG-BCI and
+  `Q-008` is open.
+- **Reading ECG or pupillometry.** `Q-004`'s option **D** — a pupillometry floor, the sharpest
+  baseline available, answering *is the EEG needed at all* — was weighed and is **a future PRD and
+  not a permission**, in that closure's own words. Those bytes stay on disk and unread.
+- **Re-extracting features.** The input is the table `neuroprofile features` wrote, read after its
+  digest matches (`RF-15`). A second extraction path is a second answer waiting to disagree with the
+  first.
+- **Changing `signal/` or `data/`.** Those layers are consumed. If a requirement here appears to need
+  a change there, `workflow.md` says to report it in the pull request, as `PRD-004` did with `#155`.
+- **Versioning the result.** `ADR-0003` line 93 keeps derived artifacts out of Git until a superseding
+  ADR says otherwise, and `PRD-004` §8 left that open. The experiment-record **row** is versioned;
+  the scores file is not.
+- **A web interface.** `web/` stays empty.
+
+### What this PRD does not claim, stated as claims so they can be checked
+
+Three sentences, each of which a reviewer may hold this PRD's output against:
+
+1. **Nothing here is evidence about experienced cognitive load.** The construct `Q-002` chose is
+   cognitive load relative to the individual's own capacity; this pipeline's label is `DS-003`'s
+   `difficulty_range`, **nominal item difficulty**, a property of the question computed before any
+   participant saw it. *A result on one label is never reported as evidence about another.* The
+   dataset's own publication says the same in its authors' words, and `RF-13` carries it onto every
+   file this PRD writes.
+2. **Nothing here is evidence about `C-2` or `C-3`.** A `C-1` score says the model works on a person
+   it has never seen. It says nothing about that person on another day or on other hardware, and on
+   `DS-003` neither of those questions is even askable.
+3. **No comparison with 0.269 is reported without `Q-019`.** The referent's pipeline targets
+   `ds007262` **v1.0.6**, whose EEG the dataset's own `CHANGES` records as *inadvertently scaled by
+   10⁶ and not true microvolts*; this project holds **v1.1.0**, verified by `sha256` against the
+   dataset's annex keys. The floor stands and is cited with that question, every time (`RF-8`).
+
+## 4. Functional requirements
+
+### The ordering that cannot be recovered once it is lost
+
+- **RF-1 — The frozen-feature floor is computed, committed and merged before the model produces its
+  first score, and the ordering is a check and not a plan.** This is the requirement this PRD exists
+  to carry, and it is written first because every other requirement here can be satisfied in any
+  order and this one cannot be satisfied at all once it has been missed.
+
+  `Q-004`'s floor 2 is *a single band-power feature, **named and frozen before any score is read**,
+  fitted and evaluated under the same `C-1` split as the result it is a floor for.* A floor chosen
+  afterwards is a floor chosen knowing what it competes against, which is `C-1`'s own definition of
+  leakage applied to the one number whose job is to make the result interpretable. **It is also
+  undetectable from the artefact**: a floor of 0.18 looks exactly the same whether it was named in
+  advance or picked from four candidates after the model scored 0.24.
+
+  The mechanism is three parts, each doing a different job, and what it does **not** do is stated
+  with it because a property stated without its mechanism is the defect this repository found nine
+  times in nine days:
+
+  1. **The declaration is a frozen constant, not an argument.** The band, the scope and the channel
+     or region the floor uses live in one constant in the repository, in the shape `RF-5` of
+     `PRD-003` gave the attenuation and `RF-15` gave the spectrum parameters: *not an argument any
+     caller passes*. A floor feature that can be passed in is a floor feature that can be chosen at
+     run time, after a score.
+  2. **A test reads the repository's own history and refuses the wrong order.** The commit that adds
+     that constant must be an **ancestor** of the commit that adds the module which fits a model, and
+     the test fails if it is not. This is checkable because
+     [`ADR-0001`](../../architecture/adr/0001-branching-and-commit-conventions.md) already chose the
+     merge method that makes it checkable — *the merge method is the merge commit, which is what
+     preserves the decision commit before the implementation commit*. The history is the record, and
+     the test reads the record rather than trusting a sentence about it. It skips where `git` is
+     absent, as `test_docs_contract.py` already does for the tracked-data rule, and it is seen to fail
+     against a constructed repository with the two commits the wrong way round (`CA-3`).
+  3. **The floor's row precedes the model's row in the experiment record.** `RF-12` creates
+     `ops/experiments/`; the floor's row is the first row in it for `DS-003` under `C-1`, it names
+     the commit of part 1, and a model row that sorts before it is refused.
+
+  **What this does not do, and it is the honest half.** None of the three can prove that nobody ran
+  a model locally, looked at a score, and only then committed the floor first. **Ordering in the
+  record is not ordering in anybody's head**, and no mechanism available to this repository can
+  reach the second one. What the three parts buy is this: choosing the floor retrospectively stops
+  being a thing a person can do by accident or by convenience, and becomes a thing that requires
+  rewriting a merged history — visible, deliberate, and refused by CI if attempted on `main`. That
+  is strictly less than the property `Q-004` states, it is strictly more than prose, and the gap is
+  named here rather than left for a reader to discover.
+
+### The split, and the machinery that has been waiting for it
+
+- **RF-2 — The split is leave-one-participant-out, built by `validation.py` and not reimplemented.**
+  `leave_one_group_out(epochs, claim="unseen-participant")`, eighteen folds, one per participant.
+  `C-1`'s protocol prescribes leave-one-participant-out *at or below about twenty participants, where
+  a single split is a lottery*, and `DS-003` has 18.
+- **RF-3 — Every fold is judged before anything is fitted on it.** `assert_clean(train, test,
+  claim="unseen-participant")` on each of the eighteen, and `assert_admissible` on the normalisation
+  declaration the features carry. The checker and the splitter are deliberately independent
+  (`validation-protocol.md`, *The part that makes it real*), and this PRD is the first caller that
+  crosses them on real folds. **Calling the splitter is not a substitute for calling the checker**:
+  a bug in the splitter that the checker would catch is exactly what the two-sided design exists for.
+- **RF-4 — Everything fitted is fitted inside the fold.** Standardisation and anything else an
+  estimator needs is fitted on the training side of that fold alone. `C-1` names this in its own
+  words: *normalisers, ICA decompositions, channel-rejection decisions, feature scalers and any
+  hyperparameter chosen by looking at scores all count. Fitting a scaler on the whole dataset leaks
+  without a single epoch crossing over.*
+- **RF-5 — No value this pipeline uses is chosen by looking at a score.** Every hyperparameter is a
+  constant in the repository, **written out rather than inherited from a library's default**, for
+  `RF-15` of `PRD-003`'s reason: *a value that holds because a library's default has not changed is
+  not a value this repository can report.* An estimator with no hyperparameters does not satisfy
+  this by having nothing to state; it satisfies it by stating the solver's values too.
+- **RF-6 — The label is `DS-003`'s seven Q-value bands, and the rest block is not a class.**
+  `Q-011`, closed 2026-12-11. A pipeline that emits eight classes is refused with the reason, not
+  reported with a caveat.
+
+### The floors, which are not optional and are not a footnote
+
+- **RF-7 — Every reported score carries all three of `Q-004`'s floors, each with the split it was
+  obtained under.** Chance and the majority class of the evaluated set; the frozen single-feature
+  floor of `RF-1`, fitted and evaluated under the **same** eighteen folds; and the published
+  group-holdout figure, 0.269, leave-two-participants-out five times over. A result that carries
+  fewer than three is not written (`CA-4`).
+- **RF-8 — The third floor is never written without `Q-019`.** Not as a bare number, not as a
+  number with a protocol alone: with the question, which carries both the referent's unit heuristic
+  and the dataset-version correction. `Q-004`'s qualification says *whoever cites the floor cites
+  `Q-019` with it*, and here that is a string in a file and a test that fails without it (`CA-5`).
+- **RF-9 — Floor 1 is reported even though it says almost nothing here, and the reason travels with
+  it.** On the surviving set chance is **14.29 %** and the majority class **14.43 %** — `Q-004`'s
+  arithmetic over `[177, 178, 178, 178, 178, 178, 180]`, labelled there as arithmetic and not as
+  measurement. They are 0.14 points apart because `Q-007`'s rejection is nearly uniform. Floor 1
+  catches a pipeline that is **broken**, not one that is **empty**, and a reader who is not told that
+  will read clearing it as an achievement.
+
+### What is reported, and in what shape
+
+- **RF-10 — Balanced accuracy, as eighteen per-participant scores with their median and their
+  interquartile range.** `Q-005`, closed 2026-12-29. **Never a bare mean, never a mean with a
+  symmetric interval**, and the eighteen scores stay in the output as the evidence rather than being
+  summarised away. Where a single interval is wanted it is a **percentile bootstrap over
+  participants**, with its seed in the row `RF-12` writes.
+- **RF-11 — Every caveat the features carry reaches the result.** The figures this PRD consumes
+  already carry `PRD-003`'s `RF-13` caveats and the attenuation of each frequency band, because
+  `provenance.py` refuses to publish a table that cannot state them. A metric computed on them
+  inherits them: the proportion rejected **per difficulty band**, zero as zero, each criterion
+  counted apart — which `validation-protocol.md` requires of *a metric computed on a set that
+  anything was rejected from* — and the sentence that no result on `delta` or `highbeta` is evidence
+  about the brain on this signal.
+- **RF-12 — Every run appends a row to `ops/experiments/`.** The directory does not exist;
+  [`architecture/overview.md`](../../architecture/overview.md) says it *"is created by the task that
+  runs the first experiment"*, and this is that task. At least: the dataset manifest and version, the
+  split definition, the random seed, the pipeline commit, the metrics and the runtime. **A result
+  that is not in that record does not exist for the purposes of this project**, and
+  `definition-of-done.md` carries the same sentence as a box.
+- **RF-13 — What the result may not claim travels with the result.** The three sentences of §3, in
+  the file beside the scores, in the shape `PRD-004`'s `RF-6` established: the two are written
+  together or neither is written.
+- **RF-14 — Per participant, the output says whether that participant's features were normalised or
+  on `RF-10`'s floor.** `PRD-003`'s `RF-10` makes *no per-participant normalisation at all* reachable
+  and named, for a participant whose reference window fails `Q-017`'s criterion. **On `DS-003` no
+  participant falls to it** — measured: the worst footing carries 1.053 % dropped against a 2.3 %
+  limit and the loudest is 50.57 µV against 100. The column is written anyway, because a property
+  that is only true of today's dataset and is not stated becomes a surprise on the next one.
+
+### What it refuses
+
+- **RF-15 — The input is `PRD-004`'s table, and it is read only after its digest matches.** The
+  `sha256` that command writes beside the table is verified first, in `ADR-0003` point 4's shape: *a
+  mismatch is an error, never a warning*. No second extraction path exists.
+- **RF-16 — It refuses, with the reason, rather than producing a plausible number.** A fold the
+  checker faults, a row that cannot state a provenance field, a digest that does not match, an
+  eighth class, a fold with an empty side — each is a `RefusalError` from
+  [`refusal.py`](../../../src/neuroprofile/refusal.py): a sentence naming the problem and exit `2`.
+  `validation.py` already raises on degenerate input *because each of those otherwise produces a
+  figure that looks like a result*; this layer does not soften that into a warning.
+- **RF-17 — The command does not reach the network.** `NETWORK_ALLOWED` in
+  `tests/test_layer_boundaries.py` keeps naming the acquisition command alone.
+- **RF-18 — The same inputs produce the same scores.** The seed is stated and recorded, every
+  ordering the pipeline chooses is stated rather than incidental, and two runs over the same table
+  give byte-identical outputs.
+
+## 5. Non-functional requirements
+
+- **RNF-1 — Windows and macOS.** `pathlib` throughout, no shell, no path built by concatenation, no
+  module asking which operating system it is on (`ADR-0002`).
+- **RNF-2 — The model layer touches no files.** Only `src/neuroprofile/data/` reads or writes, which
+  `definition-of-done.md` requires and `tests/test_layer_boundaries.py` asserts. Reading the table is
+  `data/`'s job; `models/` receives rows.
+- **RNF-3 — `mypy` strict, no per-file exceptions.**
+- **RNF-4 — The suite runs with `data/raw/` absent and with no network**, on the synthetic
+  participant `conftest.py` builds. A figure computed on it is a figure about a sine, and no test
+  asserts a score's value.
+- **RNF-5 — One new dependency, declared by the piece that first needs it.** `scikit-learn` is already named
+  in [`architecture/overview.md`](../../architecture/overview.md)'s stack table from the
+  specification, and `PRD-003`'s `RF-18` set the precedent for how it arrives: declared with its
+  reason in the pull request, called from one place. **PyTorch is not added.**
+- **RNF-6 — `ADR-0006`'s boundary holds.** MNE gains no third call site. This layer reads a CSV.
+- **RNF-7 — The run is allowed to be slow.** Eighteen folds of a small model over 1,247 rows is not
+  where this project's minutes go, and no requirement trades a guarantee for speed.
+
+## 6. Acceptance criteria
+
+The last two are the owner's and cannot be satisfied by an agent. Each criterion below must have at
+least one automated test that has been **seen to fail**.
+
+- **CA-1 — A split that puts one participant's epochs on both sides fails a test.**
+  `definition-of-done.md` asks for exactly this under *When it touches a model or a metric*, and it
+  is asserted here over folds this pipeline actually builds, not over a fixture.
+- **CA-2 — A hyperparameter that can be passed in by a caller fails a test.** Every value the
+  estimator is constructed with is read from one constant, and a test demonstrates that no public
+  path accepts another.
+- **CA-3 — The ordering of `RF-1` is asserted against the repository's history, and the check is seen
+  to fail.** A constructed repository with the model module committed before the frozen-feature
+  constant is refused; one with them in the correct order is accepted. A checker that refuses
+  everything, or accepts everything, is not a check — both directions are asserted, as
+  `test_validation.py` does for every leakage rule.
+- **CA-4 — A result written with fewer than three floors fails a test**, and so does a floor written
+  without the split it was obtained under.
+- **CA-5 — The 0.269 written without `Q-019` fails a test.**
+- **CA-6 — A metric reported as a mean, or as a mean with a symmetric interval, fails a test**, and
+  the eighteen per-participant scores are present in the output with their median and interquartile
+  range.
+- **CA-7 — The rejection proportions per difficulty band reach the result**, zero written as zero,
+  and a result that aggregates them or drops a band fails a test.
+- **CA-8 — Two runs produce byte-identical outputs**, and the row in `ops/experiments/` names the
+  seed, the split, the dataset version and the pipeline commit.
+- **CA-9 — The whole suite passes with no network and with `data/raw/` absent**, and no test asserts
+  the value of a score computed on the synthetic participant.
+- **CA-10 — *Owner only.* The owner has answered §8's five decisions** before any story is cut, so
+  that the label's class count, the estimator, the feature set, the frozen floor and this PRD's
+  boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
+  the only question in this repository's history whose value is destroyed by being answered late.
+- **CA-11 — *Owner only.* The owner reads the first result and says whether he accepts it as this
+  project's first reported number.** The eighteen scores, the median, the interquartile range and
+  the three floors, run against the real copy. Not whether the number is good — whether it is a
+  result. Nobody else can tick this, and `definition-of-done.md` reserves acceptance to him.
+
+## 7. Scientific dependencies
+
+**No open question blocks this PRD, and the one that looks as if it should does not.**
+
+- **`Q-016`** asks whether `C-1`'s per-participant normalisation rule holds under `C-2` and `C-3`,
+  and it is **open**. It does not block this PRD, and the reason is measured rather than argued:
+  `DS-003` has **no session level at all** in its 18 participants, so nothing can run under `C-2`
+  here, and `C-3` needs a second device. This PRD runs under `C-1`, where the rule is not
+  provisional but decided — `Q-012`, closed 2026-12-11. `Q-016`'s own entry says the strict position
+  *"costs nothing while it waits"*, and this is the PRD that demonstrates the cost is zero by
+  producing a `C-1` result without touching it. **Nothing downstream of an open question is settled,
+  and nothing here is downstream of this one.**
+- **`Q-006`** (transfer across devices and montages) needs a second dataset on disk. **`Q-008`**
+  (COG-BCI's `RSME`) needs COG-BCI, which is out of scope.
+- **Everything this PRD stands on is closed**: `Q-002` (the label, in two levels), `Q-003` (the split
+  policy), `Q-004` (the three floors) and `Q-005` (the metric and the estimator of the spread), both
+  on 2026-12-29; `Q-007` (what rejects an epoch), `Q-009`–`Q-015` (the cue, the windows, the tutorial
+  items, the rest block, the footing, the filter, the frequency bands, the shared samples), `Q-017`
+  (the reference window is judged on its own terms), `Q-018` (no startup transient under zero-phase)
+  and `Q-019` (the factor is 1e6 on all 18, and the third floor's qualification).
+
+**Datasets assumed**: `DS-003` alone, on disk since 2026-12-10, **209 files and 900,160,531 bytes**
+with every checksum verified, **18 participants and no session level**, 1,260 epochs of which
+**1,247 survive** `Q-007`, 149,640 band-power figures over them.
+
+**Protocol inherited, not restated**: `C-1` of
+[`validation-protocol.md`](../../science/validation-protocol.md), entire. This PRD adds no rule to
+it and relaxes none. Relaxing `C-1` *"is a decision for the owner with a dated note there, not an
+edit"*, and nothing here is such a note.
+
+## 8. Open questions
+
+**Five, all blocking, and that is what keeps this PRD in `draft`.** Each is a decision whose wrong
+answer still produces a plausible number, which is this repository's definition of a question worth
+asking before the code. Each is written with its trade-off and with a **recommendation marked as a
+recommendation**: the owner approves or overturns each one, and none of them is settled by this
+document.
+
+They are listed in the order they have to be answered, and **they are not one message**.
+[`workflow.md`](../../process/workflow.md): *a message carrying five questions receives one answer
+and four assumptions.* **`D` has a deadline the others do not**, and it is stated at `D`.
+
+### A — Seven classes, or a reduced problem?
+
+Eighteen participants and **ten trials per difficulty band per participant** is the binding
+constraint on this dataset, and `DS-003`'s own datasheet says what follows from it: *"Any
+eight-class result here will have wide intervals, and reporting one without them would be the error
+`Q-005` exists to prevent."* Written of eight, true of seven. Collapsing the seven ordered bands
+into two (easy against hard) or three would give every class far more trials, a far better-behaved
+score, and a first result that looks like something.
+
+- **A1 — The seven Q-value bands, as `Q-011` left them.**
+- **A2 — Collapse the seven into two or three coarser classes**, and report a two- or three-class
+  balanced accuracy.
+
+**Recommended: A1**, and the reason is floor 3 and nothing else. The published **0.269** is a
+**seven-class** group-holdout figure. Reduce the problem and that number stops being comparable with
+ours — a two-class result at 0.58 is not better than 0.269, it is a different question — and
+`Q-004`'s three floors become two, on the dataset where floor 1 is 0.14 points wide and says almost
+nothing. The protocol asks for three floors; A2 leaves the one that separates a real result from a
+flattering one and the one that is free, and discards the only external number in this portfolio.
+**A2's premise is true and is not dismissed**: the intervals on A1 will be wide, and the right answer
+to that is to report them, which `Q-005` already requires.
+
+**Not available as a reduction, and recorded so it is not proposed later**: *baseline against task*.
+`Q-011` decided the rest block is not a class, and using it as one would both contradict a closed
+decision and inflate the result with a trivially separable class — that closure's own words.
+
+### B — Which model?
+
+[`vision.md`](../vision.md) principle 1 asks for **reproducible baselines**. The referent's stack is
+published and was read first-hand, so adopting it is available; and a gradient-boosted tree would
+almost certainly score higher than either.
+
+- **B1 — Multinomial logistic regression, L2, one stated `C`**, with standardisation fitted inside
+  the fold.
+- **B2 — Linear discriminant analysis**, which in its default form has no hyperparameter to state at
+  all.
+- **B3 — The referent's model stack**, for comparability with the 0.269.
+
+**Recommended: B1.** It is describable in one sentence, it is scikit-learn's, its decision is a
+weight per feature and therefore inspectable, and it has **exactly one** hyperparameter — which is an
+argument *for* it here rather than against: one value, written out, visibly frozen. **B2 is the
+serious alternative** and is not dismissed; what is said against it is narrow: a model with no
+hyperparameters does not remove the problem, it moves it into a solver's defaults, and `RF-15` of
+`PRD-003` already decided what this repository thinks of a value that holds because a library's
+default has not changed. **B3 is discarded for `Q-014` option B's reason**, which this repository has
+used twice: matching the referent in some places and not others weakens the comparison *less
+visibly* than diverging from it openly. The preprocessing is already ours in part and the dataset
+version is not theirs. **The referent stays a comparison, not a template.**
+
+### C — Which features does the model see?
+
+`PRD-003`'s `RF-16` emits **120 figures per epoch**: **95 per channel** (19 × 5 frequency bands) and
+**25 per region** (5 × 5). The region figures are **means of the channel figures** — the derivation
+is exact, by that requirement's own words — so a feature set containing both contains the same
+information twice, and for a linear model each region column is an exact linear combination of its
+channels' columns.
+
+- **C1 — Per channel only**, 95 features.
+- **C2 — Per region only**, 25 features.
+- **C3 — Both**, 120 features.
+
+**Recommended: C1.** `RF-16` chose per channel as the primary object deliberately and left the
+topographic claim *"to whatever consumes it"* — and this PRD is what consumes it. A baseline that
+averages 19 channels into 5 is making that claim in the layer that reports, where nothing downstream
+can undo it. **C3 is discarded on the arithmetic above**, not on taste. **C2 is live and its argument
+is real**: 25 features against roughly 1,177 training rows is far better conditioned than 95, and the
+referent models **per ROI** and emits no per-channel band power at all, so C2 is the feature set
+closest to the figure floor 3 comes from. Which way that cuts is the owner's, because it changes what
+the 0.269 comparison means.
+
+### D — Which band-power feature is frozen as floor 2, and this one cannot wait
+
+`Q-004` requires *a single band-power feature, named and frozen before any score is read*. The
+decision needs four things named together: the **frequency band**, the **scope** (one channel, one
+region, or an aggregate), **which** channel or region, and whether the floor uses `RF-17`'s
+`log10(power / footing)` — the object the model sees — or the absolute power.
+
+**This decision has to be taken blind, on purpose, and postponing it makes it worthless.** Once the
+first score is visible the choice cannot honestly be made at all: `C-1` counts a value chosen by
+looking at scores as leakage, and a floor picked from candidates after the model has scored is a
+floor selected to be beaten. There is no way to recover this later and no way to detect from the
+artefact that it happened — which is why `RF-1` spends a whole requirement on the ordering and `CA-3`
+spends a test on it. **An answer of "decide it when we get there" is an answer that deletes floor 2.**
+
+- **D1 — `theta` at `Fz`**, as `RF-17`'s log-ratio against that participant's own footing.
+- **D2 — `alpha` at `Pz`**, same shape.
+- **D3 — `theta` over the `frontal` region**, same shape, which is the region-scoped version of D1 and
+  the one consistent with C2.
+
+**Recommended: D1.** Frontal-midline theta is the single most-cited spectral correlate of task
+demand, and the referent **singles out `Fz` theta by name** — `RF-16` records that it does, alongside
+the F4−F3 alpha asymmetry, which is not available here because `Q-004` asks for **one** feature and
+an asymmetry is two. The log-ratio rather than the absolute power, so that the floor is computed on
+**the same object the model sees** and a difference between them is the model and not the units.
+
+**One band-level constraint binds all three options and is not a preference**: the floor may not be
+`delta` or `highbeta`. `Q-014`'s closure permits no claim about those two on this signal — `delta`
+retains **0.02 %** of the power at 1 Hz under the zero-phase application and `highbeta` ends on a
+**-6 dB** edge — so a floor built on either would be a figure about the filter, competing against a
+model that is not. `theta`'s lower edge is `delta`'s upper and is **1.21 %** attenuated at 4 Hz;
+`alpha` is the only band clean at both edges, which is D2's argument.
+
+### E — Where does this PRD stop?
+
+- **E1 — One baseline**, every hyperparameter fixed in advance, no selection of any kind. Model
+  selection, nested folds and anything chosen by looking at a score belong to a later PRD.
+- **E2 — Include a small, honestly nested selection here**, so the first result is not needlessly
+  weak.
+
+**Recommended: E1**, which is what §3 is written against. Nested selection is not a paragraph of
+extra code: it is an inner split inside each of the eighteen folds, its own reporting rule, its own
+failure modes, and a new way for the first result this project ever publishes to be wrong. `Q-005`'s
+closure already parked the shape of hyperparameter selection for *"the PRD that first fits a model"*
+— that is this one, and the recommendation is that it park it one PRD further, having produced the
+number that says whether the selection is worth building.
+
+**E2's cost, stated fairly:** the first result will be lower than it needs to be, and somebody will
+want to improve it. That is the point at which the protection described in §1 is already gone, and
+the improvement happens with a floor that was frozen while it still could be.
+
+### Recorded as not open, because each was asked and answered while writing this
+
+- **Does this need an ADR?** No. `ops/experiments/` is already specified by
+  `architecture/overview.md` and `scikit-learn` is already in its stack table. A subcommand over
+  modules that exist is packaging. **If review disagrees, that is the owner's call and this PRD
+  waits.**
+- **Does the bootstrap of `RF-10` need its own decision?** No. `Q-005` already names it — a
+  percentile bootstrap over participants, *where a single interval is wanted* — and `RF-18` makes its
+  seed a recorded constant. It is an option on the output, not a second estimator.
+- **Does `RF-1`'s history check make CI depend on `git`?** It makes one test depend on a checkout,
+  which `test_docs_contract.py` already does and skips without, and the skip is safe because the
+  ordering it guards is also recorded in the experiment record's first row (`RF-1`, part 3).
+
+## 9. History
+
+| Date | Change | Reason |
+|---|---|---|
+| 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
+| 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §1 states the label has **seven** classes, in the Problem section | The task this PRD was written from specified **eight**, reading `DS-003`'s name and the project specification rather than `Q-011`, which the owner closed on 2026-12-11: the rest block is **not a class**, it is `Q-012`'s footing, and no events file carries `baseline` in `difficulty_range`. An eight-class result would be inflated by one trivially separable class and **not comparable with 0.269, which is a seven-class figure**. The error was caught before any requirement was written and is recorded here because it is the exact trap `events.py`'s docstring names |
