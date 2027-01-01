@@ -440,6 +440,49 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   with_std=True)`; `LogisticRegression` with `penalty="l2"`, **`C=1.0`**, `solver="lbfgs"`,
   `tol=1e-4`, `fit_intercept=True`, `class_weight=None` and **`max_iter=1000`**.
 
+  > ***Amended 2027-01-01 by the owner, story `#202`: two of those values no longer exist.***
+  > `scikit-learn` **1.10** removed `penalty` outright and deprecated `C` (removed in 1.14). The
+  > values above are kept as written because this repository corrects by amendment and not by
+  > edit; **what the code uses is the list below**, which is the same estimator under the names the
+  > library now has:
+  >
+  > `StandardScaler(with_mean=True, with_std=True)`; `LogisticRegression` with **`alpha=1.0`**,
+  > **`l1_ratio=0.0`**, `solver="lbfgs"`, `tol=1e-4`, `fit_intercept=True`, `class_weight=None` and
+  > **`max_iter=1000`**. Nine values, not eight.
+  >
+  > **`alpha=1.0` is `C=1.0`, and `l1_ratio=0.0` is `penalty="l2"`.** The library documents
+  > `alpha = 1/C`; this repository does not report a documented claim as a measured one, so it was
+  > measured, on 2027-01-01 with `scikit-learn` 1.10.0 on `x86_64-apple-darwin`, over a
+  > 140 x 20 matrix with seven classes:
+  >
+  > ```
+  > uv run python -c "import numpy as np; from sklearn.linear_model import LogisticRegression; \
+  >   rng = np.random.default_rng(7); x = rng.normal(size=(140, 20)); \
+  >   y = rng.choice(list('abcdefg'), 140); \
+  >   a = LogisticRegression(C=1.0, solver='lbfgs', tol=1e-4, fit_intercept=True, \
+  >       class_weight=None, max_iter=1000).fit(x, y); \
+  >   b = LogisticRegression(alpha=1.0, l1_ratio=0.0, solver='lbfgs', tol=1e-4, \
+  >       fit_intercept=True, class_weight=None, max_iter=1000).fit(x, y); \
+  >   print(np.abs(a.coef_ - b.coef_).max(), np.abs(a.intercept_ - b.intercept_).max())"
+  > 0.0 0.0
+  > ```
+  >
+  > Coefficients, intercepts and predictions identical. **That is a measurement on one version and
+  > one machine and not a proof**, which is why the command is here: a later version that moves
+  > either value has to be seen to move it.
+  >
+  > *Why amend rather than pin `scikit-learn<1.10`.* `C` leaves in 1.14 regardless, so the pin
+  > defers this decision rather than settling it, and freezes the estimator's line meanwhile. The
+  > deciding argument is this requirement's own: it already refuses to pass **`multi_class`**
+  > because the library is removing it, and asserts the behaviour over the fitted object instead.
+  > `penalty` is in exactly that position today, and the same reasoning answers it the same way.
+  >
+  > *What the amendment strengthens.* In 1.10 `solver` defaults to `"auto"` and `max_iter` to
+  > `100`. Two values that were *a default written out* are now **departures** from what the
+  > library would do unaided - so the premise of this requirement, *a value that holds because a
+  > library's default has not changed is not a value this repository can report*, is better served
+  > after the amendment than before it.
+
   **Four of those are decisions and not transcriptions of a default**, and each is stated with its
   reason because a value that enters every number this project reports should not have to be
   inferred:

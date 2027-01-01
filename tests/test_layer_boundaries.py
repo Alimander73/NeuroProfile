@@ -105,6 +105,13 @@ MNE_MODULES = frozenset({"mne"})
 # filters or resamplers: RF-7's filter stays MNE's at ADR-0006's second call site, and a second use
 # of scipy is a new decision with its own reason.
 SCIPY_ALLOWED: frozenset[str] = frozenset({"neuroprofile/signal/spectra.py"})
+
+# Modules permitted to import the estimator. PRD-005's story #202 adds exactly one, and what
+# makes the list worth keeping is CA-3: `models/floor.py`'s commit has to be an ancestor of the
+# commit that adds a module fitting a model, and "a module that fits a model" is defined as one
+# importing scikit-learn. A second name here is a second place CA-3 has to order.
+SKLEARN_ALLOWED: frozenset[str] = frozenset({"neuroprofile/models/estimator.py"})
+SKLEARN_MODULES = frozenset({"sklearn"})
 SCIPY_MODULES = frozenset({"scipy"})
 
 NETWORK_MODULES = frozenset(
@@ -191,6 +198,11 @@ def mne_calls(source: str) -> list[str]:
 def scipy_calls(source: str) -> list[str]:
     """Where this source imports scipy. `RF-18`: one named place, and this is how that is kept."""
     return sorted(_import_hits(ast.parse(source), SCIPY_MODULES))
+
+
+def sklearn_calls(source: str) -> list[str]:
+    """Where this source imports the estimator. `RF-19`: one named place, and `CA-3` orders it."""
+    return sorted(_import_hits(ast.parse(source), SKLEARN_MODULES))
 
 
 def os_probes(source: str) -> list[str]:
@@ -391,6 +403,34 @@ def test_only_the_one_permitted_module_imports_scipy(module: Path) -> None:
         f"{relative(module)} imports scipy:\n  " + "\n  ".join(hits) + "\n"
         "RF-18 permits it in one place only: the spectrum of story #117. A second use of scipy is "
         "a new decision with its own reason, and RF-7's filter stays MNE's."
+    )
+
+
+@pytest.mark.parametrize("module", modules(PACKAGE), ids=relative)
+def test_only_the_one_permitted_module_imports_the_estimator(module: Path) -> None:
+    """`RF-19` of `PRD-005`, and the definition `CA-3` depends on.
+
+    `CA-3` orders *the commit that adds a module fitting a model* after the frozen floor's, and
+    what it looks for is a module in the model layer importing `scikit-learn`. Keeping that to one
+    named place is what makes the ordering check about a file a reviewer can point at rather than
+    about a shape that might be anywhere.
+    """
+    if relative(module).removeprefix("src/") in SKLEARN_ALLOWED:
+        pytest.skip("permitted by SKLEARN_ALLOWED")
+    hits = sklearn_calls(module.read_text(encoding="utf-8"))
+    assert hits == [], (
+        f"{relative(module)} imports scikit-learn:\n  " + "\n  ".join(hits) + "\n"
+        "RF-19 names two steps in one module. A second place that fits a model is a second place "
+        "CA-3 has to order against the frozen floor, and a new decision with its own reason."
+    )
+
+
+def test_the_estimator_is_imported_from_exactly_the_one_place_rf_19_names() -> None:
+    """The guard, not the skip: the check above passes with a second name in the set."""
+    assert sorted(SKLEARN_ALLOWED) == ["neuroprofile/models/estimator.py"], (
+        f"SKLEARN_ALLOWED has changed: {sorted(SKLEARN_ALLOWED)}. RF-19 of PRD-005 puts the "
+        "estimator in one module, and CA-3 orders that module's first commit after the frozen "
+        "floor's. Adding a name here adds something CA-3 must order."
     )
 
 
