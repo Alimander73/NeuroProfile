@@ -38,11 +38,27 @@ refuses rather than raising** (`#155`): a recording that **matches its digest an
 is a case verification cannot see, and it is now a sentence naming the file and exit `2` in **both**
 places samples are read — the first participant at `next(walking)`, every later one inside
 `write_both`, where the promise *nothing was written* is kept by unlinking every partial.
-**Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
+**`PRD-005` is written and its five decisions are all answered** (2027-01-01, **`ready`**, pull request `#195`, **not merged**, epic **`#198`** sliced into nine stories `#199`–`#207`): the label is the seven Q-value bands, floor 2 is `theta` at `Fz`, the estimator is multinomial logistic regression with its eight values written out, the model sees the 95 per-channel figures, and the **shape** of any later hyperparameter selection is specified there while nothing in it selects. **`CA-10` is ticked**, by the owner's own comment on that pull request — where `definition-of-done.md` puts an owner's tick — and `CA-11` cannot be, since it needs a first result. He moved it to **`ready`** the same day (`workflow.md` step 3) and asked for the slice: epic **`#198`**, nine stories, each requirement cited exactly once. **`#199` must be the first implementation commit** — `CA-3` reads the repository's history and fails unless the frozen floor's constant precedes the module that fits a model, which is the one requirement here that a story order can destroy. **Story `#199` is started**: the frozen floor's constant is in code as `theta` at `Fz` with its ordering check, open as pull request `#208` **stacked on `#195`** and not merged. The other eight have not been started. **`src/` still computes no metric** - `#199` adds a declaration and a guard and nothing else, and `RF-1`'s own check **skips** until `#202` adds a module that imports the estimator, which is why that check is exercised in both directions against constructed repositories instead. **Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
 2026-12-29**: every result carries **three floors** — chance/majority, one band-power feature
-**frozen before any score**, the published **0.269** with its protocol — in **balanced accuracy**, as
-**per-participant scores with median and IQR**, never a symmetric interval. **The third floor is qualified**: the
-0.269 is cited with **`Q-019`**. Nothing in `src/` computes a metric yet.
+**frozen before any score**, the published group-holdout figure with its protocol — in **balanced
+accuracy**, as **per-participant scores with median and IQR**, never a symmetric interval. **The
+third floor's figure is `0.201` since the owner amended `Q-004` on 2027-01-01**, and it is cited with
+**`Q-019`** and with its protocol in full: **EEG alone, group-holdout, a seven-class scenario
+carrying a `baseline` class with one band dropped, best of eleven models with per-fold inner
+selection, 13 of 18 participants, 153 features**. **It is not 0.269**, which the publication's
+scenario table — read first-hand 2027-01-01, `sha256 ba279a14…` — shows to be a mean across **five
+class scenarios** (8, 7, 7, 4, 3 classes, every one carrying a `baseline` class) **and four
+modalities**: *(arithmetic)* Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875. **No scenario
+matches a seven-class problem without a baseline class**, so 0.201 is the nearest honest number and
+not an equivalent one, and it is still a **maximum over eleven models** where this project will fit
+one. Nothing in `src/` computes a metric yet — and **`features.py` and `provenance.py` still name
+0.269 in caveats a reader meets on every reported row**, with tests pinning the string. They are not
+wrong in what they say (they are about `RF-17`'s reconstruction of the referent's operator, not about
+the floor), but the number is no longer floor 3's. Open as **`#196`**, reported and deliberately not
+fixed in the pull request that moved the other seven.
+
+**So the figure a reader meets is not yet the figure in force**, and that is the state until `#196`
+lands: the documentation says 0.201 in all seven places and the code still says 0.269.
 
 **What a refusal means, decided 2026-12-30** (`#176`). Two bases in `neuroprofile/refusal.py`, a
 module that **imports nothing but `__future__`**: `RefusalError` is *this input cannot be processed*,
@@ -131,9 +147,10 @@ and average reference** is a divergence from the referent, not the match it was 
 this project holds **v1.1.0**, and that rests on a checksum rather than a DOI string — `sub-001`'s
 `.eeg` is the v1.1.0 annex key exactly. The dataset's own `CHANGES` says v1.0.6's EEG was
 **inadvertently scaled by 10⁶ and was not true microvolts**, corrected in v1.1.0, with *"anyone who
-used EEG amplitudes from an earlier version should re-download"*. **So the published 0.269 was
-computed on a release its maintainers have since corrected**, which `C-1`'s *Reporting* line now
-says.
+used EEG amplitudes from an earlier version should re-download"*. **So the published figure floor 3
+cites — `0.201` since 2027-01-01, and the 0.269 it replaced — was computed on a release its
+maintainers have since corrected**, which `C-1`'s *Reporting* line now says. The amendment changes
+which cell of that run is cited and not the run, so `Q-019` travels with it unchanged.
 
 **`Q-019` is closed, corrected and measured, and what it feared did not happen.** Opened 2026-12-29
 on the referent rescaling 15 of 18 participants by 1e-6, it was corrected the next day — that was its

@@ -71,6 +71,7 @@ owner's to authorise, and it is also the box of
 | [PRD-002](product/prd/PRD-002-preprocessing-and-epoching.md) | Preprocessing and epoching: `DS-003`'s calc windows, labelled and leak-free | **done** | `DS-003` alone |
 | [PRD-003](product/prd/PRD-003-feature-extraction.md) | Feature extraction: the first numbers this repository computes, each carrying what it may not claim | **done** | `DS-003` alone |
 | [PRD-004](product/prd/PRD-004-the-reporting-command.md) | The reporting command: the first table a person can open | **done** 2026-12-28, epic [#138](https://github.com/Alimander73/NeuroProfile/issues/138) closed — six stories, `CA-7` and `CA-8` ticked by the owner | `DS-003` alone |
+| [PRD-005](product/prd/PRD-005-the-first-baseline.md) | The first baseline: the first number this repository has to defend, and the floor that is fixed before it | **ready** 2027-01-01 — **all five decisions answered** that day (the label, the seven Q-value bands; the frozen floor, `theta` at `Fz`; the estimator, multinomial logistic regression with its eight values written out; the feature set, the 95 per-channel figures; and the **shape** of hyperparameter selection written here while nothing here selects), **`CA-10` ticked** by the owner on `#195` and `status: ready` his same-day call. epic **`#198`**, sliced into nine stories `#199`–`#207` with every requirement cited exactly once, of which **`#199` is started** (pull request `#208`, stacked on `#195`); `CA-11` needs a result and there is none | `DS-003` alone, `C-1` alone |
 
 **`DS-003` is on disk since 2026-12-10**, by the owner's `ADR-0003` approval: EEG only, 135 files,
 397,328,122 bytes, every checksum verified. *Widened 2026-12-11* — the owner reversed that narrower
@@ -252,7 +253,11 @@ section with the same contents.* `Q-004` *and* `Q-005` *closed the same day on
 the owner's* **option A** *in each, the baremo in two halves:* `Q-004` *gives every result* **three
 floors** — *chance and the majority class, a single band-power feature named and frozen before any
 score is read, and the published* **0.269** *group-holdout figure with its protocol* — ***qualified
-the same day***, *so that protocol now cites* `Q-019` *as well as the split. And* `Q-005`
+the same day***, *so that protocol now cites* `Q-019` *as well as the split.* ***And amended
+2027-01-01, when the publication's scenario table was read first-hand: the 0.269 is a mean across
+five class scenarios and four modalities, so floor 3's figure is now the per-cell*** **0.201** —
+***EEG alone, group-holdout, seven classes including a baseline class, best of eleven models, 13 of
+18 participants.*** *And* `Q-005`
 *fixes the metric as* **balanced accuracy**, *reported as the* **per-participant scores with their
 median and interquartile range**, *never a mean with a symmetric interval. The arithmetic that
 decided which floor matters: on the surviving set chance is* **14.29 %** *and the majority class*
