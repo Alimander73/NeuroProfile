@@ -23,6 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
+from sklearn import __version__ as _sklearn_version  # type: ignore[import-untyped]
 from sklearn.linear_model import LogisticRegression  # type: ignore[import-untyped]
 from sklearn.pipeline import Pipeline  # type: ignore[import-untyped]
 from sklearn.preprocessing import StandardScaler  # type: ignore[import-untyped]
@@ -33,7 +34,16 @@ from ..validation import Epoch, Fold
 from .folds import PARTICIPANT_COLUMN, TRIAL_COLUMN, epochs_of
 from .labels import LABEL_COLUMN, band_of
 
-__all__ = ["Design", "Fitted", "STANDARDISER", "CLASSIFIER", "design_of", "fit_inside", "pipeline"]
+__all__ = [
+    "Design",
+    "Fitted",
+    "STANDARDISER",
+    "CLASSIFIER",
+    "design_of",
+    "fit_inside",
+    "pipeline",
+    "version",
+]
 
 _CHANNELS: tuple[str, ...] = tuple(
     sorted({channel for region in REGIONS.regions for channel in region.channels})
@@ -123,6 +133,16 @@ class Fitted:
     @property
     def held_out(self) -> int:
         return len(self.rows_held_out)
+
+
+def version() -> str:
+    """The estimator library's version, for `RF-12`'s row.
+
+    It lives here because `SKLEARN_ALLOWED` names exactly one module and a second import would
+    make that list two names long for a version string. A caller that needs the figure asks the
+    one module permitted to know it.
+    """
+    return str(_sklearn_version)
 
 
 def pipeline() -> Pipeline:

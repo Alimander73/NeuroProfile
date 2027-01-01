@@ -32,6 +32,7 @@ __all__ = [
     "RecordError",
     "Run",
     "append",
+    "first_commit_adding",
     "head_commit",
     "rows_of",
 ]
@@ -173,6 +174,45 @@ def head_commit(repository: Path) -> str:
             "cannot name its commit cannot be recorded, because RF-12 requires it."
         )
     return finished.stdout.strip()
+
+
+def first_commit_adding(repository: Path, path: Path) -> str:
+    """The commit that first added `path`, which `RF-1` part 3 makes the floor's row state.
+
+    A sibling of `head_commit` and here for its reason: a commit passed in by a caller is a commit
+    that can be wrong without anything noticing. `--diff-filter=A` with the oldest line taken is
+    the addition; `#199` asserts the ordering this figure exists to make checkable.
+    """
+    try:
+        finished = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [
+                "git",
+                "-C",
+                str(repository),
+                "log",
+                "--diff-filter=A",
+                "--format=%H",
+                "--",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as unavailable:  # pragma: no cover - git is present wherever this runs
+        raise RecordError(f"git could not be run to read the commit: {unavailable}") from None
+    if finished.returncode != 0:
+        raise RecordError(
+            f"git could not read the history of {path} in {repository}: {finished.stderr.strip()}."
+        )
+    commits = [line for line in finished.stdout.split("\n") if line.strip()]
+    if not commits:
+        raise RecordError(
+            f"git records no commit adding {path}. RF-1 part 3 requires the floor's row to name "
+            "the commit of the frozen constant, and an uncommitted constant has none - which is "
+            "the ordering CA-3 refuses, reached from the record's side."
+        )
+    return commits[-1].strip()
 
 
 def rows_of(ledger: Path) -> tuple[dict[str, str], ...]:
