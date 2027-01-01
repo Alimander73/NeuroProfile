@@ -123,6 +123,20 @@ chance at 14.29 %, the majority class at 14.43 %, the 0.269 — is arithmetic ov
 > the publication's scenario table, read first-hand and recorded with its digest, as `stage2`,
 > `stage4` and `stage5` were — and not resolve it. §8 `A` carries the same note, because that is the
 > decision it reaches.
+>
+> ***Settled the same day, and the datasheet was right.*** The scenario table was read — §8 `A`
+> carries it in full, with the fetch and the digest. The 0.269 is a mean across **five label spaces
+> of 8, 7, 7, 4 and 3 classes** and across **four modalities**, each cell the best of eleven models.
+> **`Q-011`'s sentence is wrong on this point**, and so is its other half — *the reference pipeline
+> does not create such a class either* — because **every one of the five scenarios carries
+> `baseline` as a class**. What `Q-011` measured stands: no **events file** has `baseline` in
+> `difficulty_range`, in any of the 18. The pipeline constructs the class; the files do not hold it,
+> and this repository inferred from the second to the first.
+>
+> **Seven classes is still unaffected**, which is why this qualification sits beside that claim and
+> not against it: `Q-011` decided the label on the measurement, and the measurement is the half that
+> held. What falls is only the comparability sentence — and it falls for both options, since **no
+> scenario matches seven Q-value bands without baseline**.
 
 ## 2. Outcome
 
@@ -288,6 +302,20 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   number with a protocol alone: with the question, which carries both the referent's unit heuristic
   and the dataset-version correction. `Q-004`'s qualification says *whoever cites the floor cites
   `Q-019` with it*, and here that is a string in a file and a test that fails without it (`CA-5`).
+
+  ***Qualified 2027-01-01 by the reading in §8 `A`, and the qualification is not this PRD's to
+  resolve.*** The figure **0.269** is a mean across **five label spaces** — 8, 7, 7, 4 and 3 classes,
+  each including a `baseline` class — and across **four modalities**, two of which this project does
+  not read; *(arithmetic)* the group-holdout column's four values average to 0.26875. Each cell in it
+  is the **best of eleven models** with per-fold inner selection, on **13** EEG participants and
+  **153** features. **No scenario matches this PRD's label**, so the figure has no
+  single-cardinality counterpart here. The EEG-only per-cell numbers at the nearest cardinalities are
+  **0.201** (seven classes) and **0.170** (eight).
+
+  **What this requirement therefore demands, unchanged in form**: whatever figure `Q-004` names is
+  written with its protocol *and* `Q-019`. **Which figure it names is the owner's**, put to him at
+  §8 `A` with three candidates — 0.269, EEG-only 0.277, or the per-cell 0.201 — and not decided here.
+  Until he answers, this requirement's subject is *the figure `Q-004` names*, which is 0.269.
 - **RF-9 — Floor 1 is reported even though it says almost nothing here, and the reason travels with
   it.** On the surviving set chance is **14.29 %** and the majority class **14.43 %** — `Q-004`'s
   arithmetic over `[177, 178, 178, 178, 178, 178, 180]`, labelled there as arithmetic and not as
@@ -539,6 +567,49 @@ They are listed in the order they have to be answered, and **they are not one me
 and four assumptions.* **`D` has a deadline the others do not**, and it is stated at `D`.
 
 ### A — Seven classes, or a reduced problem?
+
+> ***The precondition is discharged, 2027-01-01, and it settled more than this question.*** The
+> scenario table was read first-hand from the publication's open-access full text — Europe PMC,
+> `PMC13405904`, 257,896 bytes, `sha256 ba279a14…`, **CC BY**, never into this repository — and the
+> reading is in
+> [`logbook/2027-01/2027-01-01T1342-the-scenario-table-read-first-hand.md`](../../logbook/2027-01/2027-01-01T1342-the-scenario-table-read-first-hand.md)
+> with its command.
+>
+> **The five scenarios, which nothing here had:** `all_bins` (**8** classes, baseline + Q1…Q7),
+> `omit_easiest` (**7**, baseline + Q2…Q7), `omit_hardest` (**7**, baseline + Q1…Q6),
+> `4class_omit_hardest` (**4**, baseline + three groups, Q7 dropped) and `low_high_omit_hardest`
+> (**3**, baseline + two groups, Q7 dropped). **Every one of the five includes `baseline` as a
+> class**, and four of the five discard a difficulty band.
+>
+> **So `A`'s premise is gone in both directions, and the answer is not the other option.** There is
+> **no scenario that matches this PRD's label** — seven Q-value bands *without* baseline — so no
+> single-cardinality external figure exists for `A1` **or** for `A2`. The question is no longer
+> *which cardinality keeps the comparison*; there is no cardinality that does.
+>
+> **What the number actually is.** Table 4's group-holdout column is Fused **0.309**, EEG **0.277**,
+> pupillometry **0.267**, ECG **0.222**, and *(arithmetic, not measurement)* their mean is
+> **0.26875** — the 0.269. A mean across **four modalities and five label spaces**, two of the
+> modalities unread by this project. And each cell inside it is the **best of eleven models** with
+> per-fold inner 3-fold selection, while `RF-5` and `E` fit **one** model with every value frozen.
+> The referent's EEG set is **13 participants** and **153 features**; ours is 18 and 95.
+>
+> **The comparable numbers are far below it.** EEG-only, group-holdout, per cell: **0.170** at eight
+> classes and **0.201** at seven, twice — the nearest cardinalities to ours.
+>
+> **What this means for `A` itself**, stated plainly because the question still has to be answered:
+> `A1` keeps the only arguments that survive — seven bands is the resolution the data has, a
+> reduction is derivable from it and the reverse is not, and `Q-005`'s parked option C needs the
+> ordered seven — and it no longer keeps the floor-3 argument it was recommended on. **`A2` gains
+> nothing it did not have**: the reduced-contrast external figure that exists (**0.500**, fused +
+> support vector machine, three classes) is further from this pipeline in modality, label space and
+> cardinality at once.
+>
+> **And one thing that is bigger than `A` and is the owner's.** How floor 3 is **cited** — 0.269, or
+> EEG-only **0.277**, or the per-cell **0.201** at the nearest cardinality, each with its own
+> protocol — is a change to `Q-004`'s third floor. It is put to him with this question and **not
+> decided here**. `Q-004`, `Q-011` and `DS-003`'s datasheet are **not edited**: what they say about
+> this figure is what this repository has said since 2026-12-08, and correcting a closed question's
+> figure is his.
 
 > ***Held 2027-01-01, with its recommendation's own reason withdrawn and a precondition named.***
 > The recommendation below says *the reason is floor 3 and nothing else*, and rests on the 0.269
@@ -844,6 +915,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | The publication's scenario table **read first-hand** on the owner's authorisation; §8 `A`, §1 and `RF-8` carry what it says | Europe PMC `PMC13405904`, 257,896 B, `sha256 ba279a14…`, CC BY, never into this repository. The five scenarios are 8, 7, 7, 4 and 3 classes and **every one carries a `baseline` class**; four discard a band. *(Arithmetic)* the 0.269 is the mean of the group-holdout column's four modalities — Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875 — each cell being the **best of eleven models** with per-fold inner selection, on 13 EEG participants and 153 features. **No scenario matches this PRD's label**, so `A`'s premise falls for both options; EEG-only per cell is **0.201** at seven classes and **0.170** at eight. `Q-011` is wrong on two counts and right on the one it measured. **Seven classes is unaffected.** How floor 3 is cited is the owner's and is put to him with `A`; `Q-004`, `Q-011` and the datasheet are not edited |
 | 2027-01-01 | §8 `A` **held**, its recommendation's own reason withdrawn, and §1 qualified with the same discrepancy | Preparing `A` rather than restating it found that **two documents in force characterise the 0.269 differently**: `Q-011` calls it a seven-class figure, and `DS-003`'s datasheet — written from the publication — captions it *"mean best-balanced accuracy, averaged across **five class scenarios**"*. `A`'s recommendation said *the reason is floor 3 and nothing else* and rested on the first. **What the five scenarios are is recorded nowhere here**; the phrase occurs once in the whole documentation. The answer is not the other option either: a scenario average was never like-for-like with a seven-class figure of ours. What would settle it is the publication's scenario table read first-hand, which is `PRD-003` §8 `A`'s shape. **Seven classes is unaffected** — `Q-011` settled the label on measurement in all 18 events files, not on the 0.269 — and resolving how the third floor is cited is the owner's, since `Q-004` is his |
 | 2027-01-01 | §8 `C` answered by the owner, option **C1**, written out as `RF-20`: the 95 per-channel figures, the 25 regions read and dropped | Answered **on the corrected reading** and not on the wrong one, which is the only reason the correction was worth making before the question. `C3` was live at that moment and lost on interpretability rather than arithmetic — `RF-19`'s decision is one weight per feature, the property that won `B1`, and 25 nonlinear summaries of the other 95 make those weights unreadable as topography. `C2` lost on consistency with `B3`. It also put `RF-1`'s floor **inside the model's own feature set**, `theta` at `Fz` being one of the 95, which `D` could not have guaranteed having been answered first and blind — recorded as luck, not design. **Nothing was measured**: the three feature sets have never been compared here, and comparing them would be the selection by score `C-1` forbids |
 | 2027-01-01 | §8 `C` corrected **before** it was answered: a region figure is not a mean of the channel figures and not a linear combination of their columns | Read in `bands.py` line 646 rather than inferred: the mean is taken over the channel **band powers**, and `RF-17` divides and takes the logarithm after, so a region's figure is `log10(Σ Pᶜ / Σ Fᶜ)` against a channel's `log10(Pᶜ / Fᶜ)`. **There is no exact collinearity**, so `C3` was discarded on arithmetic that was wrong. What survives is that the region is no new measurement but **is** a term a linear model cannot build from the channel columns, so `C3` is feature engineering and not duplication. The recommendation stays `C1` on `RF-16`'s deferral and on interpretability under `RF-19`. The wrong sentences are kept with the correction beside them |
