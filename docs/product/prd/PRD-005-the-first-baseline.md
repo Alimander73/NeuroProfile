@@ -729,6 +729,39 @@ and four assumptions.* **`D` has a deadline the others do not**, and it is state
 > would be ours, would enter every number, and has no published basis *unless the scenario table
 > supplies one*. Which is the same reading.
 >
+> > ***Corrected 2027-01-01, from the same fetched file: it supplies one, and two.*** The condition
+> > in the sentence above is resolved and the answer is yes. Table 3's **mapping** column, read from
+> > the file whose digest `A`'s discharge block records:
+> >
+> > | Scenario | Classes | Mapping |
+> > | --- | --- | --- |
+> > | `all_bins` | 8 | baseline; Q1; Q2; Q3; Q4; Q5; Q6; Q7 |
+> > | `omit_easiest` | 7 | baseline; Q2…Q7 (**Q1 dropped**) |
+> > | `omit_hardest` | 7 | baseline; Q1…Q6 (**Q7 dropped**) |
+> > | `4class_omit_hardest` | 4 | baseline; **low (Q1–Q2); medium (Q3–Q4); high (Q5–Q6)**; Q7 dropped |
+> > | `low_high_omit_hardest` | 3 | baseline; **low (Q1–Q3); high (Q4–Q6)**; Q7 dropped |
+> >
+> > The bands themselves are Q-value intervals: Q2 = 1.5–2.4, Q3 = 2.4–3.3, Q4 = 3.3–4.2,
+> > Q5 = 4.2–5.1, Q6 = 5.1–6.0, Q7 = 6.0–6.9.
+> >
+> > **So `A2`'s cut need not be invented — but neither published cut can be adopted whole**: both
+> > keep `baseline` as a class, which `Q-011` measured out of this project's label, and both **drop
+> > `Q7`**, which discards a band this project holds. What is adoptable is the *boundary* — Q1–Q3
+> > against Q4–Q6, or Q1–Q2 / Q3–Q4 / Q5–Q6 — with Q7's placement still ours and still unpublished.
+> >
+> > **And the same text measures what a reduction buys.** The referent's five 6 s figures, one per
+> > scenario: **0.230, 0.238, 0.247, 0.399, 0.505** as the label space goes 8, 7, 7, 4, 3 — in its own
+> > words, *performance improved as the label space was simplified*. **Which protocol those five are
+> > under is not established by what was read**, so they are not floors and are not cited as any.
+> >
+> > ***(Arithmetic over those figures and the chance level of each scenario, not a measurement.)***
+> > Divided by the chance level of their own label space they read **1.84×, 1.67×, 1.73×, 1.60×,
+> > 1.52×**. **The reduction roughly doubles the headline figure and leaves the distance above chance
+> > no better — slightly worse.** That is the shape of what `A2` buys, measured on the referent rather
+> > than argued: a number that looks twice as good for a reason that is the label space and not the
+> > pipeline, and `Q-004`'s **floor 1 is exactly the floor that exposes it**, since chance moves from
+> > 14.29 % to 33 % with the cut.
+>
 > **Two things this hold does not touch.** `Q-011`'s decision that the rest block is not a class
 > stands on measurement in all 18 events files and has nothing to do with the 0.269. And
 > `A1` keeps one argument the reading cannot take away: **seven bands is the resolution the data
@@ -1035,6 +1068,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `A`'s *«no published basis for the cut»* **corrected from the same fetched file**, and the reduction's effect quantified | Preparing `A` a second time sent me back to the file `A`'s discharge block already records — no new fetch, same digest — for the one thing the first reading did not take: **Table 3's mapping column**. It supplies **two** cuts, `low (Q1–Q2) / medium (Q3–Q4) / high (Q5–Q6)` and `low (Q1–Q3) / high (Q4–Q6)`, so `A2`'s boundary need not be invented. **Neither is adoptable whole**: both keep `baseline` as a class, which `Q-011` measured out of this label space, and both **drop Q7**, a band this project holds — Q7's placement stays ours and unpublished. The same passage gives the referent's five 6 s figures, **0.230, 0.238, 0.247, 0.399, 0.505** across 8, 7, 7, 4 and 3 classes, under a protocol **this reading did not establish**, so they are cited as no floor. *(Arithmetic)* divided by each scenario's own chance level they are **1.84×, 1.67×, 1.73×, 1.60×, 1.52×**: the reduction roughly doubles the headline figure and leaves the distance above chance **slightly worse**. That is what `A2` buys, measured on the referent rather than argued, and **`Q-004`'s floor 1 is the floor that exposes it** |
 | 2027-01-01 | §8 `E` answered by the owner, option **E3** — an option this document had not written — as `RF-21` with `CA-12`: the **shape** of hyperparameter selection is written here and nothing here selects | Preparing `E` rather than restating it found that the question was not the one §8 `E` asked. `Q-005`'s closure sent it here in its own words — *whether the selection is a nested cross-validation or something else belongs to the PRD that first fits a model* — so **E1 would have deferred a question assigned to this PRD while §3 called it out of scope**, and the recommendation *park it one PRD further* was written without that sentence in view. `RF-21` has four clauses, none of them new: selection inside a fold and never across folds (`C-1`'s leakage rule); the inner split grouped over the seventeen training participants (`C-1`'s claim); **whatever the result gets, `RF-1`'s floor gets** — the clause that is not obvious, and which exists only because `B` was answered before `E`, since `RF-19` ties the floor's machinery to the result's; and the selected value reported **per fold** (`RF-12`'s own rule applied to a value that does not exist yet). `CA-12` requires each clause to be **seen to fail** against a stub that selects, because a rule with nothing judging it is the shape `RF-1` exists to refuse. **E2 was live** and gained an argument from the same day's reading — floor 3 is the best of eleven models with per-fold inner selection, so one frozen model against it is asymmetric — and was not taken because a grid over `C` is not eleven model families, while its real obligation survives as clause 3. §3's exclusion **narrows rather than lifts**: no selection runs here. `RF-19`'s `C=1.0` is not revoked |
 | 2027-01-01 | **`Q-004`'s third floor amended by the owner to the per-cell `0.201`**; `RF-7`, `RF-8`, `CA-5` and §3 carry it, and so do six documents outside this PRD | From the three candidates the reading put to him — 0.269, EEG-only 0.277, or this. A floor that averages in pupillometry and ECG is not a floor for a pipeline that reads neither, and one that averages a 3-class scenario into a 7-class one is not a floor for either. `RF-8` now spells the protocol in full and `CA-5` fails on **0.269** appearing as floor 3 at all. Carried in the same pull request to `Q-004`, `C-1`, `definition-of-done.md`, `current-state.md`, `CLAUDE.md`, `DS-003`'s datasheet and `docs/README.md`, because a figure in force in seven places is wrong in seven places at once. **Two costs written into the requirement**: 0.201 is a maximum over eleven models where `RF-19` fits one, and no scenario matches seven bands without a baseline class — the nearest honest number, not an equivalent one. **One consequence reported and not fixed**: `features.py` and `provenance.py` carry caveats naming 0.269 on every reported row, with tests pinning the string; they are not wrong about what they say, but the number is no longer floor 3's, and changing them is a story (§3, and the brief implements nothing) — **opened as `#196`** the same day on the owner's say-so, so until it lands the number a reader meets on a row is not the number `RF-8` requires |
 | 2027-01-01 | The publication's scenario table **read first-hand** on the owner's authorisation; §8 `A`, §1 and `RF-8` carry what it says | Europe PMC `PMC13405904`, 257,896 B, `sha256 ba279a14…`, CC BY, never into this repository. The five scenarios are 8, 7, 7, 4 and 3 classes and **every one carries a `baseline` class**; four discard a band. *(Arithmetic)* the 0.269 is the mean of the group-holdout column's four modalities — Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875 — each cell being the **best of eleven models** with per-fold inner selection, on 13 EEG participants and 153 features. **No scenario matches this PRD's label**, so `A`'s premise falls for both options; EEG-only per cell is **0.201** at seven classes and **0.170** at eight. `Q-011` is wrong on two counts and right on the one it measured. **Seven classes is unaffected.** How floor 3 is cited is the owner's and is put to him with `A`; `Q-004`, `Q-011` and the datasheet are not edited |
