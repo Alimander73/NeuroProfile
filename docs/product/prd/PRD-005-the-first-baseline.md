@@ -95,6 +95,35 @@ So a reader who arrives at this PRD believing the label has eight values will bu
 clears the third floor by adding an easy class to the problem. Every number in this document —
 chance at 14.29 %, the majority class at 14.43 %, the 0.269 — is arithmetic over **seven**.
 
+> ***Qualified 2027-01-01, and the last clause of the paragraph above is where it bites.*** **The
+> claim that the 0.269 is a seven-class figure is this repository's, and its own datasheet says
+> something else.** `Q-011`, closed 2026-12-11, states it in those words. `DS-003`'s datasheet,
+> written 2026-12-08 from the publication itself, captions the table the figure comes from:
+> *"Mean best-balanced accuracy, **averaged across five class scenarios**, 6 s windows"*, and the
+> paper's own caution speaks of *"the 60 scenario–dataset–protocol cells"* and of Bonferroni
+> survivors concentrated in *"the lower-cardinality scenarios"*.
+>
+> *Observation:* two documents in force characterise the same number differently, and the one
+> carrying the scenario qualifier is the one that was read from the publication. *Inference, and
+> only that:* a figure averaged across five class scenarios is **not** a single seven-class figure,
+> so at most one of the two characterisations can stand. *Unknown, and not recorded anywhere here:*
+> **what the five scenarios are.** The phrase occurs exactly once in this whole documentation, in
+> that caption. The publication was read in full on 2026-12-08 and the scenario table was not
+> carried across.
+>
+> **What this does not do.** It does **not** withdraw the third floor, **not** reopen `Q-004` or
+> `Q-011`, and **not** change the label, which `Q-011` settled on grounds that have nothing to do
+> with this — the rest block is not a value of `difficulty_range`, measured in all 18 events files.
+> **Seven classes is unaffected.** What it does is remove the *comparability* argument from the
+> sentence above and from §8 `A`, which leaned on it: if the 0.269 is a scenario average, our
+> seven-class figure was never like-for-like with it either.
+>
+> **Whose it is.** Resolving it is the owner's, because the third floor is `Q-004`'s and `Q-004` is
+> his. What an agent may do is what is done here: state the discrepancy, name what would settle it —
+> the publication's scenario table, read first-hand and recorded with its digest, as `stage2`,
+> `stage4` and `stage5` were — and not resolve it. §8 `A` carries the same note, because that is the
+> decision it reaches.
+
 ## 2. Outcome
 
 A person with this repository, the manifest, the data on disk and `PRD-004`'s table can type **one
@@ -511,6 +540,38 @@ and four assumptions.* **`D` has a deadline the others do not**, and it is state
 
 ### A — Seven classes, or a reduced problem?
 
+> ***Held 2027-01-01, with its recommendation's own reason withdrawn and a precondition named.***
+> The recommendation below says *the reason is floor 3 and nothing else*, and rests on the 0.269
+> being a seven-class figure. **`DS-003`'s datasheet says it is a mean averaged across five class
+> scenarios**, and §1's qualification of the same day carries the discrepancy in full. So this
+> question's recommendation has lost the argument it was made on, and **the answer is not simply the
+> other option**: if the 0.269 is a scenario average, it was never like-for-like with a seven-class
+> figure of ours and it is not made worse by a reduction.
+>
+> **What would settle it**, and it is the shape `PRD-003` §8 `A` used and discharged before its
+> answer rather than after: **read the publication's scenario table first-hand** — Booth, Mehmood
+> and Zeinali (2026), open access via `PMC13405904`, read in full on 2026-12-08 and not recorded on
+> this point — and write down the five scenarios, which protocols each was run under, and whether
+> any single scenario is a group-holdout figure at one cardinality. Three things follow from what it
+> says and none of them can be settled without it: whether a **seven-class** external number exists
+> for `A1`; whether a **reduced-contrast** external number exists for `A2`, which would reverse this
+> question's whole premise; and whether `Q-004`'s third floor should be cited as a scenario average
+> rather than as a figure, which is the owner's and touches a closed question.
+>
+> **`A2` also carries a cut nobody has chosen.** Collapsing seven ordered bands into two or three
+> means deciding **where** — 3 against 4, or 1–2 against 6–7 with the middle dropped — and that cut
+> would be ours, would enter every number, and has no published basis *unless the scenario table
+> supplies one*. Which is the same reading.
+>
+> **Two things this hold does not touch.** `Q-011`'s decision that the rest block is not a class
+> stands on measurement in all 18 events files and has nothing to do with the 0.269. And
+> `A1` keeps one argument the reading cannot take away: **seven bands is the resolution the data
+> has, a reduction is derivable from it afterwards, and the reverse is not** — `Q-005`'s parked
+> option C, the ordered-label error, needs the seven.
+>
+> The paragraphs below are kept exactly as the question was asked, with the one sentence that has
+> lost its basis struck.
+
 Eighteen participants and **ten trials per difficulty band per participant** is the binding
 constraint on this dataset, and `DS-003`'s own datasheet says what follows from it: *"Any
 eight-class result here will have wide intervals, and reporting one without them would be the error
@@ -522,9 +583,12 @@ score, and a first result that looks like something.
 - **A2 — Collapse the seven into two or three coarser classes**, and report a two- or three-class
   balanced accuracy.
 
-**Recommended: A1**, and the reason is floor 3 and nothing else. The published **0.269** is a
-**seven-class** group-holdout figure. Reduce the problem and that number stops being comparable with
-ours — a two-class result at 0.58 is not better than 0.269, it is a different question — and
+**Recommended: A1**, and the reason is floor 3 and nothing else. ~~The published **0.269** is a
+**seven-class** group-holdout figure.~~ *(Struck 2027-01-01: the datasheet says it is averaged across
+five class scenarios — see the hold above. The sentences that follow are kept because they are what
+was argued, and what they were argued from is gone.)* Reduce the problem and that number stops being
+comparable with ours — a two-class result at 0.58 is not better than 0.269, it is a different
+question — and
 `Q-004`'s three floors become two, on the dataset where floor 1 is 0.14 points wide and says almost
 nothing. The protocol asks for three floors; A2 leaves the one that separates a real result from a
 flattering one and the one that is free, and discards the only external number in this portfolio.
@@ -780,6 +844,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `A` **held**, its recommendation's own reason withdrawn, and §1 qualified with the same discrepancy | Preparing `A` rather than restating it found that **two documents in force characterise the 0.269 differently**: `Q-011` calls it a seven-class figure, and `DS-003`'s datasheet — written from the publication — captions it *"mean best-balanced accuracy, averaged across **five class scenarios**"*. `A`'s recommendation said *the reason is floor 3 and nothing else* and rested on the first. **What the five scenarios are is recorded nowhere here**; the phrase occurs once in the whole documentation. The answer is not the other option either: a scenario average was never like-for-like with a seven-class figure of ours. What would settle it is the publication's scenario table read first-hand, which is `PRD-003` §8 `A`'s shape. **Seven classes is unaffected** — `Q-011` settled the label on measurement in all 18 events files, not on the 0.269 — and resolving how the third floor is cited is the owner's, since `Q-004` is his |
 | 2027-01-01 | §8 `C` answered by the owner, option **C1**, written out as `RF-20`: the 95 per-channel figures, the 25 regions read and dropped | Answered **on the corrected reading** and not on the wrong one, which is the only reason the correction was worth making before the question. `C3` was live at that moment and lost on interpretability rather than arithmetic — `RF-19`'s decision is one weight per feature, the property that won `B1`, and 25 nonlinear summaries of the other 95 make those weights unreadable as topography. `C2` lost on consistency with `B3`. It also put `RF-1`'s floor **inside the model's own feature set**, `theta` at `Fz` being one of the 95, which `D` could not have guaranteed having been answered first and blind — recorded as luck, not design. **Nothing was measured**: the three feature sets have never been compared here, and comparing them would be the selection by score `C-1` forbids |
 | 2027-01-01 | §8 `C` corrected **before** it was answered: a region figure is not a mean of the channel figures and not a linear combination of their columns | Read in `bands.py` line 646 rather than inferred: the mean is taken over the channel **band powers**, and `RF-17` divides and takes the logarithm after, so a region's figure is `log10(Σ Pᶜ / Σ Fᶜ)` against a channel's `log10(Pᶜ / Fᶜ)`. **There is no exact collinearity**, so `C3` was discarded on arithmetic that was wrong. What survives is that the region is no new measurement but **is** a term a linear model cannot build from the channel columns, so `C3` is feature engineering and not duplication. The recommendation stays `C1` on `RF-16`'s deferral and on interpretability under `RF-19`. The wrong sentences are kept with the correction beside them |
 | 2027-01-01 | §8 `B` answered by the owner, option **B1**, and written out as `RF-19` with eight values and `CA-2` extended to assert them off the fitted object | Asked and answered the same day as `D`, which completes the freezing `D` began: floor 2 is a feature **and** an estimator, and only the feature had been named. `B3` lost on `Q-014` option B's reason, used here for the third time — matching the referent in some places and not others weakens the comparison *less visibly* than diverging openly — and it also turned out to carry **a precondition this PRD had not stated**: the referent's estimator has never been read here, only its preprocessing pipeline, so `B3` was a decision plus a reading rather than a decision. `B2` was live; it was not taken because a model with no hyperparameters moves them into a solver's defaults rather than removing them. `C=1.0` is recorded as a default written out as our own choice, **picked with no evidence behind it because `C-1` forbids picking it with evidence** |
