@@ -620,9 +620,15 @@ least one automated test that has been **seen to fail**.
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
 
-  > **All five answered 2027-01-01 — options D1, B1, C1, E3 and A1. The condition is satisfied and
-  > this criterion is still not ticked**, because ticking it is his: `definition-of-done.md` records
-  > an owner's tick as **a comment from him on the pull request**, and a chat is not the repository.
+  > **All five answered 2027-01-01 — options D1, B1, C1, E3 and A1 — and `CA-10` is TICKED**, by the
+  > owner's own comment on pull request `#195`
+  > ([`8282585816`](https://github.com/Alimander73/NeuroProfile/pull/195#issuecomment-8282585816),
+  > 2027-01-01), which is where `definition-of-done.md` records an owner's tick: *a chat is not the
+  > repository*. The comment names the box it ticks, lists the five answers, and **names what it does
+  > not tick** — `CA-11`, because no result exists, and the box for criteria exercised against running
+  > software, because this is a document. It also records, separately from the five, his amendment of
+  > `Q-004`'s third floor, which is a change to the validation methodology and not one of this PRD's
+  > questions.
   >
   > It is recorded here and not only at the questions because the value of the five is in *when* they
   > were answered: the label, the floor's feature, the estimator that fits it, the feature set it sits
@@ -672,10 +678,11 @@ edit"*, and nothing here is such a note.
 > `B` is `RF-19` and `CA-2`, `C` is `RF-20`, `E` is `RF-21` and `CA-12`, `A` is `RF-6`. **Every one
 > was answered before any module fits a model and before anything here has computed a score.**
 >
-> **`CA-10`'s condition is satisfied and `CA-10` is not ticked here**: it is owner-only, and
-> [`definition-of-done.md`](../../process/definition-of-done.md) records an owner's tick as **a
-> comment from him on the pull request** — a chat is not the repository. **Moving this PRD out of
-> `draft` is `workflow.md` step 3 and his**, so it stays `draft` until he does it.
+> **`CA-10` is ticked**, by the owner's comment on pull request `#195` of 2027-01-01, which is where
+> [`definition-of-done.md`](../../process/definition-of-done.md) records an owner's tick — a chat is
+> not the repository. **`CA-11` is not and cannot be**: it needs a first result, and none exists.
+> **Moving this PRD out of `draft` is `workflow.md` step 3 and his**, so it stays `draft` until he
+> says so.
 >
 > **The heading, its count and the three paragraphs below it are kept exactly as the questions were
 > asked** — *five, all blocking*, *listed in the order they have to be answered*, *`D` has a deadline
@@ -1160,4 +1167,5 @@ the improvement happens with a floor that was frozen while it still could be.
 
 
 | 2027-01-01 | **Read end to end on the owner's ask, after seven amendments in one day; seven defects found and fixed, none of them in a figure** | A document amended in layers is not a document anybody has read. What the read found: **§1 pointed at `RF-6`** — the label — where it meant `RF-1`, the ordering requirement this PRD exists to carry, so its first page sent a first reader to the wrong page, and that error was in the original draft. **`RF-n` itself collides between this PRD and `PRD-003`** on four numbers — here `RF-16` is *what it refuses*, `RF-2` *the split*, `RF-17` *no network*, `RF-15` *the digest* — and bare references to the feature layer run through §8 as well as §4, in the one document that opens with a section on keeping colliding words apart. §4 and §1 are now spelled out, **§1 carries the resolution rule** for the record in §8, and the worst of it was in `RF-1` and `RF-20`, pointing a reader at the wrong requirement of this very document. **§1 still listed the 0.269** among the figures that are *arithmetic over seven*, now struck. **`CA-12` had landed between `CA-10` and `CA-11`**, falsifying §6's own opening sentence that the last two are the owner's; the owner-only pair is last again and the out-of-order number is explained rather than renumbered, since criteria are cited from outside. **§8's amendment ran on into a stale clause** about which questions are still open. And **the history table read the day backwards from its third row on**, every amendment having been inserted on top of a table that began oldest-first. **No figure, requirement or decision changed**: every defect was a reference, an ordering or a sentence left standing past its fact |
+| 2027-01-01 | **`CA-10` ticked by the owner**, on the pull request and not in a chat | His comment on `#195` ([`8282585816`](https://github.com/Alimander73/NeuroProfile/pull/195#issuecomment-8282585816)) names the box of `definition-of-done.md` it ticks — *anything affecting scope, architecture, scientific methodology or validation was approved explicitly* — lists the five answers as **A1, B1, C1, D1, E3**, records his amendment of `Q-004`'s third floor **separately**, since it is a methodology change and not one of the five, and says which two of the five answers were **not** this document's recommendations and why those recommendations fell. It also names what it does **not** tick: `CA-11`, which needs a result that does not exist, and the box for criteria exercised against running software, this being a document. `#196` is named as **not** a condition of the tick, so the figure in the code is not read as the figure in force. **`status` stays `draft`**: `workflow.md` step 3 is a separate act and also his |
 > ***The rows above read oldest first, which they did not until 2027-01-01.*** The first two were written that way and every amendment after them was inserted on top, so the table told the day backwards from its third row on. It is reordered to match `PRD-003` and `PRD-004`, whose histories read oldest first, and no row's text is changed. **The order the five decisions were answered in is `D`, `B`, `C`, `E`, `A`** — `D` first because it had a deadline, `A` last because it needed a reading — and that is now what the table shows.
