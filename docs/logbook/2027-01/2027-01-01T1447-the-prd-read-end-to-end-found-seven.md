@@ -61,9 +61,19 @@ What caught them was reading the document from the top with nothing else open. *
 mechanism proposed here**, and that is the honest report rather than a gap left implicit: a test that
 knew `RF-6` was the wrong requirement would have to know what the paragraph meant.
 
-One thing is cheap and is not proposed as a fix for the above, only noticed: **the `RF-n` collision is
-mechanical** — a document could be checked for bare `RF-n` references that also exist in a PRD it
-depends on. It would have caught defect 2 and none of the other six.
+One thing looked cheap and is **not**: I wrote that the `RF-n` collision was mechanical — that a
+document could be checked for bare `RF-n` references that also exist in a PRD it depends on.
+
+> ***Corrected the same day, measured before the check was written, and the claim does not survive.***
+> Every PRD numbers from `RF-1`, so every number shared with a dependency is ambiguous to a machine:
+> such a check would flag **208 existing references** across `PRD-002`–`PRD-005` (40, 64, 18, 86),
+> almost all correct. And the clean narrow variant — *a bare `RF-n` this document does not define* —
+> **would have passed on all four of defect 2's references**, since `RF-16`, `RF-17`, `RF-2` and
+> `RF-15` all exist in `PRD-005`. There is no check between *flags 208 correct references* and *flags
+> nothing*: what made those four wrong was what the sentence meant, which is the same wall the other
+> six hit. **So all seven are reading and none is mechanical.** The id collision is structural —
+> fixing it means qualified or global requirement ids across five PRDs — and that is the owner's, open
+> as [`#197`](https://github.com/Alimander73/NeuroProfile/issues/197) with the measurement in it.
 
 ## Unchanged
 
