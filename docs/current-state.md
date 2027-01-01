@@ -52,7 +52,13 @@ modalities**: *(arithmetic)* Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 
 matches a seven-class problem without a baseline class**, so 0.201 is the nearest honest number and
 not an equivalent one, and it is still a **maximum over eleven models** where this project will fit
 one. Nothing in `src/` computes a metric yet — and **`features.py` and `provenance.py` still name
-0.269 in caveats a reader meets**, which is a story to cut and not a documentation edit.
+0.269 in caveats a reader meets on every reported row**, with tests pinning the string. They are not
+wrong in what they say (they are about `RF-17`'s reconstruction of the referent's operator, not about
+the floor), but the number is no longer floor 3's. Open as **`#196`**, reported and deliberately not
+fixed in the pull request that moved the other seven.
+
+**So the figure a reader meets is not yet the figure in force**, and that is the state until `#196`
+lands: the documentation says 0.201 in all seven places and the code still says 0.269.
 
 **What a refusal means, decided 2026-12-30** (`#176`). Two bases in `neuroprofile/refusal.py`, a
 module that **imports nothing but `__future__`**: `RefusalError` is *this input cannot be processed*,

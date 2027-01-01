@@ -72,6 +72,15 @@ Fixing it is a **story**: `PRD-005` §3 consumes that layer rather than modifyin
 this PRD was written under implements nothing. It is reported here in the shape `PRD-004` reported
 `#155` — named, with what it is and what it is not, and left for an issue.
 
+> ***Addendum, same day, after the owner read this***: opened as
+> [`#196`](https://github.com/Alimander73/NeuroProfile/issues/196), labelled `bug` and
+> `documentation`. The issue carries the sites, the two tests that pin the string, what the fix must
+> keep intact, and one thing it asks be **checked rather than assumed** — `features.py` says the
+> published figure was *obtained from the referent's own feature*, which with **153 features** and
+> **the best of eleven models** is looser than this repository's standard. **Until it lands, the
+> figure a reader meets on a reported row is not the figure in force**, and that is said in
+> `current-state.md` rather than left to whoever next reads the caveat.
+
 ## What is still open
 
 **`PRD-005` §8 `A`** — seven classes or a reduced problem — **is still open.** This decision settled
