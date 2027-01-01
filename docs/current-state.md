@@ -40,9 +40,19 @@ places samples are read — the first participant at `next(walking)`, every late
 `write_both`, where the promise *nothing was written* is kept by unlinking every partial.
 **Nothing is a result**: no split, no model, no metric, no interval. **`Q-004`/`Q-005` closed
 2026-12-29**: every result carries **three floors** — chance/majority, one band-power feature
-**frozen before any score**, the published **0.269** with its protocol — in **balanced accuracy**, as
-**per-participant scores with median and IQR**, never a symmetric interval. **The third floor is qualified**: the
-0.269 is cited with **`Q-019`**. Nothing in `src/` computes a metric yet.
+**frozen before any score**, the published group-holdout figure with its protocol — in **balanced
+accuracy**, as **per-participant scores with median and IQR**, never a symmetric interval. **The
+third floor's figure is `0.201` since the owner amended `Q-004` on 2027-01-01**, and it is cited with
+**`Q-019`** and with its protocol in full: **EEG alone, group-holdout, a seven-class scenario
+carrying a `baseline` class with one band dropped, best of eleven models with per-fold inner
+selection, 13 of 18 participants, 153 features**. **It is not 0.269**, which the publication's
+scenario table — read first-hand 2027-01-01, `sha256 ba279a14…` — shows to be a mean across **five
+class scenarios** (8, 7, 7, 4, 3 classes, every one carrying a `baseline` class) **and four
+modalities**: *(arithmetic)* Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875. **No scenario
+matches a seven-class problem without a baseline class**, so 0.201 is the nearest honest number and
+not an equivalent one, and it is still a **maximum over eleven models** where this project will fit
+one. Nothing in `src/` computes a metric yet — and **`features.py` and `provenance.py` still name
+0.269 in caveats a reader meets**, which is a story to cut and not a documentation edit.
 
 **What a refusal means, decided 2026-12-30** (`#176`). Two bases in `neuroprofile/refusal.py`, a
 module that **imports nothing but `__future__`**: `RefusalError` is *this input cannot be processed*,
@@ -131,9 +141,10 @@ and average reference** is a divergence from the referent, not the match it was 
 this project holds **v1.1.0**, and that rests on a checksum rather than a DOI string — `sub-001`'s
 `.eeg` is the v1.1.0 annex key exactly. The dataset's own `CHANGES` says v1.0.6's EEG was
 **inadvertently scaled by 10⁶ and was not true microvolts**, corrected in v1.1.0, with *"anyone who
-used EEG amplitudes from an earlier version should re-download"*. **So the published 0.269 was
-computed on a release its maintainers have since corrected**, which `C-1`'s *Reporting* line now
-says.
+used EEG amplitudes from an earlier version should re-download"*. **So the published figure floor 3
+cites — `0.201` since 2027-01-01, and the 0.269 it replaced — was computed on a release its
+maintainers have since corrected**, which `C-1`'s *Reporting* line now says. The amendment changes
+which cell of that run is cited and not the run, so `Q-019` travels with it unchanged.
 
 **`Q-019` is closed, corrected and measured, and what it feared did not happen.** Opened 2026-12-29
 on the referent rescaling 15 of 18 participants by 1e-6, it was corrected the next day — that was its

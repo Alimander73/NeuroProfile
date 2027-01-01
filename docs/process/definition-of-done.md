@@ -41,7 +41,11 @@ its own, which is deliberate.
       commit. A metric quoted without its row does not count.
 - [ ] **`Q-004`'s three floors** are reported next to it, each with its own split: the chance
       level and the majority class, a single band-power feature named and frozen before any score
-      was read, and the published group-holdout figure with its protocol — **0.269** for `DS-003`.
+      was read, and the published group-holdout figure with its protocol — for `DS-003`, **0.201**
+      since the owner's amendment of 2027-01-01: **EEG alone, group-holdout, a seven-class scenario
+      carrying a `baseline` class with one band dropped, best of eleven models, 13 of 18
+      participants**, and `Q-019` with it. *Not* the 0.269, which is a mean across five class
+      scenarios and four modalities.
 - [ ] **`Q-005`'s reporting rule** is obeyed: the metric is **balanced accuracy**, and what is
       reported is the **per-participant scores**, their **median** and their **interquartile
       range** — never a bare single number and never a mean with a symmetric interval.

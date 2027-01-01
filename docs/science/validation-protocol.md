@@ -68,7 +68,20 @@ They are not alternatives.
   inadvertently scaled by 10⁶ and were not true microvolts**, *corrected in v1.1.0, with* **"anyone
   who used EEG amplitudes from an earlier version should re-download"**. *So the third floor is a
   figure computed on a version of the dataset its maintainers have since corrected. The floor still
-  stands and is still cited with* `Q-019`, *which now carries both facts.*
+  stands and is still cited with* `Q-019`, *which now carries both facts.* ***Amended 2027-01-01 by
+  the owner: the third floor's figure is* **0.201**, *not 0.269.* The publication's scenario table
+  was read first-hand that day and the 0.269 turned out to be a mean across **five class scenarios**
+  — 8, 7, 7, 4 and 3 classes, every one carrying a `baseline` class — **and across four modalities**,
+  two of them unread by this project. Floor 3 for `DS-003` is now the per-cell figure at the nearest
+  cardinality: **0.201 balanced accuracy, EEG alone, group-holdout (leave-two-participants-out × 5),
+  a seven-class scenario including a `baseline` class with one band dropped, the best of eleven
+  models with per-fold inner selection, 13 of 18 participants, 153 features, 6 s windows** — read
+  from two cells that agree, `omit_easiest` and `omit_hardest` — **cited with that protocol and with
+  `Q-019`**, which is unchanged because it is the same run on the same release. *Two costs travel
+  with it and are not smoothed over:* **0.201 is a maximum over eleven models and ours is one frozen
+  model**, and **no scenario matches a seven-class problem without a baseline class**, which is what
+  `Q-011` leaves this project with. The floor is the nearest honest number, not an equivalent one.
+  The decision and the three candidates are in [`open-questions.md`](open-questions.md)'s `Q-004`.
 - **Available in:** [DS-001](datasets/DS-001-cognitive-overload-and-rest.md) (124),
   [DS-002](datasets/DS-002-neuroergonomic-2021.md) (15, so leave-one-out),
   [DS-003](datasets/DS-003-arithmetic-8-level.md) (18).

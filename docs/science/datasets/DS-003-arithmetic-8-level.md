@@ -216,7 +216,40 @@ Mean best-balanced accuracy, averaged across five class scenarios, 6 s windows:
 | --- | --- | --- |
 | Within-participant (stratified 80/20 inside each participant) | **0.382** | no claim in our protocol licenses this |
 | Pooled-stratified (5-fold, participants on both sides) | **0.321** | **the split C-1 forbids** |
-| Group-holdout (leave-2-participants-out × 5 → 15 folds, seed 42) | **0.269** | **C-1, unseen participant** |
+| Group-holdout (leave-2-participants-out × 5 → 15 folds, seed 42) | **0.269** | **C-1, unseen participant** — *and since 2027-01-01 not the figure floor 3 cites; see the decomposition below* |
+
+> ***What those three figures each are, read first-hand 2027-01-01.*** The caption above says
+> *averaged across five class scenarios*, and that was carried here from the publication on
+> 2026-12-08 without the scenarios themselves. They were read that day from the open-access full
+> text — Europe PMC `PMC13405904`, 257,896 B, `sha256
+> ba279a144a8a766b53b13d4f88451f67861ba98714f79b66efeef2fbb06275d2`, **CC BY**, never into this
+> repository — and each of the three is **also a mean across four modalities**, each cell inside it
+> being **the best of eleven models** selected per fold by inner 3-fold stratified cross-validation.
+>
+> **Table 3's five scenarios:** `all_bins` (**8** classes, baseline + Q1…Q7), `omit_easiest` (**7**,
+> baseline + Q2…Q7), `omit_hardest` (**7**, baseline + Q1…Q6), `4class_omit_hardest` (**4**, baseline
+> + three groups, Q7 dropped), `low_high_omit_hardest` (**3**, baseline + two groups, Q7 dropped).
+> **Every one carries a `baseline` class** and four discard a band — so *8-level* is this dataset's
+> name **and** its benchmark's largest label space, while `Q-011` decided that for this project the
+> rest block is not a class.
+>
+> **Table 4's group-holdout column, which is where the 0.269 comes from:** Fused **0.309**, EEG
+> **0.277**, pupillometry **0.267**, ECG **0.222**; *(arithmetic, not measurement)* their mean is
+> **0.26875**.
+>
+> **Table A5's EEG × group-holdout cells**, which are the comparable ones: `all_bins` random forest
+> **0.170**, `omit_easiest` **logistic regression 0.201**, `omit_hardest` random forest **0.201**.
+> The `4class` and `low_high` rows are **not obtained** — the fetched XML carries 36 of the 60 cells,
+> and that gap is recorded rather than inferred. From the main text, the best group-holdout cell of
+> the whole run is fused + support vector machine at **0.500**, in the 3-class scenario.
+>
+> **Its retained sample is smaller than this sheet's 18.** The QC gate keeps **16 of 18** (`sub-006`
+> and `sub-008` rejected outright), EEG then retains **13** (excluding `sub-011`, `sub-013`,
+> `sub-020`), pupillometry 15, and the fused set 12. Windowing gave 1,120 six-second epochs, 1,051
+> retained. It exposes **153 EEG features**.
+>
+> **Consequence, and it is the owner's decision of the same day** (`Q-004`, amended): floor 3 is the
+> per-cell **0.201** with its protocol, not the 0.269. Condition of use 2 below is amended with it.
 
 So on this dataset, ignoring the participant grouping buys about **5 points of balanced accuracy
 for nothing**, and a within-participant protocol buys about **11**. That is the inflation C-1 exists
@@ -289,9 +322,12 @@ secure, which is the honest shape of the problem and not a defect of the paper.
   1. The label is `Q-value`, reported as **nominal item difficulty**, never as experienced load.
      The publication states this in nearly the words of this project's canon: *"not a direct
      measurement of each participant's experienced cognitive load."*
-  2. The figure to beat is **0.269, group-holdout**. Never 0.321 (pooled-stratified, the split
-     `C-1` forbids) and never 0.382 (within-participant). All three are recorded in `Q-004` with
-     their protocols so that the wrong one cannot be cited by accident.
+  2. The figure to beat is **0.201, EEG, group-holdout, per cell** — *amended 2027-01-01 by the
+     owner; it read **0.269, group-holdout** until then, and the reason it changed is the
+     decomposition above: the 0.269 is a mean over five class scenarios and four modalities.* Never
+     0.321 (pooled-stratified, the split `C-1` forbids) and never 0.382 (within-participant). All
+     of them are recorded in `Q-004` with their protocols so that the wrong one cannot be cited by
+     accident.
   3. No `C-2` claim is available from this dataset at all.
 
 ### What this sheet recommends the owner weigh
@@ -311,7 +347,7 @@ product would use; conversion code published — **and a published benchmark by 
 authors that reports the three validation protocols separately, states that only the
 participant-aware one may be cited as generalisation, and quantifies the inflation from ignoring
 the grouping.** That makes this the only candidate that arrives with an honest number to beat
-under the split `C-1` actually requires: **0.269 mean best-balanced accuracy, group-holdout.**
+under the split `C-1` actually requires: **0.269 mean best-balanced accuracy, group-holdout** — *kept as the 2026-12-08 verdict read it; since 2027-01-01 the figure floor 3 cites is the per-cell **0.201**, and what does not change is the sentence this clause is making: this is the only candidate that arrives with any honest number at all.*
 
 ---
 

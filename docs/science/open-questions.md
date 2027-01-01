@@ -344,7 +344,7 @@ question is now answerable for two of the three candidates, and the splits are t
 | `DS-002` | chance ceiling **41.7%** (upper limit of the 95% CI for 33%) | — | Yes, as a chance level |
 | `DS-003` | **0.382** mean best-balanced accuracy | within-participant, stratified 80/20 inside each participant | No |
 | `DS-003` | **0.321** | pooled-stratified, participants on both sides | **No — this is the leakage case, included by its authors as a demonstration** |
-| `DS-003` | **0.269** | **group-holdout, leave-2-participants-out × 5** | **Yes. This is the `C-1` number to beat** |
+| `DS-003` | **0.269** | **group-holdout, leave-2-participants-out × 5** | **Superseded 2027-01-01**: read as a single figure here, it is a mean over five class scenarios and four modalities. The `C-1` number to beat is the per-cell **0.201** — see the 2027-01-01 amendment below |
 | `DS-001` | none found | — | — |
 
 Two consequences, and the first one is the point of this question:
@@ -373,6 +373,50 @@ options. The rule:
 >    leave-two-participants-out five times over.
 >
 > A figure that clears none of the three is not reported as a result.
+
+> ***Amended 2027-01-01 by the owner: the third floor's figure is 0.201, and the rule above is not
+> edited.*** **What changed is which number floor 3 names, not that it has one.** The publication's
+> scenario table was read first-hand on his authorisation while `PRD-005` §8 `A` was being put to
+> him — Europe PMC `PMC13405904`, 257,896 B, `sha256 ba279a14…`, **CC BY**, never into this
+> repository, the command and the tables in
+> [`../logbook/2027-01/2027-01-01T1342-the-scenario-table-read-first-hand.md`](../logbook/2027-01/2027-01-01T1342-the-scenario-table-read-first-hand.md) —
+> and the **0.269 is not what this question took it for**:
+>
+> - it is a mean across **five class scenarios** of 8, 7, 7, 4 and 3 classes, **every one of which
+>   carries a `baseline` class**, four of them dropping a difficulty band;
+> - it is also a mean across **four modalities** — *(arithmetic)* Fused 0.309, EEG 0.277,
+>   pupillometry 0.267, ECG 0.222 average to **0.26875** — two of which this project does not read
+>   and one of which, ECG, is the paper's own weakest throughout;
+> - each cell inside it is **the best of eleven models**, selected per fold by inner 3-fold
+>   stratified cross-validation.
+>
+> **The owner's decision, from three candidates put to him with their costs:** floor 3 for `DS-003`
+> is the **per-cell figure at the nearest cardinality — `0.201` balanced accuracy, EEG only,
+> group-holdout** — and not the 0.269 and not the EEG-only scenario mean of 0.277. Its protocol,
+> which *"cited with its protocol"* now means in full: **EEG alone, group-holdout
+> (leave-two-participants-out × 5), a seven-class scenario that includes a `baseline` class with one
+> difficulty band dropped, the best of eleven models with per-fold inner selection, 13 of the 18
+> participants, 153 features, 6 s windows** — and `Q-019` with it, unchanged, since it is the same
+> run on the same release.
+>
+> **The figure is read from two cells and they agree**: `omit_easiest` (logistic regression) and
+> `omit_hardest` (random forest), both **0.201**. At eight classes the same column gives **0.170**.
+>
+> **Why the per-cell figure and not the means.** A floor that averages in pupillometry and ECG is not
+> a floor for a pipeline that reads neither, and a floor that averages a 3-class scenario into a
+> 7-class one is not a floor for either. What the choice costs is said with it: **0.201 is still a
+> maximum over eleven models and ours is one frozen model**, so the comparison stays asymmetric in
+> the referent's favour, and **no scenario matches a seven-class problem without a baseline class**,
+> which is what `Q-011` leaves this project with. The floor is the nearest honest number, not an
+> equivalent one.
+>
+> **What this does not do.** It does not reopen this question, does not touch floors 1 and 2, does
+> not change the metric or the split, and does not withdraw anything: a result that fails 0.201 fails
+> it. `Q-011`'s decision that the rest block is **not a class** stands — it was decided on the
+> measurement that no events file carries `baseline` in `difficulty_range`, true in all 18 — while
+> two statements made beside it do not: that the 0.269 *"is a seven-class figure"*, and that *"the
+> reference pipeline does not create such a class either"*. The pipeline constructs the class in all
+> five scenarios; the files do not hold it, and the inference ran from the second to the first.
 
 > ***Qualified 2026-12-29 by the owner, hours after this closed, and the rule above is not edited.***
 > **The third floor keeps its place and gains a named caveat**, because *"cited with its protocol"*

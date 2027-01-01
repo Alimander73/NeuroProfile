@@ -253,7 +253,11 @@ section with the same contents.* `Q-004` *and* `Q-005` *closed the same day on
 the owner's* **option A** *in each, the baremo in two halves:* `Q-004` *gives every result* **three
 floors** — *chance and the majority class, a single band-power feature named and frozen before any
 score is read, and the published* **0.269** *group-holdout figure with its protocol* — ***qualified
-the same day***, *so that protocol now cites* `Q-019` *as well as the split. And* `Q-005`
+the same day***, *so that protocol now cites* `Q-019` *as well as the split.* ***And amended
+2027-01-01, when the publication's scenario table was read first-hand: the 0.269 is a mean across
+five class scenarios and four modalities, so floor 3's figure is now the per-cell*** **0.201** —
+***EEG alone, group-holdout, seven classes including a baseline class, best of eleven models, 13 of
+18 participants.*** *And* `Q-005`
 *fixes the metric as* **balanced accuracy**, *reported as the* **per-participant scores with their
 median and interquartile range**, *never a mean with a symmetric interval. The arithmetic that
 decided which floor matters: on the surviving set chance is* **14.29 %** *and the majority class*

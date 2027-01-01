@@ -75,9 +75,9 @@ What it holds that **binds you even if you read nothing else**:
 - **Nothing is a result.** No split, no model, no metric, no interval exists yet, and `src/` computes
   none. No number from this repository may be reported as one.
 - **Every result carries three floors** — chance/majority, one band-power feature frozen before any
-  score is read, and the published **0.269** with its protocol, which cites `Q-019` — in **balanced
-  accuracy**, as per-participant scores with **median and IQR**, never a symmetric interval
-  (`Q-004`/`Q-005`, closed 2026-12-29).
+  score is read, and the published **0.201** (EEG, per cell) with its protocol, which cites `Q-019` —
+  in **balanced accuracy**, as per-participant scores with **median and IQR**, never a symmetric
+  interval (`Q-004`/`Q-005`, closed 2026-12-29; floor 3 amended 2027-01-01, **never 0.269**).
 - **The acquisition command is the only module that may reach the network** (`ADR-0003`).
 - **Rejection starts in `signal/rejection.py`.** Neither the reader nor the epocher rejects anything.
 - **A result on one label is never reported as evidence about another.** The construct is cognitive

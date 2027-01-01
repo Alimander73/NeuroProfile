@@ -204,7 +204,8 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
 2. **Nothing here is evidence about `C-2` or `C-3`.** A `C-1` score says the model works on a person
    it has never seen. It says nothing about that person on another day or on other hardware, and on
    `DS-003` neither of those questions is even askable.
-3. **No comparison with 0.269 is reported without `Q-019`.** The referent's pipeline targets
+3. **No comparison with floor 3 is reported without `Q-019`** — the figure being **0.201** since
+   `Q-004`'s amendment of 2027-01-01, never the 0.269. The referent's pipeline targets
    `ds007262` **v1.0.6**, whose EEG the dataset's own `CHANGES` records as *inadvertently scaled by
    10⁶ and not true microvolts*; this project holds **v1.1.0**, verified by `sha256` against the
    dataset's annex keys. The floor stands and is cited with that question, every time (`RF-8`).
@@ -296,8 +297,9 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
 - **RF-7 — Every reported score carries all three of `Q-004`'s floors, each with the split it was
   obtained under.** Chance and the majority class of the evaluated set; the frozen single-feature
   floor of `RF-1`, fitted and evaluated under the **same** eighteen folds; and the published
-  group-holdout figure, 0.269, leave-two-participants-out five times over. A result that carries
-  fewer than three is not written (`CA-4`).
+  group-holdout figure — **0.201** since the owner amended `Q-004` on 2027-01-01, EEG alone, a
+  seven-class scenario carrying a `baseline` class, best of eleven models, 13 of 18 participants, and
+  **never the 0.269**. A result that carries fewer than three is not written (`CA-4`).
 - **RF-8 — The third floor is never written without `Q-019`.** Not as a bare number, not as a
   number with a protocol alone: with the question, which carries both the referent's unit heuristic
   and the dataset-version correction. `Q-004`'s qualification says *whoever cites the floor cites
@@ -313,9 +315,21 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   **0.201** (seven classes) and **0.170** (eight).
 
   **What this requirement therefore demands, unchanged in form**: whatever figure `Q-004` names is
-  written with its protocol *and* `Q-019`. **Which figure it names is the owner's**, put to him at
-  §8 `A` with three candidates — 0.269, EEG-only 0.277, or the per-cell 0.201 — and not decided here.
-  Until he answers, this requirement's subject is *the figure `Q-004` names*, which is 0.269.
+  written with its protocol *and* `Q-019`.
+
+  ***Answered 2027-01-01: the owner amended `Q-004` to the per-cell `0.201`***, from the three
+  candidates put to him — 0.269, EEG-only 0.277, or this. So the subject of this requirement is
+  **0.201**, and *"cited with its protocol"* now means a specific sentence: **EEG alone, group-holdout
+  (leave-two-participants-out × 5), a seven-class scenario that includes a `baseline` class with one
+  difficulty band dropped, the best of eleven models with per-fold inner selection, 13 of the 18
+  participants, 153 features, 6 s windows** — read from two cells that agree, `omit_easiest`
+  (logistic regression) and `omit_hardest` (random forest) — and `Q-019` with it, unchanged, since
+  it is the same run on the same release.
+
+  **Two costs travel with the floor and are written into it.** `0.201` is a **maximum over eleven
+  models** and `RF-19` fits **one**, frozen; and **no scenario matches seven Q-value bands without a
+  baseline class**, which is what `Q-011` leaves this pipeline with. **The floor is the nearest
+  honest number, not an equivalent one**, and a result that clears it has not matched the referent.
 - **RF-9 — Floor 1 is reported even though it says almost nothing here, and the reason travels with
   it.** On the surviving set chance is **14.29 %** and the majority class **14.43 %** — `Q-004`'s
   arithmetic over `[177, 178, 178, 178, 178, 178, 180]`, labelled there as arithmetic and not as
@@ -485,7 +499,9 @@ least one automated test that has been **seen to fail**.
   `test_validation.py` does for every leakage rule.
 - **CA-4 — A result written with fewer than three floors fails a test**, and so does a floor written
   without the split it was obtained under.
-- **CA-5 — The 0.269 written without `Q-019` fails a test.**
+- **CA-5 — Floor 3 written without `Q-019` fails a test**, and so does floor 3 written as a bare
+  number or with a protocol that omits any clause of `RF-8`'s sentence. *Amended 2027-01-01 with*
+  `Q-004`: *the figure is* **0.201** *and a test fails on* **0.269** *appearing as floor 3 at all.*
 - **CA-6 — A metric reported as a mean, or as a mean with a symmetric interval, fails a test**, and
   the eighteen per-participant scores are present in the output with their median and interquartile
   range.
@@ -610,6 +626,27 @@ and four assumptions.* **`D` has a deadline the others do not**, and it is state
 > decided here**. `Q-004`, `Q-011` and `DS-003`'s datasheet are **not edited**: what they say about
 > this figure is what this repository has said since 2026-12-08, and correcting a closed question's
 > figure is his.
+>
+> > ***Answered 2027-01-01: the per-cell `0.201`.*** The owner amended `Q-004` the same day, from
+> > those three candidates. Floor 3 for `DS-003` is **0.201 balanced accuracy, EEG alone,
+> > group-holdout**, with the protocol `RF-8` now spells in full, and it is carried into `Q-004`,
+> > [`validation-protocol.md`](../../science/validation-protocol.md)'s `C-1`,
+> > [`definition-of-done.md`](../../process/definition-of-done.md),
+> > [`current-state.md`](../../current-state.md), `CLAUDE.md`, `DS-003`'s datasheet and
+> > [`docs/README.md`](../../README.md) in this same pull request, since **the documentation is the
+> > contract and a figure in force in seven places is wrong in seven places at once**.
+> >
+> > **One consequence is code and is deliberately not fixed here.**
+> > `src/neuroprofile/signal/features.py` and `provenance.py` carry caveat sentences naming the
+> > **0.269**, with tests asserting that string, and those sentences reach a reader on every reported
+> > row. They are **not** wrong about what they say — they are about `RF-17`'s reconstruction of the
+> > referent's operator, not about the floor — but the number they name is no longer the number floor
+> > 3 cites. Changing them is a story, this PRD consumes that layer (§3), and the brief this document
+> > was written under implements nothing. **Reported, not fixed**, in the shape `PRD-004` reported
+> > `#155`.
+>
+> **`A` itself is still open.** This answered how the floor is cited, not whether the label keeps its
+> seven bands.
 
 > ***Held 2027-01-01, with its recommendation's own reason withdrawn and a precondition named.***
 > The recommendation below says *the reason is floor 3 and nothing else*, and rests on the 0.269
@@ -915,6 +952,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | **`Q-004`'s third floor amended by the owner to the per-cell `0.201`**; `RF-7`, `RF-8`, `CA-5` and §3 carry it, and so do six documents outside this PRD | From the three candidates the reading put to him — 0.269, EEG-only 0.277, or this. A floor that averages in pupillometry and ECG is not a floor for a pipeline that reads neither, and one that averages a 3-class scenario into a 7-class one is not a floor for either. `RF-8` now spells the protocol in full and `CA-5` fails on **0.269** appearing as floor 3 at all. Carried in the same pull request to `Q-004`, `C-1`, `definition-of-done.md`, `current-state.md`, `CLAUDE.md`, `DS-003`'s datasheet and `docs/README.md`, because a figure in force in seven places is wrong in seven places at once. **Two costs written into the requirement**: 0.201 is a maximum over eleven models where `RF-19` fits one, and no scenario matches seven bands without a baseline class — the nearest honest number, not an equivalent one. **One consequence reported and not fixed**: `features.py` and `provenance.py` carry caveats naming 0.269 on every reported row, with tests pinning the string; they are not wrong about what they say, but the number is no longer floor 3's, and changing them is a story (§3, and the brief implements nothing) |
 | 2027-01-01 | The publication's scenario table **read first-hand** on the owner's authorisation; §8 `A`, §1 and `RF-8` carry what it says | Europe PMC `PMC13405904`, 257,896 B, `sha256 ba279a14…`, CC BY, never into this repository. The five scenarios are 8, 7, 7, 4 and 3 classes and **every one carries a `baseline` class**; four discard a band. *(Arithmetic)* the 0.269 is the mean of the group-holdout column's four modalities — Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875 — each cell being the **best of eleven models** with per-fold inner selection, on 13 EEG participants and 153 features. **No scenario matches this PRD's label**, so `A`'s premise falls for both options; EEG-only per cell is **0.201** at seven classes and **0.170** at eight. `Q-011` is wrong on two counts and right on the one it measured. **Seven classes is unaffected.** How floor 3 is cited is the owner's and is put to him with `A`; `Q-004`, `Q-011` and the datasheet are not edited |
 | 2027-01-01 | §8 `A` **held**, its recommendation's own reason withdrawn, and §1 qualified with the same discrepancy | Preparing `A` rather than restating it found that **two documents in force characterise the 0.269 differently**: `Q-011` calls it a seven-class figure, and `DS-003`'s datasheet — written from the publication — captions it *"mean best-balanced accuracy, averaged across **five class scenarios**"*. `A`'s recommendation said *the reason is floor 3 and nothing else* and rested on the first. **What the five scenarios are is recorded nowhere here**; the phrase occurs once in the whole documentation. The answer is not the other option either: a scenario average was never like-for-like with a seven-class figure of ours. What would settle it is the publication's scenario table read first-hand, which is `PRD-003` §8 `A`'s shape. **Seven classes is unaffected** — `Q-011` settled the label on measurement in all 18 events files, not on the 0.269 — and resolving how the third floor is cited is the owner's, since `Q-004` is his |
 | 2027-01-01 | §8 `C` answered by the owner, option **C1**, written out as `RF-20`: the 95 per-channel figures, the 25 regions read and dropped | Answered **on the corrected reading** and not on the wrong one, which is the only reason the correction was worth making before the question. `C3` was live at that moment and lost on interpretability rather than arithmetic — `RF-19`'s decision is one weight per feature, the property that won `B1`, and 25 nonlinear summaries of the other 95 make those weights unreadable as topography. `C2` lost on consistency with `B3`. It also put `RF-1`'s floor **inside the model's own feature set**, `theta` at `Fz` being one of the 95, which `D` could not have guaranteed having been answered first and blind — recorded as luck, not design. **Nothing was measured**: the three feature sets have never been compared here, and comparing them would be the selection by score `C-1` forbids |
