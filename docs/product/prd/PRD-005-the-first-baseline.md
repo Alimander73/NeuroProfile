@@ -166,8 +166,16 @@ Stated so that nobody builds it by inference.
   *any hyperparameter chosen by looking at scores* as leakage, and doing it honestly needs nested
   folds — an inner split inside each of the eighteen, with its own cost and its own reporting rule.
   That is a PRD, and `Q-005`'s closure already said the shape of hyperparameter selection belongs to
-  it rather than to the question. **§8 E is where this exclusion is put to the owner**, because
+  it rather than to the question. **§8 E is where this exclusion was put to the owner**, because
   drawing the line here rather than somewhere else is his.
+
+  > ***Amended 2027-01-01, option E3, and the exclusion narrows rather than lifts.*** **No selection
+  > runs here** — that part is unchanged and is what this bullet excludes. What is no longer excluded
+  > is **the shape**: `Q-005` sent that question to *"the PRD that first fits a model"*, which is this
+  > one, so `RF-21` answers it and `CA-12` tests it against a stub that selects. **Answering the
+  > question and running the thing are two different things**, and E1 — the recommendation this
+  > document carried — would have deferred a question assigned here rather than declared it out of
+  > scope.
 - **A second metric.** `Q-005` chose balanced accuracy and recorded its option **C** — an ordered-
   label error in difficulty-band units — as *"not chosen now and not rejected on its merits"*. It
   stays waiting. Adding it here would mean two headline figures on the first result, which is the
@@ -458,6 +466,45 @@ Three sentences, each of which a reviewer may hold this PRD's output against:
   floor and the result are figures of the same kind over the same object — which `D` could not have
   guaranteed, having been answered first and blind.
 
+- **RF-21 — The shape of hyperparameter selection is written here, and nothing in this PRD selects
+  anything.** Added 2027-01-01 by the owner's answer to §8 E, option **E3**. `Q-005`'s closure sent
+  this question here in its own words — *whether the selection is a nested cross-validation or
+  something else belongs to the PRD that first fits a model* — and this is that PRD. **Answering it
+  and executing it are two different things**: this requirement answers it, and §3 still excludes the
+  execution.
+
+  **The shape, in four clauses, each of which is a consequence of something already in force and not
+  a preference:**
+
+  1. **Selection happens inside a fold, never across folds.** A value is chosen using only the
+     training side of the fold it is then evaluated in. Pooling scores across the eighteen folds to
+     pick one value for all of them is the *hyperparameter chosen by looking at scores* that `C-1`
+     names as leakage, and it is leakage whether or not the inner split is honest.
+  2. **The inner split is over participants, like the outer one.** `C-1`'s claim is the unseen
+     participant; an inner split that puts a participant's epochs on both of its sides reintroduces
+     inside the fold exactly what the outer split exists to prevent. With seventeen training
+     participants per fold, the inner split is a grouped one over those seventeen and nothing else.
+  3. **Whatever selection the result gets, `RF-1`'s floor gets the same.** `RF-19` states that the
+     same two steps with the same values fit the floor on its one feature, *so that the difference
+     between the floor and the result is the feature set and never the machinery*. A tuned result
+     against an untuned floor makes that sentence false and inflates the result against its own
+     floor. **This is the clause that is not obvious**, and it exists only because `B` was answered
+     before `E`.
+  4. **What was selected is reported, per fold.** A selected value is not a constant and the record
+     may not present it as one: `RF-12`'s row carries the value chosen in each fold, so eighteen
+     different values read as eighteen and not as one.
+
+  **What this requirement does not do**: it selects nothing, it names no grid and no candidate value,
+  and it does not revoke `RF-19`'s `C=1.0`, which stays frozen for this PRD's single baseline. **It
+  is a rule for the PRD that first selects, written before that PRD exists.**
+
+  **Its own risk, stated rather than omitted.** A rule written before anything has been fitted can be
+  a rule decided ahead of the evidence, which is the defect that kept `Q-014` asleep for eleven days.
+  The defence is not that this rule is obviously right: it is that **none of its four clauses is new**
+  — three restate `C-1` and `RF-19` in the place where selection would break them, and the fourth is
+  `RF-12`'s own rule applied to a value that does not exist yet. A later PRD that finds a clause
+  wrong **amends this requirement**, visibly, rather than writing a fresh one around it.
+
 ## 5. Non-functional requirements
 
 - **RNF-1 — Windows and macOS.** `pathlib` throughout, no shell, no path built by concatenation, no
@@ -516,12 +563,20 @@ least one automated test that has been **seen to fail**.
   boundary are each a decision and not a default. **`D` is the one that cannot be postponed**: it is
   the only question in this repository's history whose value is destroyed by being answered late.
 
-  > **`D`, `B` and `C` answered 2027-01-01, options D1, B1 and C1; `A` and `E` are outstanding and
-  > this criterion is not met.** It is recorded here and not only at the questions because the value
+  > **`D`, `B`, `C` and `E` answered 2027-01-01 — options D1, B1, C1 and E3; `A` alone is
+  > outstanding and this criterion is not met.** It is recorded here and not only at the questions because the value
   > of those three is in *when* they were answered, and a criterion that reads as wholly unmet would
   > lose it: the floor's feature, the estimator that fits it and the feature set it sits in were all
   > named on the day they were asked, with no score anywhere in this repository to have named them
   > against.
+- **CA-12 — `RF-21`'s four clauses are each a test that fails before it passes, on a stub that
+  selects.** Not prose: the selection rule is the only requirement here whose subject does not exist
+  yet, so the criterion is that each clause is expressed against a deliberately wrong selector —
+  one that pools scores across folds, one whose inner split splits a participant's epochs, one that
+  tunes the result and not the floor, one that reports a selected value as a constant — and each
+  test is **seen to fail** against it. Until a PRD selects something, that stub is the only thing
+  these tests have to judge, and a rule with nothing judging it is the shape `RF-1` exists to
+  refuse.
 - **CA-11 — *Owner only.* The owner reads the first result and says whether he accepts it as this
   project's first reported number.** The eighteen scores, the median, the interquartile range and
   the three floors, run against the real copy. Not whether the number is good — whether it is a
@@ -559,11 +614,12 @@ edit"*, and nothing here is such a note.
 
 ## 8. Open questions
 
-> ***Amended 2027-01-01: three of the five are answered, the first of them the one that could not
-> wait.*** **`D` is closed on option D1**, **`B` on option B1** and **`C` on option C1**, each
-> carrying its answer at its own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`,
-> `B` is `RF-19` and `CA-2`, `C` is `RF-20`. **`A` and `E` remain open and this PRD stays `draft`**;
-> `CA-10` is not met. The heading keeps its count and its wording because five is what this section
+> ***Amended 2027-01-01: four of the five are answered, the first of them the one that could not
+> wait.*** **`D` is closed on option D1**, **`B` on option B1**, **`C` on option C1** and **`E` on a
+> third option the owner was offered and this document had not written, E3**, each carrying its
+> answer at its own question in the shape `PRD-003` §8 used; `D` is `RF-1` and `CA-3`, `B` is `RF-19`
+> and `CA-2`, `C` is `RF-20`, `E` is `RF-21` and `CA-12`. **`A` alone remains open and this PRD stays
+> `draft`**; `CA-10` is not met. The heading keeps its count and its wording because five is what this section
 > asked, and which of them is still a question is said here and at each one.
 >
 > **Answering `B` finished the freezing `D` began**: floor 2 is a feature *and* an estimator, and
@@ -935,6 +991,31 @@ number that says whether the selection is worth building.
 want to improve it. That is the point at which the protection described in §1 is already gone, and
 the improvement happens with a floor that was frozen while it still could be.
 
+> ***Answered 2027-01-01 by the owner: E3, an option this section did not offer, and the
+> recommendation above was wrong about what the question was.*** Preparing `E` rather than restating
+> it found that **`Q-005` did not leave selection out — it sent the question here**, in its own
+> words: *"whether the selection is a nested cross-validation or something else belongs to the PRD
+> that first fits a model."* This is that PRD. So **E1 would have deferred a question assigned here
+> while §3 described it as out of scope**, and the recommendation *park it one PRD further* was
+> written without that sentence in view. The answer is `RF-21` with `CA-12`: **the shape is written
+> here and nothing here selects.**
+>
+> **E2 was live and is not refused for being weak.** The reading of the same day gave it an argument
+> it did not have when this section was written: floor 3 is **the best of eleven models with per-fold
+> inner selection**, so one frozen model against it is asymmetric and `RF-8` writes that asymmetry
+> down rather than correcting it. What E2 does not do is remove the asymmetry — a grid over `C` is
+> not eleven model families — and what it costs became precise once `B` was answered: `RF-19` ties the
+> floor's machinery to the result's, so tuning the result obliges tuning the floor, which is an inner
+> split in **two** places inside each of the eighteen folds. That obligation survives as `RF-21`'s
+> third clause, which is the part of E2 worth keeping whoever executes it.
+>
+> **E1's good argument is not discarded either**: nothing here selects, so the first result carries
+> the least machinery that can be wrong. E3 keeps that and pays for it in **text rather than code**.
+>
+> **And the risk of E3 is written into `RF-21` rather than left out of this paragraph**: a rule
+> decided before anything has been fitted can be a rule decided ahead of the evidence. The defence is
+> that none of the four clauses is new.
+
 ### Recorded as not open, because each was asked and answered while writing this
 
 - **Does this need an ADR?** No. `ops/experiments/` is already specified by
@@ -954,6 +1035,7 @@ the improvement happens with a floor that was frozen while it still could be.
 |---|---|---|
 | 2027-01-01 | Created, `status: draft` | `PRD-004` closed 2026-12-28 and named whoever opens this one as its second reader. The mark scheme closed 2026-12-29 (`Q-004`, `Q-005`) and was qualified 2026-12-30 (`Q-019`), so what a result must carry is decided and nothing computes one. Written document-first and code-never: five decisions are the owner's (§8) and `workflow.md` step 3 — moving this to `ready` — is his alone |
 | 2027-01-01 | `RF-1` written as a requirement with a mechanism and a named limit, rather than as advice | `Q-004` states the frozen floor must be named before any score is read and supplies no mechanism; this repository found **a property stated without the mechanism that would keep it true** nine times in the nine days to 2026-12-31. The ordering is now three parts with a test that can fail, and the part no mechanism can reach is written down instead of being covered over |
+| 2027-01-01 | §8 `E` answered by the owner, option **E3** — an option this document had not written — as `RF-21` with `CA-12`: the **shape** of hyperparameter selection is written here and nothing here selects | Preparing `E` rather than restating it found that the question was not the one §8 `E` asked. `Q-005`'s closure sent it here in its own words — *whether the selection is a nested cross-validation or something else belongs to the PRD that first fits a model* — so **E1 would have deferred a question assigned to this PRD while §3 called it out of scope**, and the recommendation *park it one PRD further* was written without that sentence in view. `RF-21` has four clauses, none of them new: selection inside a fold and never across folds (`C-1`'s leakage rule); the inner split grouped over the seventeen training participants (`C-1`'s claim); **whatever the result gets, `RF-1`'s floor gets** — the clause that is not obvious, and which exists only because `B` was answered before `E`, since `RF-19` ties the floor's machinery to the result's; and the selected value reported **per fold** (`RF-12`'s own rule applied to a value that does not exist yet). `CA-12` requires each clause to be **seen to fail** against a stub that selects, because a rule with nothing judging it is the shape `RF-1` exists to refuse. **E2 was live** and gained an argument from the same day's reading — floor 3 is the best of eleven models with per-fold inner selection, so one frozen model against it is asymmetric — and was not taken because a grid over `C` is not eleven model families, while its real obligation survives as clause 3. §3's exclusion **narrows rather than lifts**: no selection runs here. `RF-19`'s `C=1.0` is not revoked |
 | 2027-01-01 | **`Q-004`'s third floor amended by the owner to the per-cell `0.201`**; `RF-7`, `RF-8`, `CA-5` and §3 carry it, and so do six documents outside this PRD | From the three candidates the reading put to him — 0.269, EEG-only 0.277, or this. A floor that averages in pupillometry and ECG is not a floor for a pipeline that reads neither, and one that averages a 3-class scenario into a 7-class one is not a floor for either. `RF-8` now spells the protocol in full and `CA-5` fails on **0.269** appearing as floor 3 at all. Carried in the same pull request to `Q-004`, `C-1`, `definition-of-done.md`, `current-state.md`, `CLAUDE.md`, `DS-003`'s datasheet and `docs/README.md`, because a figure in force in seven places is wrong in seven places at once. **Two costs written into the requirement**: 0.201 is a maximum over eleven models where `RF-19` fits one, and no scenario matches seven bands without a baseline class — the nearest honest number, not an equivalent one. **One consequence reported and not fixed**: `features.py` and `provenance.py` carry caveats naming 0.269 on every reported row, with tests pinning the string; they are not wrong about what they say, but the number is no longer floor 3's, and changing them is a story (§3, and the brief implements nothing) — **opened as `#196`** the same day on the owner's say-so, so until it lands the number a reader meets on a row is not the number `RF-8` requires |
 | 2027-01-01 | The publication's scenario table **read first-hand** on the owner's authorisation; §8 `A`, §1 and `RF-8` carry what it says | Europe PMC `PMC13405904`, 257,896 B, `sha256 ba279a14…`, CC BY, never into this repository. The five scenarios are 8, 7, 7, 4 and 3 classes and **every one carries a `baseline` class**; four discard a band. *(Arithmetic)* the 0.269 is the mean of the group-holdout column's four modalities — Fused 0.309, EEG 0.277, pupil 0.267, ECG 0.222 → 0.26875 — each cell being the **best of eleven models** with per-fold inner selection, on 13 EEG participants and 153 features. **No scenario matches this PRD's label**, so `A`'s premise falls for both options; EEG-only per cell is **0.201** at seven classes and **0.170** at eight. `Q-011` is wrong on two counts and right on the one it measured. **Seven classes is unaffected.** How floor 3 is cited is the owner's and is put to him with `A`; `Q-004`, `Q-011` and the datasheet are not edited |
 | 2027-01-01 | §8 `A` **held**, its recommendation's own reason withdrawn, and §1 qualified with the same discrepancy | Preparing `A` rather than restating it found that **two documents in force characterise the 0.269 differently**: `Q-011` calls it a seven-class figure, and `DS-003`'s datasheet — written from the publication — captions it *"mean best-balanced accuracy, averaged across **five class scenarios**"*. `A`'s recommendation said *the reason is floor 3 and nothing else* and rested on the first. **What the five scenarios are is recorded nowhere here**; the phrase occurs once in the whole documentation. The answer is not the other option either: a scenario average was never like-for-like with a seven-class figure of ours. What would settle it is the publication's scenario table read first-hand, which is `PRD-003` §8 `A`'s shape. **Seven classes is unaffected** — `Q-011` settled the label on measurement in all 18 events files, not on the 0.269 — and resolving how the third floor is cited is the owner's, since `Q-004` is his |
