@@ -113,8 +113,16 @@ class Fitted:
 
     fold: Fold
     model: Pipeline
-    trained_on: int
-    held_out: int
+    rows_trained: tuple[int, ...]
+    rows_held_out: tuple[int, ...]
+
+    @property
+    def trained_on(self) -> int:
+        return len(self.rows_trained)
+
+    @property
+    def held_out(self) -> int:
+        return len(self.rows_held_out)
 
 
 def pipeline() -> Pipeline:
@@ -225,4 +233,4 @@ def fit_inside(design: Design, fold: Fold) -> Fitted:
         )
     model = pipeline()
     model.fit(design.x[rows], [design.y[position] for position in rows])
-    return Fitted(fold=fold, model=model, trained_on=len(rows), held_out=len(out))
+    return Fitted(fold=fold, model=model, rows_trained=tuple(rows), rows_held_out=tuple(out))
