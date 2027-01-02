@@ -191,6 +191,14 @@ def _runner(
     )
 
 
+child_runner: Runner = _runner
+"""The same child-process runner, under a public name.
+
+`factory/work.py` needs it and reaching for `_runner` across modules would be importing a private
+name; duplicating the eight lines would be two runners to keep in step. One name, said out loud.
+"""
+
+
 def load_budgets(root: Path) -> dict[str, Any]:
     """`factory/budgets.yaml`, parsed. `safe_load` only: a budget is data, not code."""
     text = (root / "factory" / "budgets.yaml").read_text(encoding="utf-8")
