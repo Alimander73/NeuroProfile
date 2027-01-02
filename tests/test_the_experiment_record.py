@@ -27,6 +27,7 @@ from neuroprofile.data.experiments import (
     agree,
     append,
     head_commit,
+    header_of,
     rows_of,
 )
 
@@ -263,3 +264,64 @@ def test_the_metrics_reach_the_row_without_being_re_derived(tmp_path: Path) -> N
     recorded = rows_of(ledger)[0]
     for key, value in figures.items():
         assert recorded[key] == value
+
+
+# --- the unit RF-10's margin is reported in, and the heading that must match -------------------
+
+
+def test_the_row_carries_the_unit_the_margin_is_reported_in() -> None:
+    """`RF-12` as extended 2027-01-02. Without `one_epoch` the sentence `RF-10` requires cannot be
+    rebuilt from the record: floor 2's figure is recoverable by pairing a run's two rows, the
+    floor's being the first, but the unit is not - the row carries `participants` and not how many
+    epochs were held out."""
+    assert "one_epoch" in COLUMNS
+    row = a_run(MODEL_RUN, metrics={"one_epoch": "0.014286"}).as_row()
+    assert row["one_epoch"] == "0.014286"
+
+
+def test_a_run_that_did_not_record_the_unit_leaves_it_blank() -> None:
+    """Not filled in from what is known now: the record states what it observed."""
+    assert a_run(FLOOR_RUN).as_row()["one_epoch"] == ""
+
+
+def test_appending_under_a_foreign_heading_is_refused(tmp_path: Path) -> None:
+    """The defect adding `one_epoch` exposed, and the reason it is a refusal.
+
+    `append` wrote the header only for a file that did not exist, so a new column would have put
+    one more value than the heading names **and said nothing** - every later reading shifted by
+    one. The ledger already had ten rows when this was found.
+    """
+    ledger = tmp_path / "runs.csv"
+    short = [name for name in COLUMNS if name != "one_epoch"]
+    ledger.write_text(",".join(short) + "\n", encoding="utf-8")
+    with pytest.raises(RecordError, match="shift every later reading"):
+        append(a_run(FLOOR_RUN), ledger=ledger)
+
+
+def test_the_refusal_names_what_is_absent_and_what_is_unknown(tmp_path: Path) -> None:
+    """A reader at the refusal has the file and the message, and needs no third thing."""
+    ledger = tmp_path / "runs.csv"
+    ledger.write_text(",".join([*COLUMNS, "a_column_from_nowhere"]) + "\n", encoding="utf-8")
+    with pytest.raises(RecordError) as refused:
+        append(a_run(FLOOR_RUN), ledger=ledger)
+    assert "a_column_from_nowhere" in str(refused.value)
+
+
+def test_a_record_this_version_wrote_is_accepted(tmp_path: Path) -> None:
+    """The negative control: without it the refusal above could be unconditional."""
+    ledger = tmp_path / "runs.csv"
+    append(a_run(FLOOR_RUN), ledger=ledger)
+    assert header_of(ledger) == COLUMNS
+    append(a_run(MODEL_RUN), ledger=ledger)
+    assert len(rows_of(ledger)) == 2
+
+
+def test_the_record_this_repository_keeps_is_readable_by_this_version() -> None:
+    """The ten rows of 2027-01-02 were migrated in the change that added the column. If this ever
+    fails, a run appended to a record this version cannot read."""
+    kept = REPOSITORY / LEDGER
+    if not kept.exists():  # pragma: no cover - true only before the first run
+        pytest.skip("no run has been recorded in this checkout")
+    assert header_of(kept) == COLUMNS
+    for row in rows_of(kept):
+        assert set(row) == set(COLUMNS)
