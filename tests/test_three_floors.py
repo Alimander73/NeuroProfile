@@ -8,6 +8,7 @@ holds: nothing asserts the value of a score computed on the synthetic participan
 from __future__ import annotations
 
 import csv
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -298,3 +299,65 @@ def test_floor_one_is_one_floor_with_two_figures_and_there_is_no_floor_four(
     assert any(key.startswith("floor_1_1_") for key in stated)
     assert any(key.startswith("floor_1_2_") for key in stated)
     assert any(key.startswith("floor_3_figure") for key in stated)
+
+
+# --- CA-13: the sentence carries the margin, in a unit measured from the folds ----------------
+
+
+def test_the_sentence_states_the_margin_over_floor_two(
+    scored: Scores, three: tuple[Floor, ...]
+) -> None:
+    """`RF-10` as extended 2027-01-02. The median alone read as a model that beats one frozen
+    feature; on `DS-003` it cleared that floor by 0.47 of one epoch and did not, distinguishably."""
+    printed = str(Result(scores=scored, floors=three))
+    assert FLOOR_2 in printed
+    assert "of one epoch" in printed
+    assert "measured from the folds" in printed
+    assert "participant(s) are above it" in printed
+
+
+def test_the_margin_is_in_the_record_and_not_only_on_screen(
+    scored: Scores, three: tuple[Floor, ...]
+) -> None:
+    """A figure printed and not written down is a figure the next reader has to take on trust."""
+    stated = Result(scores=scored, floors=three).declared()
+    assert {"one_epoch", "epochs_above_floor_2", "participants_above_floor_2"} <= set(stated)
+
+
+def test_one_epoch_is_measured_from_the_folds_and_not_written_down(scored: Scores) -> None:
+    """`CA-13`'s own half. A literal `1/70` would be right on `DS-003` and silently wrong on the
+    next dataset, so the unit is asserted to **move with the folds**."""
+    widest = max(score.epochs for score in scored.participants)
+    assert scored.one_epoch == pytest.approx(1.0 / widest)
+    assert scored.one_epoch != pytest.approx(1.0 / 70) or widest == 70, (
+        "a hard-coded 1/70 would pass every other assertion in this file"
+    )
+
+
+def test_fewer_held_out_epochs_make_each_one_coarser(scored: Scores) -> None:
+    """The negative control, and the one a literal cannot survive: the **same scores** over fewer
+    epochs make each epoch coarser, so the same margin counts as fewer of them.
+
+    Asserted exactly rather than as a ratio: the fixture holds out nine epochs and half of nine is
+    four, so "twice as coarse" would be false arithmetic about a true property.
+    """
+    fewer = Scores(
+        participants=tuple(
+            replace(score, epochs=score.epochs // 2) for score in scored.participants
+        )
+    )
+    widest = max(score.epochs for score in fewer.participants)
+    assert fewer.one_epoch == pytest.approx(1.0 / widest)
+    assert fewer.one_epoch > scored.one_epoch, "fewer epochs, coarser steps"
+    assert fewer.median == scored.median, "only the unit moved, not the figure"
+    assert abs(fewer.epochs_between(0.15)) < abs(scored.epochs_between(0.15))
+
+
+def test_a_result_whose_floor_two_is_gone_cannot_state_the_margin(
+    scored: Scores, three: tuple[Floor, ...]
+) -> None:
+    """`CA-4` already refuses such a result; this says the margin does not invent one either."""
+    result = Result(scores=scored, floors=three)
+    object.__setattr__(result, "floors", tuple(f for f in three if f.tier != 2))
+    with pytest.raises(FloorError, match="no floor 2"):
+        result.margin_sentence()

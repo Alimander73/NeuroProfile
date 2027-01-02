@@ -134,6 +134,38 @@ class Scores:
         third, first = self.quartiles[1], self.quartiles[0]
         return third - first
 
+    @property
+    def one_epoch(self) -> float:
+        """The finest change a **single epoch** can make to one participant's balanced accuracy.
+
+        `RF-10` as extended 2027-01-02 reports the margin over `RF-1`'s floor in this unit, and the
+        unit is **measured from the folds** rather than written down. Balanced accuracy is the mean
+        of `K` per-class recalls, so one epoch changing class in a held-out class of `n` epochs
+        moves it by `1 / (K * n)`; with the held-out classes even that is `1 / epochs`, and the
+        finest such step across the folds is over the participant who held out the most.
+
+        A literal would be right on `DS-003` - `1/70 = 0.014286`, and **fifteen of the eighteen
+        scores fall exactly on that grid**, the three that do not being the uneven folds - and
+        silently wrong on the next dataset, which will not hold out seventy epochs. `CA-13` asserts
+        it is derived and not typed.
+        """
+        widest = max(score.epochs for score in self.participants)
+        if widest <= 0:
+            raise ScoreError(
+                "a participant held out no epoch at all, so the size of one epoch cannot be "
+                "measured. RF-10's margin is reported in that unit and a result without it would "
+                "state a distance with no scale."
+            )
+        return 1.0 / widest
+
+    def epochs_between(self, figure: float) -> float:
+        """How far the median sits from `figure`, counted in `one_epoch`. Signed."""
+        return (self.median - figure) / self.one_epoch
+
+    def above(self, figure: float) -> int:
+        """How many of the participants are above `figure`. A count, not a test."""
+        return sum(1 for score in self.figures if score > figure)
+
     def percentile_interval(self, *, seed: int, draws: int = 10_000) -> tuple[float, float]:
         """`RF-10`'s one permitted single interval: a **percentile bootstrap over participants**.
 
