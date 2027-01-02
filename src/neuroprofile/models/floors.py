@@ -297,11 +297,53 @@ class Result:
                 prefix = f"floor_{tier}" if len(group) == 1 else f"floor_{tier}_{position}"
                 for key, value in floor.declared().items():
                     stated[f"{prefix}_{key}"] = value
+        stated["one_epoch"] = f"{self.scores.one_epoch:.6f}"
+        for floor in self.floors:
+            if floor.tier == 2:
+                stated["epochs_above_floor_2"] = f"{self.scores.epochs_between(floor.figure):.2f}"
+                stated["participants_above_floor_2"] = str(self.scores.above(floor.figure))
         return stated
 
-    def __str__(self) -> str:
-        lines = [str(self.scores)]
-        lines.extend(
-            f"  floor - {floor.name}: {floor.figure:.3f} ({floor.split})" for floor in self.floors
+    def margin_sentence(self) -> str:
+        """`RF-10` as extended 2027-01-02: the median's distance from `RF-1`'s floor, in epochs.
+
+        Floor 2 and not the others, because floor 2 is the one asking whether `RF-20`'s 95 figures
+        beat the one figure frozen before any score was read. On the first real run the median
+        cleared it by **exactly half of one epoch** with ten of eighteen above it, and the
+        median with its range alone would have read as a model that beats one frozen feature. It
+        does not distinguishably, and `CLAUDE.md`'s *an inference is not a measurement* is what
+        makes that difference the reader's to be told rather than the reader's to derive.
+        """
+        second = [floor for floor in self.floors if floor.tier == 2]
+        if not second:
+            raise FloorError(
+                "the result carries no floor 2, so RF-10's margin has nothing to be measured "
+                "against. CA-4 already refuses a result with fewer than three floors."
+            )
+        floor = second[0]
+        epochs = self.scores.epochs_between(floor.figure)
+        above = self.scores.above(floor.figure)
+        verb = "clears" if epochs > 0 else "sits below"
+        return (
+            f"the median {verb} {floor.name} by {abs(self.scores.median - floor.figure):.3f}, "
+            f"which is {abs(epochs):.2f} of one epoch "
+            f"(one epoch = {self.scores.one_epoch:.4f}, measured from the folds); "
+            f"{above} of {len(self.scores.participants)} participant(s) are above it"
         )
+
+    def __str__(self) -> str:
+        """The floors as a person reads them, each line naming **which** figure it is.
+
+        Floor 1 is one floor with two figures, so `name` alone printed the same label twice with
+        two different numbers - `0.143` and `0.144` on `DS-003` - and a reader could not tell
+        chance from the majority class. Found on 2027-01-02 in the first real run (issue `#231`).
+        The `basis` already distinguishes them and is already written to the record; what was
+        missing was printing it. Its leading clause is taken, not the whole string, because the
+        rest of `basis` is the same warning on every floor-1 line.
+        """
+        lines = [str(self.scores), f"  {self.margin_sentence()}"]
+        for floor in self.floors:
+            which = floor.basis.split(";")[0].strip()
+            named = f"{floor.name} ({which})" if which else floor.name
+            lines.append(f"  floor - {named}: {floor.figure:.3f} ({floor.split})")
         return "\n".join(lines)

@@ -195,3 +195,74 @@ def test_a_fold_with_an_empty_side_is_refused(real_rows: list[dict[str, str]]) -
     empty = type(fold)(claim=fold.claim, held_out=fold.held_out, train=fold.train, test=())
     with pytest.raises(DesignError, match="empty side"):
         fit_inside(design, empty)
+
+
+# --- issue #231: two vocabularies for the same nineteen electrodes ----------------------------
+
+#: `DS-003`'s own montage spelling for the six electrodes the referent renames. Taken from the
+#: table this repository wrote on 2027-01-02, not from memory: `data/processed/DS-003-features.csv`
+#: spells them the older 10-20 way and `channel_as_the_referent_names_it` the referent's.
+THE_DATASET_SPELLS_THEM: dict[str, str] = {
+    "Fp1": "FP1",
+    "Fp2": "FP2",
+    "T7": "T3",
+    "T8": "T4",
+    "P7": "T5",
+    "P8": "T6",
+}
+
+
+def as_ds003_spells_them(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The same rows with the two name columns actually differing, as the real table has them.
+
+    The synthetic fixture names its channels the referent's way, so in it the alias table is the
+    **identity** and the two columns are equal - which is why thirteen passing tests could not see
+    that the model compared one vocabulary against the other. This puts the difference back.
+    """
+    renamed = [dict(row) for row in rows]
+    for row in renamed:
+        if row["scope"] == "channel":
+            referent = row["channel_as_the_referent_names_it"]
+            row["channel"] = THE_DATASET_SPELLS_THEM.get(referent, referent)
+    return renamed
+
+
+def test_the_fixture_hides_this_because_its_alias_table_is_the_identity(
+    real_rows: list[dict[str, str]],
+) -> None:
+    """Stated as an assertion so that the day the fixture changes, the reasoning below fails loudly
+    instead of going quietly out of date."""
+    channel_rows = [row for row in real_rows if row["scope"] == "channel"]
+    assert channel_rows
+    assert all(row["channel"] == row["channel_as_the_referent_names_it"] for row in channel_rows)
+
+
+def test_six_of_nineteen_are_spelled_differently_in_the_real_table(
+    real_rows: list[dict[str, str]],
+) -> None:
+    """The negative control for the test below: without a difference it would assert nothing."""
+    renamed = as_ds003_spells_them(real_rows)
+    differ = {
+        row["channel_as_the_referent_names_it"]
+        for row in renamed
+        if row["scope"] == "channel" and row["channel"] != row["channel_as_the_referent_names_it"]
+    }
+    assert differ == set(THE_DATASET_SPELLS_THEM), differ
+    assert len(differ) * len(BANDS) == 30, "the count the command reported missing"
+
+
+def test_the_model_reads_the_vocabulary_its_channel_set_is_written_in(
+    real_rows: list[dict[str, str]],
+) -> None:
+    """Issue #231. `_CHANNELS` is `REGIONS`, and `REGIONS` is the referent's `ROI_CHANNELS`
+    verbatim, so the figures have to be keyed by the referent's names.
+
+    Reading the table's own `channel` column instead lost exactly the six electrodes `DS-003`
+    spells the older way, and the command refused on the real data with *"epoch sub-001 trial 1 is
+    missing 30 of 95 per-channel figures, the first being 'Fp1:delta'"* - correct arithmetic about
+    a comparison that should never have been made.
+    """
+    design = design_of(as_ds003_spells_them(real_rows))
+    assert design.x.shape[1] == CHANNELS * len(BANDS) == 95
+    assert "Fp1:delta" in design.columns
+    assert not any(name.startswith(("FP1:", "T3:", "T5:")) for name in design.columns)

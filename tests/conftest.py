@@ -375,6 +375,24 @@ def readable_dataset(
 
 
 @pytest.fixture(scope="session")
+def two_readable_participants(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path, dict[str, bytes]]:
+    """Two participants that both read and report, which `C-1` needs and one cannot give.
+
+    `readable_dataset` has one, and `validation.py` refuses a leave-one-participant-out split over
+    a single unit - *"a claim about unseen units cannot be made from one unit"*. Anything that
+    runs the pipeline end to end therefore needs this one. **Session-scoped and read-only**, for
+    the reason `readable_dataset` gives: building it writes about 6.8 MB.
+    """
+    base = tmp_path_factory.mktemp("two-readable")
+    root = base / "raw"
+    manifest = base / "DS-003-arithmetic-8-level.yaml"
+    files = write_dataset(root, manifest, ["sub-001", "sub-002"])
+    return manifest, root, files
+
+
+@pytest.fixture(scope="session")
 def first_reads_second_does_not(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[Path, Path, dict[str, bytes]]:

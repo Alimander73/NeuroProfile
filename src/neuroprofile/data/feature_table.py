@@ -30,7 +30,11 @@ from ..refusal import RefusalError
 from .checksums import digest
 from .tables import Digest, digests_for
 
-__all__ = ["Verified", "declared_in", "rows_of", "verify"]
+__all__ = ["TableError", "Verified", "declared_in", "read_beside", "rows_of", "verify"]
+
+
+class TableError(RefusalError):
+    """What is wrong with the table, or with what `PRD-004` wrote beside it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +134,7 @@ def verify(table: Path) -> Verified:
     return Verified(table=table, manifest=manifest, files=entries)
 
 
-def rows_of(table: Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
+def rows_of(table: str | Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
     """The table's rows, **after** it has been verified, with what was verified beside them.
 
     The verification is not lazy and the rows are: the check has to happen before the first row
@@ -138,8 +142,28 @@ def rows_of(table: Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
     `Verified` is handed back rather than printed so that the layer holding the command decides
     what a person is told.
     """
-    verified = verify(table)
-    return verified, _stream(table)
+    named = Path(table)
+    verified = verify(named)
+    return verified, _stream(named)
+
+
+def read_beside(table: str | Path) -> tuple[dict[str, str], ...]:
+    """The caveats `PRD-004` wrote beside the table, named after it rather than passed in.
+
+    A caveats file a caller may point elsewhere is a caveats file that can describe figures other
+    than these, which is why the name is derived and not an argument. Here rather than in the
+    command because the data layer is the only one that may open a file
+    (`docs/architecture/overview.md`).
+    """
+    named = Path(table)
+    beside = named.with_name(named.name.replace("-features.csv", "-features-caveats.csv"))
+    if not beside.exists():
+        raise TableError(
+            f"{beside.name} is not beside {named.name}. RF-11 carries what the features carried, "
+            "and a result whose caveats were not found is a result that would travel without them."
+        )
+    with beside.open(encoding="utf-8", newline="") as handle:
+        return tuple(dict(row) for row in csv.DictReader(handle))
 
 
 def _stream(table: Path) -> Iterator[Mapping[str, str]]:

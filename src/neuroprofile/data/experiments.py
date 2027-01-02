@@ -32,7 +32,11 @@ __all__ = [
     "RecordError",
     "Run",
     "append",
+    "commit_that_added",
+    "default_ledger",
+    "first_commit_adding",
     "head_commit",
+    "repository_root",
     "rows_of",
 ]
 
@@ -175,6 +179,76 @@ def head_commit(repository: Path) -> str:
     return finished.stdout.strip()
 
 
+def repository_root() -> Path:
+    """Where this checkout is, derived from the package's own location.
+
+    Here rather than in the command because `domain/` may not so much as import `pathlib`
+    (`test_no_module_outside_the_data_layer_touches_the_filesystem`), which story `#225` learnt by
+    being refused. A root passed in as an argument is a root that can name another checkout, whose
+    `HEAD` would then go into a row describing this one.
+    """
+    return Path(__file__).resolve().parents[3]
+
+
+def default_ledger() -> Path:
+    """The experiment record this checkout keeps, when the caller named none.
+
+    `repository_root() / LEDGER` is path algebra, which `domain/` may not do either, so the
+    default is assembled here and handed over whole.
+    """
+    return repository_root() / LEDGER
+
+
+def commit_that_added(module_file: str) -> str:
+    """The commit that first added a module, named by its own `__file__`.
+
+    `RF-1` part 3 wants the commit of the **frozen constant** in the row, and a caller outside the
+    data layer cannot turn a `__file__` into a repository-relative path without touching
+    `pathlib`. So it hands over the string and this resolves it.
+    """
+    root = repository_root()
+    return first_commit_adding(root, Path(module_file).resolve().relative_to(root))
+
+
+def first_commit_adding(repository: Path, path: Path) -> str:
+    """The commit that first added `path`, which `RF-1` part 3 makes the floor's row state.
+
+    A sibling of `head_commit` and here for its reason: a commit passed in by a caller is a commit
+    that can be wrong without anything noticing. `--diff-filter=A` with the oldest line taken is
+    the addition; `#199` asserts the ordering this figure exists to make checkable.
+    """
+    try:
+        finished = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [
+                "git",
+                "-C",
+                str(repository),
+                "log",
+                "--diff-filter=A",
+                "--format=%H",
+                "--",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as unavailable:  # pragma: no cover - git is present wherever this runs
+        raise RecordError(f"git could not be run to read the commit: {unavailable}") from None
+    if finished.returncode != 0:
+        raise RecordError(
+            f"git could not read the history of {path} in {repository}: {finished.stderr.strip()}."
+        )
+    commits = [line for line in finished.stdout.split("\n") if line.strip()]
+    if not commits:
+        raise RecordError(
+            f"git records no commit adding {path}. RF-1 part 3 requires the floor's row to name "
+            "the commit of the frozen constant, and an uncommitted constant has none - which is "
+            "the ordering CA-3 refuses, reached from the record's side."
+        )
+    return commits[-1].strip()
+
+
 def rows_of(ledger: Path) -> tuple[dict[str, str], ...]:
     """Every row recorded so far, **in the order they were run**."""
     if not ledger.exists():
@@ -183,13 +257,14 @@ def rows_of(ledger: Path) -> tuple[dict[str, str], ...]:
         return tuple(dict(row) for row in csv.DictReader(handle))
 
 
-def append(run: Run, *, ledger: Path) -> Path:
+def append(run: Run, *, ledger: str | Path) -> Path:
     """Append one row, refusing the orderings the record exists to make visible.
 
     **`RF-1` part 3**: for a given dataset and claim, the **floor's row is the first**. A model row
     that would sort before it is refused - not warned about, refused - because the whole value of
     the record is that nobody has to take anyone's word for the order.
     """
+    ledger = Path(ledger)
     existing = rows_of(ledger)
     same = [
         row

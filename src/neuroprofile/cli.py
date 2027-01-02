@@ -74,6 +74,17 @@ def _run_features(argv: Sequence[str], prog: str) -> int:
     return main(argv, prog=prog)
 
 
+def _run_baseline(argv: Sequence[str], prog: str) -> int:
+    """`PRD-005`'s own command, added by story `#225`: the one that produces a first number.
+
+    It arrived last, and after the nine stories that built what it calls. Epic `#198` said it
+    closes when a person *types one command*, and for a day the nine pieces had no entry point.
+    """
+    from .domain.baseline_command import main
+
+    return main(argv, prog=prog)
+
+
 Command = Callable[[Sequence[str], str], int]
 
 COMMANDS: dict[str, tuple[str, Command]] = {
@@ -89,10 +100,15 @@ COMMANDS: dict[str, tuple[str, Command]] = {
         "write every reported feature of a dataset, with where each came from",
         _run_features,
     ),
+    "baseline": (
+        "score a written table against its three floors, and record the run",
+        _run_baseline,
+    ),
 }
 """Every command this entry point can run, with one line of what it does.
 
-`features` joined this mapping in story `#140`. A command absent from here is not reachable through
+`features` joined this mapping in story `#140` and `baseline` in story `#225`. A command absent
+from here is not reachable through
 `neuroprofile`, which is why the test that `--help` lists exactly these names is a test and not a
 comment.
 """
