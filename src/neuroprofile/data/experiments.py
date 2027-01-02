@@ -66,6 +66,7 @@ COLUMNS: tuple[str, ...] = (
     "balanced_accuracy_q3",
     "quartile_method",
     "per_participant",
+    "one_epoch",
     "runtime_seconds",
 )
 """`RF-12`'s minimum, plus what earlier stories put on this row.
@@ -287,12 +288,48 @@ def append(run: Run, *, ledger: str | Path) -> Path:
             )
     ledger.parent.mkdir(parents=True, exist_ok=True)
     fresh = not ledger.exists()
+    if not fresh:
+        _refuse_a_foreign_header(ledger)
     with ledger.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS, lineterminator="\n")
         if fresh:
             writer.writeheader()
         writer.writerow(run.as_row())
     return ledger
+
+
+def header_of(ledger: Path) -> tuple[str, ...]:
+    """The column names the file on disk actually carries, which is not always `COLUMNS`."""
+    if not ledger.exists():
+        return ()
+    with ledger.open(encoding="utf-8", newline="") as handle:
+        return tuple(next(csv.reader(handle), []))
+
+
+def _refuse_a_foreign_header(ledger: Path) -> None:
+    """A row is never appended under a heading that is not this record's own.
+
+    `append` wrote the header only for a file that did not exist, so `COLUMNS` gaining a column
+    would have written one more value than the heading names and **said nothing about it** - every
+    later reading shifted by one, and a record whose readings are shifted is worse than no record.
+    Found on 2027-01-02 while adding `one_epoch`, with ten rows already written.
+
+    The refusal rather than a rewrite: migrating a record is a deliberate act with a reason, and
+    the reason belongs in a commit message and not in a library silently reshaping a file a person
+    may be reading at the time.
+    """
+    found = header_of(ledger)
+    if found == COLUMNS:
+        return
+    extra = [name for name in found if name not in COLUMNS]
+    absent = [name for name in COLUMNS if name not in found]
+    raise RecordError(
+        f"{ledger} has {len(found)} column(s) and this version of the record has "
+        f"{len(COLUMNS)}. Appending would put {len(COLUMNS)} values under {len(found)} headings "
+        f"and shift every later reading. Absent: {absent or 'none'}. Unknown here: "
+        f"{extra or 'none'}. Migrate the file deliberately - a run that was not recorded with a "
+        "column is left blank in it rather than filled in from what is known now."
+    )
 
 
 def agree(first: Sequence[Mapping[str, str]], second: Sequence[Mapping[str, str]]) -> bool:
