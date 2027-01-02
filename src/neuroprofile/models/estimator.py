@@ -51,7 +51,17 @@ _CHANNELS: tuple[str, ...] = tuple(
 """Every channel `REGIONS` covers, sorted, which is the set the 95 figures are emitted over."""
 
 SCOPE_COLUMN = "scope"
-CHANNEL_COLUMN = "channel"
+
+CHANNEL_COLUMN = "channel_as_the_referent_names_it"
+"""The referent's spelling, because `_CHANNELS` above is `REGIONS` and `REGIONS` is the referent's
+`ROI_CHANNELS` verbatim. Reading the table's own `channel` column instead compared two vocabularies.
+
+Found on 2027-01-02 by running this on `DS-003` for the first time, issue `#231`. The table carries
+both names by design (`PRD-003`'s writer emits `channel_as_the_referent_names_it` beside `channel`),
+and `DS-003`'s montage spells six of the nineteen the older way - `FP1 FP2 T3 T4 T5 T6` against the
+referent's `Fp1 Fp2 T7 T8 P7 P8`. Six channels times five bands is the **30 of 95** figures the
+command reported missing, first `Fp1:delta`. The synthetic fixture names its channels the
+referent's way, so there the alias table is the identity and no test could see this."""
 BAND_COLUMN = "band"
 FIGURE_COLUMN = "feature"
 

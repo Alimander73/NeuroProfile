@@ -300,8 +300,18 @@ class Result:
         return stated
 
     def __str__(self) -> str:
+        """The floors as a person reads them, each line naming **which** figure it is.
+
+        Floor 1 is one floor with two figures, so `name` alone printed the same label twice with
+        two different numbers - `0.143` and `0.144` on `DS-003` - and a reader could not tell
+        chance from the majority class. Found on 2027-01-02 in the first real run (issue `#231`).
+        The `basis` already distinguishes them and is already written to the record; what was
+        missing was printing it. Its leading clause is taken, not the whole string, because the
+        rest of `basis` is the same warning on every floor-1 line.
+        """
         lines = [str(self.scores)]
-        lines.extend(
-            f"  floor - {floor.name}: {floor.figure:.3f} ({floor.split})" for floor in self.floors
-        )
+        for floor in self.floors:
+            which = floor.basis.split(";")[0].strip()
+            named = f"{floor.name} ({which})" if which else floor.name
+            lines.append(f"  floor - {named}: {floor.figure:.3f} ({floor.split})")
         return "\n".join(lines)
