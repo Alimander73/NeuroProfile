@@ -19,7 +19,15 @@ import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-__all__ = ["CAVEATS", "SCORES", "SUMMARY", "write_caveats", "write_scores", "write_summary"]
+__all__ = [
+    "CAVEATS",
+    "SCORES",
+    "SUMMARY",
+    "beside",
+    "write_caveats",
+    "write_scores",
+    "write_summary",
+]
 
 SCORES = "DS-003-baseline-scores.csv"
 CAVEATS = "DS-003-baseline-caveats.csv"
@@ -45,19 +53,30 @@ def _rows(path: Path, rows: Sequence[Mapping[str, str]], columns: Sequence[str])
     return path
 
 
-def write_scores(output: Path, rows: Sequence[Mapping[str, str]]) -> Path:
+def write_scores(output: str | Path, rows: Sequence[Mapping[str, str]]) -> Path:
     """`RF-10`: the per-participant scores, **not summarised away**."""
-    return _rows(output / SCORES, rows, SCORE_COLUMNS)
+    return _rows(Path(output) / SCORES, rows, SCORE_COLUMNS)
 
 
-def write_caveats(output: Path, rows: Sequence[Mapping[str, str]]) -> Path:
+def write_caveats(output: str | Path, rows: Sequence[Mapping[str, str]]) -> Path:
     """`RF-11` and `RF-13`: what the features carried, and what the result may not claim."""
-    return _rows(output / CAVEATS, rows, CAVEAT_COLUMNS)
+    return _rows(Path(output) / CAVEATS, rows, CAVEAT_COLUMNS)
 
 
-def write_summary(output: Path, stated: Mapping[str, str]) -> Path:
+def write_summary(output: str | Path, stated: Mapping[str, str]) -> Path:
     """The result's own fields. Sorted and indented so two runs differ in no byte."""
-    output.mkdir(parents=True, exist_ok=True)
-    target = output / SUMMARY
+    where = Path(output)
+    where.mkdir(parents=True, exist_ok=True)
+    target = where / SUMMARY
     target.write_text(json.dumps(dict(stated), indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return target
+
+
+def beside(table: str | Path) -> Path:
+    """Where a run writes when nobody said: the directory the table is in.
+
+    `domain/` cannot work this out, because `table.parent` is `pathlib` and the guard refuses it
+    there. Defaulting beside the table rather than to a fixed directory keeps a run over a copy of
+    the table from writing over the real one's scores.
+    """
+    return Path(table).parent

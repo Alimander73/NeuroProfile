@@ -134,7 +134,7 @@ def verify(table: Path) -> Verified:
     return Verified(table=table, manifest=manifest, files=entries)
 
 
-def rows_of(table: Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
+def rows_of(table: str | Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
     """The table's rows, **after** it has been verified, with what was verified beside them.
 
     The verification is not lazy and the rows are: the check has to happen before the first row
@@ -142,11 +142,12 @@ def rows_of(table: Path) -> tuple[Verified, Iterator[Mapping[str, str]]]:
     `Verified` is handed back rather than printed so that the layer holding the command decides
     what a person is told.
     """
-    verified = verify(table)
-    return verified, _stream(table)
+    named = Path(table)
+    verified = verify(named)
+    return verified, _stream(named)
 
 
-def read_beside(table: Path) -> tuple[dict[str, str], ...]:
+def read_beside(table: str | Path) -> tuple[dict[str, str], ...]:
     """The caveats `PRD-004` wrote beside the table, named after it rather than passed in.
 
     A caveats file a caller may point elsewhere is a caveats file that can describe figures other
@@ -154,10 +155,11 @@ def read_beside(table: Path) -> tuple[dict[str, str], ...]:
     command because the data layer is the only one that may open a file
     (`docs/architecture/overview.md`).
     """
-    beside = table.with_name(table.name.replace("-features.csv", "-features-caveats.csv"))
+    named = Path(table)
+    beside = named.with_name(named.name.replace("-features.csv", "-features-caveats.csv"))
     if not beside.exists():
         raise TableError(
-            f"{beside.name} is not beside {table.name}. RF-11 carries what the features carried, "
+            f"{beside.name} is not beside {named.name}. RF-11 carries what the features carried, "
             "and a result whose caveats were not found is a result that would travel without them."
         )
     with beside.open(encoding="utf-8", newline="") as handle:

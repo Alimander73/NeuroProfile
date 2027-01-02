@@ -23,6 +23,7 @@ __all__ = [
     "BandRejection",
     "ClaimError",
     "Inherited",
+    "ParticipantRejection",
     "inherited_from",
     "rejection_per_band",
 ]
@@ -109,11 +110,36 @@ class BandRejection:
 
 
 @dataclass(frozen=True, slots=True)
+class ParticipantRejection:
+    """One participant's rejection sentence, parsed, **kept as theirs**.
+
+    `Q-007`'s rule is computed over one participant's epochs, so `provenance.py` writes one
+    sentence per participant and eighteen participants write eighteen. Story `#225` found this by
+    running the pipeline on two of them: the code here had been written against a fixture with
+    one, where a rule per participant and a rule per dataset are the same rule.
+
+    The sentences are **carried and not added up**. Summing them per band would be a figure no
+    caveat states, and it would lose which participant lost what - which is exactly the
+    granularity `RF-10` keeps the scores at, so losing it here would make the caveats coarser than
+    the result they travel with.
+    """
+
+    participant: str
+    bands: tuple[BandRejection, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Inherited:
     """What the features carried, carried one layer further and not restated."""
 
     caveats: tuple[tuple[str, str], ...]
-    rejection: tuple[BandRejection, ...]
+    rejection: tuple[ParticipantRejection, ...]
+
+    @property
+    def bands_rejected(self) -> tuple[BandRejection, ...]:
+        """Every participant's bands in one sequence, for a caller that asks which bands there
+        were rather than who lost them. A band appears once per participant that names it."""
+        return tuple(band for who in self.rejection for band in who.bands)
 
     @property
     def subjects(self) -> tuple[str, ...]:
@@ -124,8 +150,13 @@ class Inherited:
         """The rows that travel beside the scores: what was inherited, then what is forbidden."""
         rows = [{"scope": "inherited", "key": key, "value": value} for key, value in self.caveats]
         rows += [
-            {"scope": "rejection", "key": band.band, "value": band.stated()}
-            for band in self.rejection
+            {
+                "scope": "rejection",
+                "key": f"{who.participant} {band.band}".strip(),
+                "value": band.stated(),
+            }
+            for who in self.rejection
+            for band in who.bands
         ]
         rows += [
             {"scope": "may-not-claim", "key": key, "value": value} for key, value in MAY_NOT_CLAIM
@@ -163,7 +194,13 @@ def rejection_per_band(sentence: str) -> tuple[BandRejection, ...]:
 
 
 def covers(rejection: Iterable[BandRejection], labels: Iterable[str]) -> None:
-    """Refuse a result whose rejection caveat **drops a band** the scores were computed over."""
+    """Refuse a result whose rejection caveat **drops a band** the scores were computed over.
+
+    Given every participant's bands together, because a participant who never saw a band has
+    nothing to report for it and the label space is the dataset's. **What this does not check is
+    each participant against their own bands**: that would need each participant's label space,
+    which `inherited_from` is not given, and it is the stricter question.
+    """
     stated = {band.band for band in rejection}
     wanted = set(labels)
     missing = sorted(wanted - stated)
@@ -209,14 +246,30 @@ def inherited_from(
             f"no {REJECTION!r} among {sorted(caveats)}. CA-7 needs the proportion rejected per "
             "difficulty band, and the rejected epochs are not in the table to be recounted."
         )
-    stated = caveats[REJECTION.removeprefix(CAVEAT_PREFIX)]
-    if len(stated) != 1:
+    # The rejection caveat is read a second time, by participant, because `Q-007`'s rule is
+    # computed over **one participant's** epochs and the grouping above threw the participant
+    # away. Until #225 this read `len(stated) != 1` and refused, on the reasoning that the rule
+    # was over the whole dataset - a reading the one-participant fixture could not distinguish
+    # from this one, and which refuses DS-003 at the second participant.
+    sentences: dict[str, list[str]] = {}
+    for row in rows:
+        if row.get("key", "") == REJECTION:
+            who = row.get("participant", "")
+            value = row.get("value", "")
+            if value not in sentences.setdefault(who, []):
+                sentences[who].append(value)
+    doubled = sorted(who for who, said in sentences.items() if len(said) != 1)
+    if doubled:
         raise ClaimError(
-            f"the rejection caveat has {len(stated)} different sentences. Q-007's rule is over "
-            "the whole dataset, so two of them mean two datasets were read."
+            f"the rejection caveat says two different things about {doubled}. Q-007's rule is "
+            "computed over one participant's own epochs, so one participant has one sentence and "
+            "two mean the same participant was read twice."
         )
-    rejection = rejection_per_band(stated[0])
-    covers(rejection, labels)
+    rejection = tuple(
+        ParticipantRejection(participant=who, bands=rejection_per_band(sentences[who][0]))
+        for who in sorted(sentences)
+    )
+    covers([band for who in rejection for band in who.bands], labels)
     return Inherited(
         caveats=tuple(
             (subject, sentence) for subject in sorted(caveats) for sentence in caveats[subject]

@@ -32,8 +32,11 @@ __all__ = [
     "RecordError",
     "Run",
     "append",
+    "commit_that_added",
+    "default_ledger",
     "first_commit_adding",
     "head_commit",
+    "repository_root",
     "rows_of",
 ]
 
@@ -176,6 +179,37 @@ def head_commit(repository: Path) -> str:
     return finished.stdout.strip()
 
 
+def repository_root() -> Path:
+    """Where this checkout is, derived from the package's own location.
+
+    Here rather than in the command because `domain/` may not so much as import `pathlib`
+    (`test_no_module_outside_the_data_layer_touches_the_filesystem`), which story `#225` learnt by
+    being refused. A root passed in as an argument is a root that can name another checkout, whose
+    `HEAD` would then go into a row describing this one.
+    """
+    return Path(__file__).resolve().parents[3]
+
+
+def default_ledger() -> Path:
+    """The experiment record this checkout keeps, when the caller named none.
+
+    `repository_root() / LEDGER` is path algebra, which `domain/` may not do either, so the
+    default is assembled here and handed over whole.
+    """
+    return repository_root() / LEDGER
+
+
+def commit_that_added(module_file: str) -> str:
+    """The commit that first added a module, named by its own `__file__`.
+
+    `RF-1` part 3 wants the commit of the **frozen constant** in the row, and a caller outside the
+    data layer cannot turn a `__file__` into a repository-relative path without touching
+    `pathlib`. So it hands over the string and this resolves it.
+    """
+    root = repository_root()
+    return first_commit_adding(root, Path(module_file).resolve().relative_to(root))
+
+
 def first_commit_adding(repository: Path, path: Path) -> str:
     """The commit that first added `path`, which `RF-1` part 3 makes the floor's row state.
 
@@ -223,13 +257,14 @@ def rows_of(ledger: Path) -> tuple[dict[str, str], ...]:
         return tuple(dict(row) for row in csv.DictReader(handle))
 
 
-def append(run: Run, *, ledger: Path) -> Path:
+def append(run: Run, *, ledger: str | Path) -> Path:
     """Append one row, refusing the orderings the record exists to make visible.
 
     **`RF-1` part 3**: for a given dataset and claim, the **floor's row is the first**. A model row
     that would sort before it is refused - not warned about, refused - because the whole value of
     the record is that nobody has to take anyone's word for the order.
     """
+    ledger = Path(ledger)
     existing = rows_of(ledger)
     same = [
         row

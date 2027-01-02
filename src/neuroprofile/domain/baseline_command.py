@@ -27,24 +27,25 @@ from __future__ import annotations
 import argparse
 import time
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 
 from ..data.baseline_output import (
     CAVEATS,
     SCORES,
     SUMMARY,
+    beside,
     write_caveats,
     write_scores,
     write_summary,
 )
 from ..data.experiments import (
     FLOOR_RUN,
-    LEDGER,
     MODEL_RUN,
     Run,
     append,
-    first_commit_adding,
+    commit_that_added,
+    default_ledger,
     head_commit,
+    repository_root,
 )
 from ..data.feature_table import Verified, read_beside, rows_of
 from ..models.claims import inherited_from
@@ -86,7 +87,7 @@ wants two runs to agree. Two seeds and not one: the scores are deterministic wit
 the bootstrap is the only thing that draws."""
 
 
-def run(table: Path, *, output: Path, ledger: Path, repository: Path) -> Result:
+def run(table: str, *, output: str, ledger: str) -> Result:
     """The pipeline, end to end, on a table that is verified before a row is read.
 
     Every refusal below belongs to the module that owns the rule - the digest to
@@ -106,8 +107,8 @@ def run(table: Path, *, output: Path, ledger: Path, repository: Path) -> Result:
     print(design)
     print(space)
 
-    commit = head_commit(repository)
-    floor_commit = _commit_that_froze_the_floor(repository)
+    commit = head_commit(repository_root())
+    floor_commit = _commit_that_froze_the_floor()
 
     # RF-1 part 3: the floor runs and is recorded FIRST. append() refuses the inverse, so the
     # order is a mechanism and not the order these statements happen to be written in.
@@ -182,13 +183,12 @@ def main(argv: Sequence[str] | None = None, prog: str | None = None) -> int:
     parser.add_argument("--ledger", default=None, help="the experiment record; defaults to ops/")
     arguments = parser.parse_args(argv)
 
-    table = Path(arguments.table)
-    repository = Path(__file__).resolve().parents[3]
-    output = Path(arguments.output) if arguments.output else table.parent
-    ledger = Path(arguments.ledger) if arguments.ledger else repository / LEDGER
+    table = arguments.table
+    output = arguments.output or str(beside(table))
+    ledger = arguments.ledger or str(default_ledger())
 
     try:
-        result = run(table, output=output, ledger=ledger, repository=repository)
+        result = run(table, output=output, ledger=ledger)
     except RefusalError as refused:
         print(f"{parser.prog}: {refused}")
         return EXIT_UNUSABLE_INPUT
@@ -221,12 +221,13 @@ def _manifest_digest(verified: Verified) -> str:
     )
 
 
-def _commit_that_froze_the_floor(repository: Path) -> str:
+def _commit_that_froze_the_floor() -> str:
     """`RF-1` part 3: the row names the commit of the frozen constant, read from git.
 
     Read here rather than accepted as a parameter, for the reason `experiments.head_commit` gives:
-    a commit passed in is a commit that can be wrong without anything noticing.
+    a commit passed in is a commit that can be wrong without anything noticing. The module hands
+    over its own `__file__` and the data layer turns it into a path, because this layer may not.
     """
     from ..models import floor
 
-    return first_commit_adding(repository, Path(floor.__file__).resolve().relative_to(repository))
+    return commit_that_added(floor.__file__)

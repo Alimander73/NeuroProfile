@@ -17,15 +17,9 @@ from pathlib import Path
 import pytest
 
 from neuroprofile.cli import main as cli
+from neuroprofile.data.baseline_output import CAVEATS, SCORES, SUMMARY
 from neuroprofile.data.experiments import FLOOR_RUN, MODEL_RUN, agree, rows_of
-from neuroprofile.domain.baseline_command import (
-    CAVEATS,
-    EXIT_OK,
-    EXIT_UNUSABLE_INPUT,
-    SCORES,
-    SUMMARY,
-    main,
-)
+from neuroprofile.domain.baseline_command import EXIT_OK, EXIT_UNUSABLE_INPUT, main
 from neuroprofile.domain.features_command import main as features
 
 REPO = Path(__file__).resolve().parents[1]

@@ -38,6 +38,24 @@ def records(readable_dataset: tuple[Path, Path, int], tmp_path: Path) -> list[di
         return list(csv.DictReader(handle))
 
 
+@pytest.fixture
+def two_participants(
+    two_readable_participants: tuple[Path, Path, dict[str, bytes]], tmp_path: Path
+) -> list[dict[str, str]]:
+    """The same file, for a table with **two** participants rather than one.
+
+    Story `#225` needs it because `Q-007`'s rule is per participant and a single participant
+    cannot tell a rule per participant from a rule per dataset - which is how the wrong one
+    shipped in `#218`.
+    """
+    manifest, root, _ = two_readable_participants
+    output = tmp_path / "two"
+    output.mkdir()
+    assert features([str(manifest), str(root), "--output", str(output)]) == EXIT_OK
+    with (output / "DS-003-features-caveats.csv").open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
 # --- RF-11: every caveat the features carry reaches the result --------------------------------
 
 
@@ -73,16 +91,99 @@ def test_a_caveat_that_differs_per_epoch_is_carried_in_full(
     assert carried == written
 
 
-def test_two_rejection_sentences_mean_two_datasets(records: list[dict[str, str]]) -> None:
+def test_each_participant_keeps_their_own_rejection_sentence(
+    two_participants: list[dict[str, str]],
+) -> None:
+    """`Q-007`'s rule is computed over **one participant's** epochs, so each writes their own.
+
+    Until story `#225` this module refused a second sentence, saying the rule was over the whole
+    dataset and two of them meant two datasets were read. The sentence itself settles it: it reads
+    *"Over 9 epochs of sub-001"*, **naming the participant it is about**. Two sentences mean two
+    participants and say so in their own words.
+    """
+    carried = inherited_from(two_participants).rejection
+    assert [who.participant for who in carried] == ["sub-001", "sub-002"]
+    for who in carried:
+        sentence = next(
+            row["value"]
+            for row in two_participants
+            if row["key"] == REJECTION and row["participant"] == who.participant
+        )
+        assert f"epochs of {who.participant}" in sentence
+        assert who.bands
+
+
+def test_the_figures_are_kept_apart_and_never_added_up() -> None:
+    """What `two_participants` cannot show: both of them reject nothing, so identical figures.
+
+    Built by hand rather than measured, because the point is a shape and not a number: two
+    participants whose losses differ keep them, and no band is summed into a figure no caveat
+    states.
+    """
+    rows = [
+        {
+            "scope": "epoch",
+            "participant": "sub-001",
+            "key": REJECTION,
+            "value": "0.6-1.5 1 of 4 (25.00%), 1 by dropped samples and 0 by RMS",
+        },
+        {
+            "scope": "epoch",
+            "participant": "sub-002",
+            "key": REJECTION,
+            "value": "0.6-1.5 3 of 4 (75.00%), 0 by dropped samples and 3 by RMS",
+        },
+    ]
+    carried = inherited_from(rows).rejection
+    assert [(who.participant, who.bands[0].rejected) for who in carried] == [
+        ("sub-001", 1),
+        ("sub-002", 3),
+    ]
+    assert [band.rejected for band in inherited_from(rows).bands_rejected] == [1, 3], (
+        "4 of 8 would be a figure no caveat states and nobody agreed to"
+    )
+
+
+def test_eighteen_participants_would_not_be_refused(
+    two_participants: list[dict[str, str]],
+) -> None:
+    """The defect's actual cost: `DS-003` has eighteen and the old rule refused at the second."""
+    many = list(two_participants)
+    for index in range(3, 19):
+        who = f"sub-{index:03d}"
+        many += [
+            {**row, "participant": who}
+            for row in two_participants
+            if row.get("participant") == "sub-001"
+        ]
+    assert len(inherited_from(many).rejection) == 18
+
+
+def test_the_one_participant_fixture_could_not_have_shown_this(
+    records: list[dict[str, str]],
+) -> None:
+    """Why the wrong rule passed: the fixture the story was written against has one sentence.
+
+    Kept as a test rather than a comment so that the day this fixture gains a participant, the
+    reasoning above fails out loud instead of quietly ceasing to be true.
+    """
+    said = {row["value"] for row in records if row["key"] == REJECTION}
+    assert len(said) == 1
+    assert len(inherited_from(records).rejection) == 1
+
+
+def test_the_same_participant_read_twice_is_refused(records: list[dict[str, str]]) -> None:
+    """What two sentences **do** mean: one participant's epochs read twice."""
     doubled = [
         *records,
         {
             "scope": "epoch",
+            "participant": "sub-001",
             "key": REJECTION,
             "value": "0.6-1.5 1 of 2 (50.00%), 1 by dropped samples and 0 by RMS",
         },
     ]
-    with pytest.raises(ClaimError, match="two datasets were read"):
+    with pytest.raises(ClaimError, match="read twice"):
         inherited_from(doubled)
 
 
@@ -111,14 +212,14 @@ def test_a_table_whose_caveats_omit_the_rejection_is_refused(
 
 
 def test_the_rejection_reaches_the_result_per_band(records: list[dict[str, str]]) -> None:
-    bands = inherited_from(records).rejection
+    bands = inherited_from(records).bands_rejected
     assert len(bands) > 1, "one band is a total wearing a band's name"
     assert len({band.band for band in bands}) == len(bands)
 
 
 def test_zero_is_written_as_zero(records: list[dict[str, str]]) -> None:
     """*An absent number and a zero are indistinguishable to a reader and opposite in meaning.*"""
-    for band in inherited_from(records).rejection:
+    for band in inherited_from(records).bands_rejected:
         assert band.considered > 0
         assert f"{band.rejected} of {band.considered}" in band.stated()
         if band.rejected == 0:
@@ -127,7 +228,7 @@ def test_zero_is_written_as_zero(records: list[dict[str, str]]) -> None:
 
 
 def test_each_criterion_is_counted_apart(records: list[dict[str, str]]) -> None:
-    for band in inherited_from(records).rejection:
+    for band in inherited_from(records).bands_rejected:
         assert "by dropped samples" in band.stated()
         assert "by RMS" in band.stated()
         assert band.by_dropped + band.by_rms >= band.rejected or band.rejected == 0
@@ -152,13 +253,13 @@ def test_a_result_that_drops_a_band_the_scores_cover_is_refused(
     records: list[dict[str, str]],
 ) -> None:
     """`CA-7`: *a result that drops a band* fails, and the scores say which bands there were."""
-    present = [band.band for band in inherited_from(records).rejection]
+    present = [band.band for band in inherited_from(records).bands_rejected]
     with pytest.raises(ClaimError, match="missing"):
         inherited_from(records, labels=[*present, "9.9-99.9"])
 
 
 def test_a_result_covering_exactly_its_bands_is_accepted(records: list[dict[str, str]]) -> None:
-    present = [band.band for band in inherited_from(records).rejection]
+    present = [band.band for band in inherited_from(records).bands_rejected]
     assert inherited_from(records, labels=present).rejection
 
 
