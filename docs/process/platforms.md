@@ -40,6 +40,101 @@ precisely for that reason ([ADR-0002](../architecture/adr/0002-cross-platform-to
 - **MNE-Python and BLAS threading.** Thread defaults differ across platforms, so a timing
   measurement is only comparable within one platform. State the platform next to any timing.
 
+## Scheduling the factory
+
+[`ADR-0004`](../architecture/adr/0004-the-agent-factory.md) point 11: *the orchestrator is a plain
+command, **so that scheduling is the operator's and not the repository's***, and names this file as
+where the schedule is written. It was not written until 2027-01-02 (issue `#227`), so the point was
+a sentence for three weeks and the factory ran only when a person typed a command.
+
+**Nothing below is in the repository.** A plist and a scheduled task are machine configuration, and
+`ADR-0002` forbids a `.sh` or a `.ps1` here, so the schedule lives in the operator's own account on
+the machine that launches. What the repository provides is the command it calls.
+
+### The command a schedule calls
+
+```bash
+uv run python -m factory.run --agent qa-validation-engineer --derive
+```
+
+`--derive` is the half that makes a schedule worth having: it asks the repository what is waiting
+instead of being told (`factory/work.py`). Its exit codes are what a scheduler's log should be read
+by:
+
+| Code | Meaning |
+|---|---|
+| `0` | the command did what was asked - **including a night with nothing to derive** |
+| `1` | a gate refused, and said which |
+| `2` | a run started and failed |
+
+A quiet night is `0` on purpose. A scheduler told `1` on every quiet night teaches its reader to
+ignore the log, and then the one night a gate really refuses goes unread.
+
+### macOS: launchd
+
+`~/Library/LaunchAgents/com.neuroprofile.factory.plist`, then
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.neuroprofile.factory.plist`. The hour
+below is **21:05** and not 21:00: `global.allowed_hours` opens at 21:00 and a timer that fires on
+the boundary is a timer that argues with a gate about the same minute.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.neuroprofile.factory</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/uv</string>
+    <string>run</string>
+    <string>python</string>
+    <string>-m</string>
+    <string>factory.run</string>
+    <string>--agent</string>
+    <string>qa-validation-engineer</string>
+    <string>--derive</string>
+  </array>
+  <key>WorkingDirectory</key><string>/path/to/NeuroProfile</string>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>5</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/neuroprofile-factory.log</string>
+  <key>StandardErrorPath</key><string>/tmp/neuroprofile-factory.log</string>
+</dict>
+</plist>
+```
+
+Three things that are easy to get wrong and cost a night each:
+
+- **`uv` by absolute path.** launchd gives a job almost no `PATH`, so a bare `uv` is not found and
+  the job fails before reaching a gate. The path above is what `which uv` printed on
+  the declared machine on 2027-01-02; check it rather than copying it.
+- **`WorkingDirectory` is the launching checkout, not a worktree.** Gate 10 compares that
+  checkout's commit with `origin/main` and refuses when they differ, so a plist pointing at a
+  feature branch refuses every night.
+- **No `RunAtLoad`.** With it, the job also runs whenever the machine wakes or the user logs in,
+  which is a run outside the window arguing with the hours gate.
+
+### Windows: Task Scheduler
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "uv" `
+  -Argument "run python -m factory.run --agent qa-validation-engineer --derive" `
+  -WorkingDirectory "C:\path\to\NeuroProfile"
+$trigger = New-ScheduledTaskTrigger -Daily -At 9:05PM
+Register-ScheduledTask -TaskName "NeuroProfile factory" -Action $action -Trigger $trigger
+```
+
+This is typed into a PowerShell prompt and **not committed as a `.ps1`**, which is the same rule as
+the macOS side: the repository holds no script for either platform.
+
+### What a schedule does not change
+
+`auto_merge` stays `false` and `ADR-0004` point 6 stays in force: **reviewing is reporting**, and
+whether a pull request enters is a person's decision. A scheduled night can produce a comment and a
+ledger row, and nothing else. `factory/STOP` still stops everything, and deleting it starts nothing
+until the next window.
+
 ## Setting up a second machine
 
 ```bash
