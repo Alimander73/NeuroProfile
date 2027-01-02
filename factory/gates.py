@@ -163,8 +163,9 @@ def check(  # noqa: PLR0912, PLR0915 - one branch per gate; splitting them hides
     runs_in_flight: int,
     launching_commit: str | None,
     run_commit: str | None,
+    missing_tools: Sequence[str],
 ) -> Verdict:
-    """Ten gates. Every one that refuses says so, in `budgets.yaml`'s own vocabulary.
+    """Eleven gates. Every one that refuses says so, in `budgets.yaml`'s own vocabulary.
 
     `stopped` is whether `global.stop_file` exists and `runs_in_flight` how many runs the caller
     found already running: both are observations of the world, which is why they are arguments
@@ -172,7 +173,8 @@ def check(  # noqa: PLR0912, PLR0915 - one branch per gate; splitting them hides
     two more of them — the `HEAD` of the checkout that is launching, and the commit the run's
     worktree would be cut from — and either may be `None`, which means the caller could not read
     it. Neither has a default: a caller that forgot to look is refused by the type checker rather
-    than waved through by a gate that compares nothing.
+    than waved through by a gate that compares nothing. `missing_tools` is the fifth observation
+    and follows the same rule, for the same reason.
     """
     reasons: list[str] = []
 
@@ -309,6 +311,18 @@ def check(  # noqa: PLR0912, PLR0915 - one branch per gate; splitting them hides
             f"the checkout launching this run is at {launching_commit[:12]} and the run's worktree "
             f"would be cut from origin/main at {run_commit[:12]}, so the orchestrator deciding it "
             "is not the code the agent would run under (ADR-0004, amended 2026-12-13, point 5)"
+        )
+
+    # Gate 11: the commands a run executes are on PATH. Issue #229, found by the first scheduled
+    # launch: launchd hands a job an empty PATH, so `gh` was not found and the deriver died with a
+    # FileNotFoundError traceback instead of anything a reader could act on. A run that cannot
+    # reach its own tools has not got as far as being refused for a good reason, and it must not
+    # be mistaken for a quiet night.
+    if missing_tools:
+        reasons.append(
+            f"the run needs {sorted(missing_tools)} and PATH has none of them. A scheduled launch "
+            "inherits almost no PATH (launchd hands a job an empty one), so the schedule names the "
+            "directory - docs/process/platforms.md"
         )
 
     return Verdict(tuple(reasons))

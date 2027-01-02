@@ -14,6 +14,9 @@ that is not the declared one — *"the gate is on launching, not on the command"
     child would get — and then it stops.
 ``--agent <name> --task <text>``
     A run.
+``--agent <name> --derive``
+    A run whose task is **derived from the repository**, which is what a scheduled night uses
+    (`#227`). With nothing to derive it prints so and exits ``0``: a quiet night is not a refusal.
 
 Exit codes, because a scheduler reads those and not prose: ``0`` the command did what was asked,
 ``1`` a gate refused and said why, ``2`` the run started and failed.
@@ -31,7 +34,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from factory import orchestrator
+from factory import orchestrator, work
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,6 +46,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--agent", help="the key in factory/budgets.yaml to run under")
     parser.add_argument("--task", default="", help="what the agent is asked to do")
+    parser.add_argument(
+        "--derive",
+        action="store_true",
+        help="derive the task from the repository instead of being given one (issue #227)",
+    )
     parser.add_argument(
         "--status",
         action="store_true",
@@ -83,6 +91,40 @@ def main(argv: list[str] | None = None) -> int:
                 f"  on {row.get('host', '?')}"
             )
         return 0
+
+    if options.derive and options.task:
+        print(
+            "--derive and --task contradict each other: one says the repository decides what runs "
+            "and the other says the operator does. Give exactly one.",
+            file=sys.stderr,
+        )
+        return 1
+
+    if options.derive:
+        # The gates are asked BEFORE the repository is, which issue #229 turned from a tidiness
+        # into a rule: the first scheduled launch called `gh` before any gate had run, found no
+        # `gh` on launchd's empty PATH, and died with a traceback where a refusal belonged. A
+        # night outside the window now also costs no API call at all.
+        verdict, _ = orchestrator.status(root=options.root, agent=options.agent, now=now)
+        if not verdict.allowed:
+            print("refused, and this is why:", file=sys.stderr)
+            for reason in verdict.reasons:
+                print(f"  - {reason}", file=sys.stderr)
+            return 1
+        try:
+            options.task = work.tonights_task(
+                options.root, options.agent, runner=orchestrator.child_runner
+            )
+        except work.NoDeriver as unknown:
+            print(f"refused, and this is why:\n  - {unknown}", file=sys.stderr)
+            return 1
+        if options.task == work.NOTHING_TO_DO:
+            # Exit 0 on purpose. ADR-0004 point 11 hands the schedule to launchd and Task
+            # Scheduler, and both keep a log a person reads: a quiet night that looks like a
+            # refusal teaches that reader to ignore the one night a gate really refuses.
+            print(f"nothing to derive for {options.agent}: the repository is asking for nothing")
+            return 0
+        print(f"derived: {options.task}")
 
     if not options.task:
         print(
