@@ -64,6 +64,23 @@ gate and the call.
 it and the schedule would go quiet. Gate 11 is what turns that from a silent quiet night into a
 refusal naming the command, which is the whole argument for the gate in one example.
 
+## The fix had the same defect as the bug
+
+The first version put `shutil.which` **inside** `orchestrator.start` and `status`, where no caller
+could see it. It passed here and **failed on all three CI platforms**, 50 tests in
+`test_orchestrator.py` at once, because the runners have no `claude` - so the suite had been
+quietly asserting that *this laptop* has it installed.
+
+That is the same shape as the defect being fixed, one layer up: **a lookup of the world buried
+where a caller cannot reach it**. `gates.py` had already written the rule down and this module did
+not follow it: *observations are arguments*. `which` is now injectable through `start` and
+`status`, exactly as `runner` is, and the tests pass a stub.
+
+Measured rather than assumed the second time: `env PATH=/usr/bin:/bin uv run pytest` reproduces
+the CI environment locally and went from **50 failed** to **1598 passed, 6 skipped**. That command
+is how a change touching `PATH` gets checked here from now on, because a green suite on a machine
+with every tool installed says nothing about a scheduler's environment.
+
 ## What this is an argument for
 
 **Running the thing while a person watches.** `#227` shipped with eighteen tests and every one

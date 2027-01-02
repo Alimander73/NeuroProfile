@@ -77,6 +77,7 @@ from factory import gates, ledger
 
 Completed = subprocess.CompletedProcess[str]
 Runner = Callable[..., Completed]
+Which = Callable[[str], str | None]
 
 # The CLI's flag names, in one place, and **verified** against Claude Code 2.1.346 on the declared
 # machine on 2026-12-14 (issue #87): `test_every_flag_the_orchestrator_emits_is_one_the_cli_knows`
@@ -206,11 +207,14 @@ by hand could find it.
 """
 
 
-def tools_missing(*, which: Callable[[str], str | None] = shutil.which) -> tuple[str, ...]:
+def tools_missing(*, which: Which = shutil.which) -> tuple[str, ...]:
     """Which of `REQUIRED_COMMANDS` PATH cannot resolve, as an observation for `gates.check`.
 
-    Injectable because a test asserting what is on *this* machine's PATH is a test about the
-    machine, and `gates.py` takes observations rather than looking the world up itself.
+    Injectable all the way up through `start` and `status`, and the first version of this was
+    not: it looked PATH up here and CI has no `claude`, so every orchestrator test refused on
+    three platforms while passing on the developer's machine. That is the **same defect gate 11
+    exists to catch**, one layer up - a lookup of the world buried where a caller cannot see it -
+    and `gates.py` had already written the rule down: *observations are arguments*.
     """
     return tuple(name for name in REQUIRED_COMMANDS if which(name) is None)
 
@@ -603,6 +607,7 @@ def start(
     now: datetime | None = None,
     host: str | None = None,
     runner: Runner = _runner,
+    which: Which = shutil.which,
     parent_env: Mapping[str, str] | None = None,
     dry_run: bool = False,
 ) -> Report:
@@ -631,7 +636,7 @@ def start(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner) if refreshed else None,
-        missing_tools=tools_missing(),
+        missing_tools=tools_missing(which=which),
     )
     # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
     # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
@@ -738,6 +743,7 @@ def status(
     now: datetime | None = None,
     host: str | None = None,
     runner: Runner = _runner,
+    which: Which = shutil.which,
 ) -> tuple[gates.Verdict, list[dict[str, Any]]]:
     """What the gates would say, and this month's rows. Launches nothing (`ADR-0005` point 4:
     the gate is on launching, not on the command, so the other machine may always ask).
@@ -761,6 +767,6 @@ def status(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner),
-        missing_tools=tools_missing(),
+        missing_tools=tools_missing(which=which),
     )
     return verdict, rows

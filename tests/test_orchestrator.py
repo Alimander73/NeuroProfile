@@ -37,6 +37,19 @@ sys.path.insert(0, str(REPO))
 from factory import orchestrator, run  # noqa: E402 - the factory is not an installed package
 
 NOW = datetime(2026, 12, 14, 2, 0, tzinfo=UTC)
+
+
+def FOUND(name: str) -> str:  # noqa: N802 - a constant-shaped stub, named like one
+    """Every command resolvable, injected so these tests say nothing about the machine.
+
+    Gate 11 (issue #229) refuses a run whose commands are not on PATH. Without this the suite
+    asserted that **this developer's laptop** has `claude` installed: it passed here and failed on
+    all three CI platforms, where it is not. `gates.py`'s rule - observations are arguments - has to
+    reach the tests too, or the gate tests the runner instead of the code.
+    """
+    return f"/usr/local/bin/{name}"
+
+
 HOST = "the-declared-machine.local"
 
 # The two commits of the dry run of 2026-12-22 at 19:22 (issue `#103`): the merge of `#102`, which
@@ -191,6 +204,7 @@ def start(root: Path, fake: Fake, **overrides: Any) -> orchestrator.Report:
         "now": NOW,
         "host": HOST,
         "runner": fake,
+        "which": FOUND,
         "parent_env": PERSON_ENV,
     }
     call.update(overrides)
@@ -487,7 +501,7 @@ def test_status_answers_without_reaching_the_network(root: Path) -> None:
     network. `--status` reports on the world this checkout already knows; the refresh belongs to
     the two invocations that rehearse or perform a `git worktree add`."""
     fake = Fake()
-    orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake, which=FOUND)
     assert not fake.argv_of("git", "fetch")
 
 
@@ -495,7 +509,9 @@ def test_status_still_compares_the_commits_it_can_see(root: Path) -> None:
     """Not fetching is not the same as not looking: a checkout whose own `origin/main` is already
     ahead of its working tree is caught by `--status` too."""
     fake = Fake(head=BEHIND, origin_main=MERGED)
-    verdict, _ = orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    verdict, _ = orchestrator.status(
+        root=root, agent="qa", now=NOW, host=HOST, runner=fake, which=FOUND
+    )
     assert not verdict.allowed
     assert any("origin/main" in reason for reason in verdict.reasons)
 
@@ -888,7 +904,9 @@ def test_dry_run_still_produces_the_whole_plan(root: Path) -> None:
 
 def test_status_launches_nothing(root: Path) -> None:
     fake = Fake()
-    verdict, rows = orchestrator.status(root=root, agent="qa", now=NOW, host=HOST, runner=fake)
+    verdict, rows = orchestrator.status(
+        root=root, agent="qa", now=NOW, host=HOST, runner=fake, which=FOUND
+    )
     assert verdict.allowed
     assert rows == []
     assert not fake.launched
@@ -915,7 +933,7 @@ def test_a_dry_run_on_the_declared_machine_says_the_run_would_be_allowed(root: P
 def test_status_answers_on_the_other_machine_too(root: Path) -> None:
     """ADR-0005 point 4: the gate is on launching, not on the command."""
     verdict, _ = orchestrator.status(
-        root=root, agent="qa", now=NOW, host="the-other-one.local", runner=Fake()
+        root=root, agent="qa", now=NOW, host="the-other-one.local", runner=Fake(), which=FOUND
     )
     assert not verdict.allowed
     assert any("launches only from" in reason for reason in verdict.reasons)
