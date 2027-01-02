@@ -22,7 +22,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from factory import orchestrator, work  # noqa: E402 - the factory is not an installed package
+from factory import gates, orchestrator, work  # noqa: E402 - not an installed package
 from factory import run as factory_run  # noqa: E402
 
 ROOT = Path("/nowhere")
@@ -168,10 +168,16 @@ def test_only_the_one_agent_that_exists_has_a_rule() -> None:
 # --- the exit codes a scheduler reads -------------------------------------------------------------
 
 
+def _gates_allow(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the gates through, so the test below is about `run.py` and not about the hour."""
+    monkeypatch.setattr(orchestrator, "status", lambda **k: (gates.Verdict(()), []))
+
+
 def test_a_quiet_night_exits_zero_and_launches_nothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """`1` means a gate refused. A scheduler told `1` every quiet night stops reading the log."""
+    _gates_allow(monkeypatch)
     monkeypatch.setattr(work, "tonights_task", lambda *a, **k: work.NOTHING_TO_DO)
     monkeypatch.setattr(
         orchestrator, "start", lambda **k: pytest.fail("nothing should have been launched")
@@ -180,7 +186,10 @@ def test_a_quiet_night_exits_zero_and_launches_nothing(
     assert "asking for nothing" in capsys.readouterr().out
 
 
-def test_an_agent_with_no_rule_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
+def test_an_agent_with_no_rule_exits_one(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _gates_allow(monkeypatch)
     assert factory_run.main(["--agent", "ml-engineer", "--derive"]) == 1
     assert "--task is required for it" in capsys.readouterr().err
 
@@ -194,3 +203,41 @@ def test_derive_and_task_together_are_refused(capsys: pytest.CaptureFixture[str]
 def test_status_and_dry_run_still_launch_nothing_with_derive() -> None:
     """`ADR-0005` point 4: the gate is on launching, not on the command."""
     assert factory_run.main(["--agent", "qa-validation-engineer", "--status"]) == 0
+
+
+# --- issue #229: a missing tool is not a quiet night ---------------------------------------------
+
+
+def test_the_observation_is_injected_and_not_looked_up() -> None:
+    """`gates.py` takes observations; `tools_missing` is where the world is actually asked."""
+    assert orchestrator.tools_missing(which=lambda _: None) == orchestrator.REQUIRED_COMMANDS
+    assert orchestrator.tools_missing(which=lambda _: "/usr/local/bin/x") == ()
+    assert set(orchestrator.REQUIRED_COMMANDS) == {"git", "gh", "claude"}
+
+
+def test_a_deriver_whose_command_vanishes_stops_rather_than_raising() -> None:
+    """Second line of defence, for a tool that goes away between the gate and the call."""
+
+    def gone(argv: Sequence[str], **_: Any) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError(2, "No such file or directory", argv[0])
+
+    assert work.open_pull_requests(ROOT, runner=gone) == ()
+    assert work.tonights_task(ROOT, "qa-validation-engineer", runner=gone) == work.NOTHING_TO_DO
+
+
+def test_the_gates_are_asked_before_the_repository_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Order, not tidiness: a refused night must cost no API call and raise no traceback."""
+    asked: list[str] = []
+
+    def gated(**_: object) -> tuple[gates.Verdict, list[object]]:
+        asked.append("gates")
+        return gates.Verdict(("nope",)), []
+
+    def derived(*_: object, **__: object) -> str:
+        asked.append("repository")
+        return work.NOTHING_TO_DO
+
+    monkeypatch.setattr(orchestrator, "status", gated)
+    monkeypatch.setattr(work, "tonights_task", derived)
+    assert factory_run.main(["--agent", "qa-validation-engineer", "--derive"]) == 1
+    assert asked == ["gates"], "the repository was asked although a gate had already refused"

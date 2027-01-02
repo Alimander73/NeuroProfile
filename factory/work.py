@@ -82,7 +82,14 @@ def _json(runner: Runner, argv: Sequence[str], root: Path) -> object:
     same as `gates.py`'s: **stop rather than guess**, which for a deriver means deriving nothing and
     letting the night pass.
     """
-    finished = runner(list(argv), cwd=root)
+    try:
+        finished = runner(list(argv), cwd=root)
+    except OSError:
+        # The command is not there at all - PATH could not resolve it, so the child never
+        # started. `gates.check`'s eleventh gate refuses a run for this before the deriver is
+        # reached, and this is the second line of that defence: a tool that disappears between
+        # the gate and the call stops the night rather than ending it in a traceback.
+        return None
     if finished.returncode != 0:
         return None
     try:

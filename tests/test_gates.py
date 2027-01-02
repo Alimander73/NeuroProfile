@@ -89,6 +89,7 @@ def verdict(**overrides: Any) -> gates.Verdict:
         "runs_in_flight": 0,
         "launching_commit": MERGED,
         "run_commit": MERGED,
+        "missing_tools": (),
     }
     call.update(overrides)
     return gates.check(**call)
@@ -385,6 +386,31 @@ def test_the_verdict_reads_as_one_message() -> None:
     assert "factory/STOP" in str(answer)
 
 
+# --- Gate 11: the commands a run executes are on PATH (issue #229) ---------------------------
+
+
+def test_a_tool_that_is_not_on_path_is_refused_by_name() -> None:
+    """The first scheduled launch died with `FileNotFoundError: 'gh'` before any gate had run.
+
+    launchd hands a job an **empty** PATH and the factory had only ever run from a terminal, where
+    `gh` is always there. `auto_pr` would have failed the same way - latent since the orchestrator
+    was written, and reachable only by a run nobody launched by hand.
+    """
+    answer = verdict(missing_tools=("gh",))
+    assert not answer.allowed
+    assert any("gh" in reason and "PATH" in reason for reason in answer.reasons)
+
+
+def test_that_gate_says_nothing_when_every_tool_is_there() -> None:
+    """Without this the test above would pass on a gate that refused unconditionally."""
+    assert verdict(missing_tools=()).allowed
+
+
+def test_the_refusal_points_at_where_the_schedule_is_written() -> None:
+    """A reader at 9am has the log and nothing else; the reason has to carry the next step."""
+    assert "platforms.md" in verdict(missing_tools=("gh", "claude")).reasons[0]
+
+
 # --- the declaration this repository actually ships ----------------------------------------
 
 
@@ -407,6 +433,7 @@ def test_the_real_budget_file_is_readable_by_this_gate() -> None:
         runs_in_flight=0,
         launching_commit=MERGED,
         run_commit=MERGED,
+        missing_tools=(),
     )
     assert answer.reasons == (
         "qa is not declared in factory/budgets.yaml, and an undeclared agent has no ceilings",

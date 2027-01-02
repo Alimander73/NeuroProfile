@@ -197,6 +197,7 @@ def _window_admits(moment: datetime) -> bool:
         now=moment,
         host=str(config["global"]["launch_host"]),
         rows=[],
+        missing_tools=(),
         stopped=False,
         runs_in_flight=0,
         launching_commit="da3b29755499e3bb6fbf760c24b18b0aa66af436",

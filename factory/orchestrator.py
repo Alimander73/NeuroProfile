@@ -63,6 +63,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -76,6 +77,7 @@ from factory import gates, ledger
 
 Completed = subprocess.CompletedProcess[str]
 Runner = Callable[..., Completed]
+Which = Callable[[str], str | None]
 
 # The CLI's flag names, in one place, and **verified** against Claude Code 2.1.346 on the declared
 # machine on 2026-12-14 (issue #87): `test_every_flag_the_orchestrator_emits_is_one_the_cli_knows`
@@ -189,6 +191,32 @@ def _runner(
         text=True,
         check=False,
     )
+
+
+REQUIRED_COMMANDS: tuple[str, ...] = ("git", "gh", "claude")
+"""Every command a run executes, in one place so a gate can look for them before one starts.
+
+Read off the modules rather than guessed: `git` for the worktree and the branch, `gh` for the pull
+request (`auto_pr`) and for what `factory/work.py` derives, `claude` for the agent itself.
+
+Issue `#229` is why this exists. The first scheduled launch died with
+``FileNotFoundError: 'gh'``: **launchd hands a job an empty PATH**, and the factory had never run
+from anywhere but a terminal, where `gh` is always there. The `auto_pr` step would have failed the
+same way - it had been latent since the orchestrator was written, and only a run nobody launched
+by hand could find it.
+"""
+
+
+def tools_missing(*, which: Which = shutil.which) -> tuple[str, ...]:
+    """Which of `REQUIRED_COMMANDS` PATH cannot resolve, as an observation for `gates.check`.
+
+    Injectable all the way up through `start` and `status`, and the first version of this was
+    not: it looked PATH up here and CI has no `claude`, so every orchestrator test refused on
+    three platforms while passing on the developer's machine. That is the **same defect gate 11
+    exists to catch**, one layer up - a lookup of the world buried where a caller cannot see it -
+    and `gates.py` had already written the rule down: *observations are arguments*.
+    """
+    return tuple(name for name in REQUIRED_COMMANDS if which(name) is None)
 
 
 child_runner: Runner = _runner
@@ -579,6 +607,7 @@ def start(
     now: datetime | None = None,
     host: str | None = None,
     runner: Runner = _runner,
+    which: Which = shutil.which,
     parent_env: Mapping[str, str] | None = None,
     dry_run: bool = False,
 ) -> Report:
@@ -607,6 +636,7 @@ def start(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner) if refreshed else None,
+        missing_tools=tools_missing(which=which),
     )
     # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
     # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
@@ -713,6 +743,7 @@ def status(
     now: datetime | None = None,
     host: str | None = None,
     runner: Runner = _runner,
+    which: Which = shutil.which,
 ) -> tuple[gates.Verdict, list[dict[str, Any]]]:
     """What the gates would say, and this month's rows. Launches nothing (`ADR-0005` point 4:
     the gate is on launching, not on the command, so the other machine may always ask).
@@ -736,5 +767,6 @@ def status(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner),
+        missing_tools=tools_missing(which=which),
     )
     return verdict, rows
