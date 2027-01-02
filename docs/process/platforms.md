@@ -95,6 +95,11 @@ the boundary is a timer that argues with a gate about the same minute.
     <string>qa-validation-engineer</string>
     <string>--derive</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/path/to/node/bin</string>
+  </dict>
   <key>WorkingDirectory</key><string>/path/to/NeuroProfile</string>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>5</integer></dict>
@@ -104,11 +109,21 @@ the boundary is a timer that argues with a gate about the same minute.
 </plist>
 ```
 
-Three things that are easy to get wrong and cost a night each:
+Four things that are easy to get wrong and cost a night each. The first two are the same fact and
+are listed apart because the first was written on 2027-01-02 and **the second was learnt an hour
+later, by running it** (issue `#229`).
 
-- **`uv` by absolute path.** launchd gives a job almost no `PATH`, so a bare `uv` is not found and
-  the job fails before reaching a gate. The path above is what `which uv` printed on
-  the declared machine on 2027-01-02; check it rather than copying it.
+- **`uv` by absolute path.** `launchctl getenv PATH` prints nothing: a launchd job inherits
+  **almost no `PATH`**, so a bare `uv` is not found and the job fails before reaching a gate. The
+  path above is what `which uv` printed on the declared machine on 2027-01-02; check it rather
+  than copying it.
+- **`PATH` for the commands the run itself executes.** Naming `uv` absolutely is not enough,
+  because the orchestrator then runs `git`, `gh` and `claude` as children. The first scheduled
+  launch died with `FileNotFoundError: 'gh'`. Gate 11 now refuses this by name before a run
+  starts, so the failure is a line in the log and not a traceback - but the cure is the `PATH`
+  above. Note that `claude` installed through `nvm` sits under a **version-numbered** directory,
+  so a Node upgrade moves it; gate 11 is what turns that from a silent quiet night into a refusal
+  that says which command is missing.
 - **`WorkingDirectory` is the launching checkout, not a worktree.** Gate 10 compares that
   checkout's commit with `origin/main` and refuses when they differ, so a plist pointing at a
   feature branch refuses every night.
@@ -127,6 +142,12 @@ Register-ScheduledTask -TaskName "NeuroProfile factory" -Action $action -Trigger
 
 This is typed into a PowerShell prompt and **not committed as a `.ps1`**, which is the same rule as
 the macOS side: the repository holds no script for either platform.
+
+Task Scheduler gives a task the machine's system `PATH` rather than an empty one, so it does not
+need the macOS side's `EnvironmentVariables` block - but a tool installed only for the user, which
+is where `claude` usually lands, is still not on it. **Gate 11 refuses that by name on either
+platform**, which is the cross-platform half of the lesson: the check is in the repository and only
+the cure is in the machine.
 
 ### What a schedule does not change
 

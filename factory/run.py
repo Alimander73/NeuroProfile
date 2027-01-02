@@ -101,6 +101,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if options.derive:
+        # The gates are asked BEFORE the repository is, which issue #229 turned from a tidiness
+        # into a rule: the first scheduled launch called `gh` before any gate had run, found no
+        # `gh` on launchd's empty PATH, and died with a traceback where a refusal belonged. A
+        # night outside the window now also costs no API call at all.
+        verdict, _ = orchestrator.status(root=options.root, agent=options.agent, now=now)
+        if not verdict.allowed:
+            print("refused, and this is why:", file=sys.stderr)
+            for reason in verdict.reasons:
+                print(f"  - {reason}", file=sys.stderr)
+            return 1
         try:
             options.task = work.tonights_task(
                 options.root, options.agent, runner=orchestrator.child_runner

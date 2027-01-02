@@ -63,6 +63,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -189,6 +190,29 @@ def _runner(
         text=True,
         check=False,
     )
+
+
+REQUIRED_COMMANDS: tuple[str, ...] = ("git", "gh", "claude")
+"""Every command a run executes, in one place so a gate can look for them before one starts.
+
+Read off the modules rather than guessed: `git` for the worktree and the branch, `gh` for the pull
+request (`auto_pr`) and for what `factory/work.py` derives, `claude` for the agent itself.
+
+Issue `#229` is why this exists. The first scheduled launch died with
+``FileNotFoundError: 'gh'``: **launchd hands a job an empty PATH**, and the factory had never run
+from anywhere but a terminal, where `gh` is always there. The `auto_pr` step would have failed the
+same way - it had been latent since the orchestrator was written, and only a run nobody launched
+by hand could find it.
+"""
+
+
+def tools_missing(*, which: Callable[[str], str | None] = shutil.which) -> tuple[str, ...]:
+    """Which of `REQUIRED_COMMANDS` PATH cannot resolve, as an observation for `gates.check`.
+
+    Injectable because a test asserting what is on *this* machine's PATH is a test about the
+    machine, and `gates.py` takes observations rather than looking the world up itself.
+    """
+    return tuple(name for name in REQUIRED_COMMANDS if which(name) is None)
 
 
 child_runner: Runner = _runner
@@ -607,6 +631,7 @@ def start(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner) if refreshed else None,
+        missing_tools=tools_missing(),
     )
     # `--dry-run` launches nothing, so for it a refusal is an answer and not a stop: ADR-0005
     # point 4 keeps the machine that is not the declared one able to ask. The plan is built and the
@@ -736,5 +761,6 @@ def status(
         runs_in_flight=runs_in_flight(root, runner=runner),
         launching_commit=read_commit(root, "HEAD", runner=runner),
         run_commit=read_commit(root, "origin/main", runner=runner),
+        missing_tools=tools_missing(),
     )
     return verdict, rows
